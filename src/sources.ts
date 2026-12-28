@@ -124,8 +124,8 @@ export const methods: Record<MethodId, MethodInfo> = {
 				"from": null,
 				"until": "1983-01-01",
 				"confidence": "low",
-				"document": "Pre-1983 Diyanet prayer-time rules (as reported)",
-				"issuer": "Diyanet İşleri Başkanlığı",
+				"document": null,
+				"issuer": null,
 				"published": null,
 				"verified": "2026-11-01"
 			},
@@ -213,8 +213,8 @@ export const methods: Record<MethodId, MethodInfo> = {
 				"from": null,
 				"until": "2011-09-25",
 				"confidence": "low",
-				"document": "ISNA 15-degree convention",
-				"issuer": "Islamic Society of North America (ISNA)",
+				"document": null,
+				"issuer": null,
 				"published": null,
 				"verified": "2026-11-01"
 			},
@@ -247,9 +247,9 @@ export const methods: Record<MethodId, MethodInfo> = {
 				"from": null,
 				"until": "2020-04-24",
 				"confidence": "low",
-				"document": "Kajian waktu Subuh di Malaysia (Jurnal Fiqh 16(2), 2019)",
-				"issuer": "Universiti Malaya (academic report of JAKIM practice)",
-				"published": "2019",
+				"document": null,
+				"issuer": null,
+				"published": null,
 				"verified": "2026-11-01"
 			},
 			{
@@ -569,8 +569,8 @@ export const methods: Record<MethodId, MethodInfo> = {
 				"from": null,
 				"until": "2008-12-29",
 				"confidence": "low",
-				"document": "Umm al-Qura calendar prayer times (before Muharram 1430)",
-				"issuer": "King Abdulaziz City for Science and Technology (KACST)",
+				"document": null,
+				"issuer": null,
 				"published": null,
 				"verified": "2026-11-03"
 			},

@@ -6,6 +6,7 @@ Islamic prayer times for JavaScript and TypeScript, by [Quran Gallery](https://q
 - **Every version says where it comes from** and how well it is established. Nothing is presented as official when it is not.
 - **Margins and rounding per authority**, not only angles.
 - **No invented times.** Where a method gives no Fajr or Isha, you get `null` until you choose a rule.
+- **Fast.** About 2 microseconds for a day of times; a year for one place takes a few milliseconds.
 - **No dependencies.** Runs in browsers and Node.js 20 or later.
 
 ## Install
@@ -44,10 +45,13 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 | `date` | Local date `'YYYY-MM-DD'` or a `Date`; default now |
 | `asr` | `'standard'` (default) or `'hanafi'`. The method never decides this for you |
 | `highLatitude` | `'none'`, `'one-seventh'`, `'one-seventh-isha-summer'`, `'middle-of-night'`, `'angle-based'`, `'tatarstan'`, `'wifaq-ul-ulama'` |
+| `match` | `'cautious'` (default) or `'closest'`; see [Accuracy](#accuracy) |
 | `elevation` | Metres; used only by `morocco` and `jordan`, whose tables correct for it |
 | `imsakMinutes` | Imsak as minutes before Fajr; without it `imsak` is `null` |
 | `ramadan` | Override Ramadan detection (Umm al-Qura calendar); changes only `umm-al-qura` |
 | `adjustments` | Minutes to add per time, for example `{ dhuhr: 2 }` |
+
+Wrong input throws a `RangeError` that names the option.
 
 The result has `date`, `imsak`, `suhoorEnd`, `fajr`, `sunrise`, `dhuhr`, `asr`, `sunset`, `maghrib` and `isha`.
 
@@ -59,9 +63,12 @@ on what to do, so the library does not choose silently: the time is `null` unles
 Moonsighting Committee's seasonal curves (`moonsighting-committee`, `grande-mosquee-paris`) carry their own rule and
 ignore the option.
 
-Where the sun does not rise or set at all, every time is `null`.
+Where the sun does not rise or set at all, every time is `null`. So is a time that would fall out of order on the shortest
+days and nights near the polar circles.
 
 ## Methods
+
+The confidence shown is that of the current version; older versions are often less certain.
 
 | Id | Authority | Country | Confidence |
 |---|---|---|---|
@@ -106,18 +113,28 @@ Where the sun does not rise or set at all, every time is `null`.
 The exported `methods` object gives each version's dates, document, issuer and confidence.
 
 **What confidence means.** Many authorities publish timetables but not the rule behind them. For those, the margins, and
-sometimes the angles, were worked out from the published times. `high` means a good match over a long sample; `medium`
-means a smaller sample or an unexplained detail; `low` means secondary sources, or a rule we could not confirm.
+sometimes the angles, were worked out from the published times. It is our own judgement: `high` where the rule
+and the published times agree well, `medium` where the sample is small or a detail is unexplained, `low` where we found
+only secondary sources or could not confirm the rule.
 `mwl` and `karachi` are widely used conventions for which we found no document from the body they are named after.
 
 ## Accuracy
 
-We checked the package against 8,830 times published by the authorities. No prayer began earlier than the published
-time, and 89% of the times were within one minute. The largest difference was 6 minutes.
+Against a high-precision ephemeris from 2000 to 2060, solar noon is within 4 seconds and the sun's declination within
+0.004 degrees. What decides the last minute is
+each authority's margins and rounding, and there you choose:
 
-Read that with care. Many margins were chosen using tables from the same authorities, so this shows a good fit, not an
-independent proof. Margins are deliberately cautious: a prayer may be shown a minute or more late rather than early.
-The timetables belong to their publishers and are not included here.
+| `match` | Same minute as published | Within one minute | Prayer shown early | Largest difference |
+|---|---|---|---|---|
+| `'cautious'` (default) | 45% | 93% | never | 6 minutes |
+| `'closest'` | 89% | 98% | 5%, mostly by one minute | 4 minutes |
+
+Measured on 8,272 times of the five prayers and sunrise published by 32 of the authorities. The margins of `'closest'`
+were fitted to these same times. On dates left out of the fit it still gave the exact minute 84% of the time, and on
+places left out 77%.
+
+`isna`, `karachi`, `muhammadiyah`, `mwl` and `uoif` publish no timetable we could compare, so `match` changes nothing
+for them. The timetables belong to their publishers and are not included here.
 
 **Follow your local mosque or authority where its times differ.**
 

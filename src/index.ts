@@ -1,3 +1,4 @@
+import { CLOSEST } from './closest.js';
 import {
 	NO_SUNRISE,
 	compute,
@@ -30,7 +31,7 @@ export interface MethodInfo {
 		until: string | null;
 		/** How well the parameters are established: 'high', 'medium' or 'low'. */
 		confidence: string;
-		/** The authority's own document; null when none was found. */
+		/** The document the parameters come from; null when only secondary sources were found. */
 		document: string | null;
 		issuer: string | null;
 		published: string | null;
@@ -62,6 +63,12 @@ export interface PrayerTimesOptions {
 	imsakMinutes?: number;
 	/** Override Ramadan detection (default: the Umm al-Qura calendar). Only changes methods with a Ramadan Isha. */
 	ramadan?: boolean;
+	/**
+	 * 'cautious' (default): margins that keep a prayer from starting before the authority's published time, at the
+	 * price of often being a minute late. 'closest': the nearest match to the published timetable, which can be a
+	 * minute early. Methods we have no published times for give the same result either way.
+	 */
+	match?: 'cautious' | 'closest';
 	/** Minutes to add to individual times, after rounding. */
 	adjustments?: Partial<Record<Prayer | 'sunrise', number>>;
 }
@@ -71,7 +78,7 @@ export interface PrayerTimes extends Record<Prayer, Date | null> {
 	/** The place's local date, 'YYYY-MM-DD'. */
 	date: string;
 	imsak: Date | null;
-	/** A cautious end of suhoor: rounded down, without any margin that would push it past Fajr. */
+	/** A cautious end of suhoor: rounded down and never after Fajr. */
 	suhoorEnd: Date | null;
 	sunrise: Date | null;
 	sunset: Date | null;
@@ -88,16 +95,16 @@ const OWN_RULE: Partial<Record<string, HighLatitudeRule>> = {
 	'wifaq-ul-ulama': 'wifaq-ul-ulama'
 };
 
-function utcMidnight(date: string): number {
-	const ms = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(`${date}T00:00:00Z`) : NaN;
-	// The round trip also rejects days that do not exist, such as 30 February.
-	if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== date)
+/** Days from 1970-01-01 to a civil date. */
+function dayNumber(date: string): number {
+	const ms = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date) : NaN;
+	// Date.parse may roll 30 February over into March.
+	if (Number.isNaN(ms) || new Date(ms).getUTCDate() !== +date.slice(8))
 		throw new RangeError(`invalid date '${date}': expected YYYY-MM-DD`);
-	return ms;
+	return ms / DAY_MS;
 }
 
-const addDays = (date: string, n: number) =>
-	new Date(utcMidnight(date) + n * DAY_MS).toISOString().slice(0, 10);
+const isoDate = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
@@ -120,64 +127,138 @@ function localDate(at: Date, timeZone: string): string {
 
 let hijriMonth: Intl.DateTimeFormat | undefined;
 
-function isRamadan(date: string): boolean {
+function isRamadan(day: number): boolean {
 	hijriMonth ??= new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn', {
 		month: 'numeric',
 		timeZone: 'UTC'
 	});
 	if (hijriMonth.resolvedOptions().calendar !== 'islamic-umalqura')
 		throw new Error('this runtime has no Umm al-Qura calendar: pass the `ramadan` option');
-	const month = hijriMonth.formatToParts(utcMidnight(date)).find((p) => p.type === 'month');
+	const month = hijriMonth.formatToParts(day * DAY_MS).find((p) => p.type === 'month');
 	return month?.value === '9';
 }
 
-function versionOn(method: string, date: string): MethodVersion {
+/** Every method's versions with the margins that match its published timetable most closely. */
+const closest = new Map<MethodVersion, MethodVersion>();
+
+function versionOn(method: string, date: string, match: 'cautious' | 'closest'): MethodVersion {
 	if (!Object.hasOwn(METHODS, method)) throw new RangeError(`unknown method '${method}'`);
 	const versions: MethodVersion[] = METHODS[method as MethodId];
-	const version = versions.findLast(
+	const i = versions.findLastIndex(
 		(v) => (v.from ?? '') <= date && (v.until === undefined || date < v.until)
 	);
+	const version = versions[i];
 	if (!version) throw new RangeError(`method '${method}' has no version in force on ${date}`);
-	return version;
+	const margins = match === 'closest' ? CLOSEST[method]?.[i] : undefined;
+	if (!margins) return version;
+	let fitted = closest.get(version);
+	if (!fitted) closest.set(version, (fitted = { ...version, ...margins, rounding: 'nearest' }));
+	return fitted;
 }
 
-function checkRange(name: string, value: number, limit: number): void {
-	if (!(Math.abs(value) <= limit))
-		throw new RangeError(`${name} must be between -${limit} and ${limit}, got ${value}`);
+function checkNumber(name: string, value: unknown, min = -Infinity, max = Infinity): void {
+	if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)
+		throw new RangeError(
+			`${name} must be a number${min === -Infinity ? '' : ` from ${min} to ${max}`}, got ${String(value)}`
+		);
+}
+
+function checkOneOf(name: string, value: unknown, allowed: readonly string[]): void {
+	if (!allowed.includes(value as string))
+		throw new RangeError(`${name} must be one of ${allowed.join(', ')}; got ${String(value)}`);
+}
+
+const NUMERIC_PARAMETERS = [
+	'fajrAngle',
+	'ishaAngle',
+	'ishaMinutes',
+	'ishaRamadanMinutes',
+	'maghribAngle',
+	'maghribMinutes',
+	'fajrSafetyMinutes',
+	'sunriseSafetyMinutes',
+	'dhuhrSafetyMinutes',
+	'asrSafetyMinutes',
+	'maghribSafetyMinutes',
+	'ishaSafetyMinutes',
+	'sunriseAltitude'
+];
+const NAMED_PARAMETERS: Record<string, readonly string[]> = {
+	rounding: ['nearest', 'up', 'down', 'safe', 'none'],
+	seasonalRule: ['moonsighting_committee'],
+	shafaq: ['general', 'ahmer', 'abyad'],
+	sunPosition: ['instant', 'daily_0h_ut']
+};
+
+function checkParameters(method: MethodParameters): void {
+	if (typeof method !== 'object' || method === null)
+		throw new RangeError('method must be a method id or an object of parameters');
+	for (const [key, value] of Object.entries(method)) {
+		if (value === undefined) continue;
+		if (NUMERIC_PARAMETERS.includes(key)) checkNumber(`method.${key}`, value);
+		else if (Object.hasOwn(NAMED_PARAMETERS, key))
+			checkOneOf(`method.${key}`, value, NAMED_PARAMETERS[key]!);
+		else if (key !== 'elevationCorrection')
+			throw new RangeError(`unknown method parameter '${key}'`);
+	}
+	if (method.fajrAngle === undefined && method.seasonalRule === undefined)
+		throw new RangeError('method needs a fajrAngle');
+	if (method.ishaAngle === undefined && method.ishaMinutes === undefined && !method.shafaq)
+		throw new RangeError('method needs an ishaAngle or ishaMinutes');
+}
+
+function checkOptions(o: PrayerTimesOptions): void {
+	checkNumber('lat', o.lat, -90, 90);
+	checkNumber('lng', o.lng, -180, 180);
+	// Without this, a missing zone would silently become the machine's own.
+	if (typeof o.timeZone !== 'string' || o.timeZone === '')
+		throw new RangeError("timeZone is required, for example 'Asia/Riyadh'");
+	if (typeof o.method !== 'string') checkParameters(o.method);
+	if (o.asr !== undefined) checkOneOf('asr', o.asr, ['standard', 'hanafi']);
+	if (o.match !== undefined) checkOneOf('match', o.match, ['cautious', 'closest']);
+	if (o.highLatitude !== undefined)
+		checkOneOf('highLatitude', o.highLatitude, ['none', ...Object.keys(HIGH_LATITUDE_RULES)]);
+	if (o.elevation !== undefined) checkNumber('elevation', o.elevation);
+	if (o.imsakMinutes !== undefined) checkNumber('imsakMinutes', o.imsakMinutes, 0, 120);
+	for (const [name, minutes] of Object.entries(o.adjustments ?? {})) {
+		checkOneOf('adjustments', name, [...PRAYERS, 'sunrise']);
+		if (minutes !== undefined) checkNumber(`adjustments.${name}`, minutes);
+	}
 }
 
 function stepsFor(o: PrayerTimesOptions, version: MethodParameters): readonly HighLatitudeStep[] {
 	const rule =
 		o.highLatitude ?? (typeof o.method === 'string' ? OWN_RULE[o.method] : undefined) ?? 'none';
-	if (rule !== 'none' && !Object.hasOwn(HIGH_LATITUDE_RULES, rule))
-		throw new RangeError(`unknown highLatitude rule '${rule}'`);
 	return rule === 'none' || version.seasonalRule ? [] : HIGH_LATITUDE_RULES[rule];
 }
 
 /** Prayer times of one place on one local date. */
 export function prayerTimes(options: PrayerTimesOptions): PrayerTimes {
-	const { lat, lng, timeZone, asr = 'standard' } = options;
-	checkRange('lat', lat, 90);
-	checkRange('lng', lng, 180);
-	if (asr !== 'standard' && asr !== 'hanafi') throw new RangeError(`unknown asr school '${asr}'`);
+	checkOptions(options);
 	const when = options.date ?? new Date();
-	const date = typeof when === 'string' ? when : localDate(when, timeZone);
-	utcMidnight(date);
+	return timesOn(
+		options,
+		dayNumber(typeof when === 'string' ? when : localDate(when, options.timeZone))
+	);
+}
 
+function timesOn(options: PrayerTimesOptions, day: number): PrayerTimes {
+	const { lat, lng, timeZone, method, adjustments } = options;
+	const date = isoDate(day);
 	const version =
-		typeof options.method === 'string' ? versionOn(options.method, date) : options.method;
-	const offset = utcOffset(date, timeZone);
+		typeof method === 'string' ? versionOn(method, date, options.match ?? 'cautious') : method;
+	const offset = utcOffset(day, timeZone);
 	// The engine solves the sun on a UT date. Zones more than 12 h from local mean time (Kiritimati, Tonga, Samoa)
 	// need the neighbouring one for the results to fall on the requested local date.
-	const solarDate = addDays(date, -Math.floor((12 - lng / 15 + offset) / 24));
+	const solarDay = day - Math.floor((12 - lng / 15 + offset) / 24);
 
 	let times: Times;
 	try {
-		times = compute(version, solarDate, lat, lng, timeZone, {
-			asr,
+		times = compute(version, solarDay, lat, lng, {
 			offset,
+			asr: options.asr,
 			ramadan:
-				version.ishaRamadanMinutes !== undefined && (options.ramadan ?? isRamadan(date)),
+				version.ishaRamadanMinutes !== undefined && (options.ramadan ?? isRamadan(day)),
 			highLatitude: stepsFor(options, version),
 			elevation: options.elevation,
 			imsakMinutes: options.imsakMinutes
@@ -187,18 +268,32 @@ export function prayerTimes(options: PrayerTimesOptions): PrayerTimes {
 		times = {}; // polar day or night
 	}
 
-	const midnight = utcMidnight(solarDate) - offset * 60 * MIN_MS;
-	const at = (name: TimeName, rounding = version.rounding): Date | null => {
+	const midnight = solarDay * DAY_MS - offset * 60 * MIN_MS;
+	for (const name of Object.keys(times) as TimeName[])
+		times[name] = roundMin(times[name]!, name, name === 'suhoorEnd' ? 'down' : version.rounding);
+	// Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next:
+	// Fajr after sunrise, Asr before Dhuhr, Isha before Maghrib. Such a time means nothing.
+	if (times.fajr! >= times.sunrise!) {
+		delete times.fajr;
+		delete times.suhoorEnd;
+		delete times.imsak;
+	}
+	if (times.asr! <= times.dhuhr! || times.asr! >= times.maghrib!) delete times.asr;
+	if (times.isha! <= times.maghrib!) delete times.isha;
+
+	const at = (name: TimeName, latest?: Date | null): Date | null => {
 		const minutes = times[name];
 		if (minutes === undefined) return null;
-		const extra = options.adjustments?.[name as Prayer | 'sunrise'] ?? 0;
-		return new Date(Math.round(midnight + (roundMin(minutes, name, rounding) + extra) * MIN_MS));
+		const extra = adjustments?.[name as Prayer | 'sunrise'] ?? 0;
+		const ms = Math.round(midnight + (minutes + extra) * MIN_MS);
+		return new Date(latest ? Math.min(ms, latest.getTime()) : ms);
 	};
+	const fajr = at('fajr');
 	return {
 		date,
-		imsak: at('imsak'),
-		suhoorEnd: at('suhoorEnd', 'down'),
-		fajr: at('fajr'),
+		imsak: at('imsak', fajr),
+		suhoorEnd: at('suhoorEnd', fajr),
+		fajr,
 		sunrise: at('sunrise'),
 		dhuhr: at('dhuhr'),
 		asr: at('asr'),
@@ -220,10 +315,11 @@ export function prayerAt(
 	options: Omit<PrayerTimesOptions, 'date'>,
 	instant: Date = new Date()
 ): PrayerNow {
-	const today = localDate(instant, options.timeZone);
+	checkOptions(options);
+	const today = dayNumber(localDate(instant, options.timeZone));
 	const events = [-1, 0, 1]
 		.flatMap((n) => {
-			const day = prayerTimes({ ...options, date: addDays(today, n) });
+			const day = timesOn(options, today + n);
 			return [
 				...PRAYERS.map((prayer) => ({ prayer, at: day[prayer] })),
 				{ prayer: null, at: day.sunrise }
@@ -243,8 +339,8 @@ const KAABA = { lat: 21.4225, lng: 39.8262 };
 
 /** Direction of the Kaaba along the great circle, in degrees clockwise from true north, [0, 360). */
 export function qibla(lat: number, lng: number): number {
-	checkRange('lat', lat, 90);
-	checkRange('lng', lng, 180);
+	checkNumber('lat', lat, -90, 90);
+	checkNumber('lng', lng, -180, 180);
 	const rad = Math.PI / 180;
 	const dLng = (KAABA.lng - lng) * rad;
 	const east = Math.sin(dLng) * Math.cos(KAABA.lat * rad);

@@ -1,6 +1,6 @@
 {
 	"name": "@qurangallery/prayer-times",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Islamic prayer times for JavaScript and TypeScript. Every calculation method dated and sourced.",
 	"keywords": ["prayer-times", "salah", "salat", "namaz", "adhan", "qibla", "islam", "muslim"],
 	"license": "MIT",

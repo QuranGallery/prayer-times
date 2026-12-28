@@ -30,9 +30,12 @@ def params(row, keys):
         out["elevationCorrection"] = bool(out["elevationCorrection"])
     return out
 
+# Sources that report a rule but are not the authority itself, and one entry that names no document at all.
+SECONDARY = {"praytimes", "jurnal_fiqh_um", "istiklal"}
+
 def document(r):
-    """Names only, no links. A secondary source is reported as what it is: no document from the authority."""
-    if "secondary" in r["document_issuer"].lower() or "praytimes" in (r["document_title"] + r["document_issuer"]).lower():
+    """Names only, no links; nothing where only secondary sources were found."""
+    if (r["source"] in SECONDARY or (r["method_code"], r["version"]) == ("isna", 1)):
         return {"document": None, "issuer": None}
     plain = lambda s: re.sub(r"\(\s*[,;]?\s*", "(", re.sub(r"\b[\w-]+(\.[\w-]+)*\.(gov|org|com|net|uz|kg|ru)(\.[a-z]{2})?\b\s*", "", s)).replace(" ()", "").strip()
     return {"document": plain(r["document_title"]), "issuer": plain(r["document_issuer"])}

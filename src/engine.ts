@@ -36,15 +36,15 @@ export interface MethodParameters {
 	asrSafetyMinutes?: number;
 	maghribSafetyMinutes?: number;
 	ishaSafetyMinutes?: number;
-	rounding?: string;
-	seasonalRule?: string;
-	shafaq?: string;
+	rounding?: Rounding;
+	seasonalRule?: 'moonsighting_committee';
+	shafaq?: 'general' | 'ahmer' | 'abyad';
 	/** Altitude of the sun's centre at sunrise and sunset, degrees; default -0.833. */
 	sunriseAltitude?: number;
 	/** Lower the horizon for the place's elevation. */
 	elevationCorrection?: boolean;
-	/** 'daily_0h_ut' solves the day with the sun's position at 0h UT. */
-	sunPosition?: string;
+	/** 'daily_0h_ut' solves the day with the sun's position at 0h UT; 'instant' (default) at the time itself. */
+	sunPosition?: 'instant' | 'daily_0h_ut';
 }
 
 export interface MethodVersion extends MethodParameters {
@@ -67,87 +67,27 @@ export interface HighLatitudeStep {
 }
 
 export interface ComputeOptions {
+	/** The place's UTC offset that day, in hours. */
+	offset: number;
 	asr?: string;
 	ramadan?: boolean;
 	highLatitude?: readonly HighLatitudeStep[];
 	/** Metres above sea level. */
 	elevation?: number | null;
 	imsakMinutes?: number | null;
-	offset?: number | null;
 }
 
-interface Civil {
-	y: number;
-	m: number;
-	d: number;
-}
-
-type EventFn = (decl: number, trt: number) => number | null;
-
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-const isLeap = (y: number) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
-const monthDays = (y: number, m: number) =>
-	m === 2 ? (isLeap(y) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31;
-
-function parseDate(date: string): Civil {
-	const match = ISO_DATE.exec(date);
-	const civil = match ? { y: +match[1]!, m: +match[2]!, d: +match[3]! } : null;
-	if (
-		!civil ||
-		civil.y < 1 ||
-		civil.m < 1 ||
-		civil.m > 12 ||
-		civil.d < 1 ||
-		civil.d > monthDays(civil.y, civil.m)
-	) {
-		throw new Error(`invalid date '${date}': expected YYYY-MM-DD`);
-	}
-	return civil;
-}
-
-function dayOfYear(c: Civil): number {
-	let n = c.d;
-	for (let m = 1; m < c.m; m++) n += monthDays(c.y, m);
-	return n;
-}
-
-function nextDay(c: Civil): Civil {
-	if (c.d < monthDays(c.y, c.m)) return { y: c.y, m: c.m, d: c.d + 1 };
-	return c.m < 12 ? { y: c.y, m: c.m + 1, d: 1 } : { y: c.y + 1, m: 1, d: 1 };
-}
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
+const DAY_MS = 86_400_000;
+/** Julian Day of 1970-01-01T00:00Z. */
+const UNIX_EPOCH_JD = 2440587.5;
 
 /** Modulo whose result takes the sign of the divisor. */
-function mod(x: number, w: number): number {
-	let r = x % w;
-	if (r !== 0) {
-		if (w < 0 !== r < 0) r += w;
-	} else r = w < 0 ? -0 : 0;
-	return r;
-}
+const mod = (x: number, w: number) => ((x % w) + w) % w;
 
 /** Fail loudly on a missing parameter instead of computing with null. */
-function need(x: number | null | undefined, what: string): number {
-	if (x === null || x === undefined)
-		throw new TypeError(`missing value: ${what}`);
+function need(x: number | undefined, what: string): number {
+	if (x === undefined) throw new TypeError(`missing value: ${what}`);
 	return x;
-}
-
-function jdCivil(c: Civil, ut: number): number {
-	const [y, m] = c.m <= 2 ? [c.y - 1, c.m + 12] : [c.y, c.m];
-	const a = Math.floor(y / 100);
-	return (
-		Math.trunc(365.25 * (y + 4716)) +
-		Math.trunc(30.6001 * (m + 1)) +
-		c.d +
-		2 -
-		a +
-		Math.floor(a / 4) -
-		1524.5 +
-		ut / 24
-	);
 }
 
 /** [declination degrees, equation of time minutes] at Julian Day j. */
@@ -180,42 +120,72 @@ export function sun(j: number): [number, number] {
 	return [decl, eot];
 }
 
-/** UT hours of the event fn(declination, transit) -> UT, iterated at the sun's position for that time. */
-function solve(d: Civil, lon: number, ut0: boolean, fn: EventFn): number | null {
-	const at = (ut: number) => {
-		const de = sun(jdCivil(d, ut));
-		return fn(de[0], 12.0 - lon / 15.0 - de[1] / 60.0);
+/** [declination, equation of time] at an hour (UT) of one day. */
+type SunAt = (ut: number) => [number, number];
+/** UT hours of an event, or null where the sun never gets there. */
+type Solve = (altitude: number | ((decl: number) => number), morning: boolean) => number | null;
+
+/**
+ * The sun through one UT day. The full formula runs at four hours; a cubic through them gives any other hour of
+ * -12..36 h to better than 1e-6 minutes, several times faster than running the formula at every step.
+ */
+function sunOfDay(day: number): SunAt {
+	const j = day + UNIX_EPOCH_JD;
+	const p = [sun(j - 0.5), sun(j + 1 / 6), sun(j + 5 / 6), sun(j + 1.5)] as const;
+	const cubic = (i: 0 | 1) => {
+		const [a, b, c, d] = [p[0][i], p[1][i], p[2][i], p[3][i]];
+		return [a, b - a, (c - 2 * b + a) / 2, (d - 3 * c + 3 * b - a) / 6] as const;
 	};
-	if (ut0) return at(0.0);
-	let tr = 12.0 - lon / 15.0;
-	for (let i = 0; i < 3; i++) tr = 12.0 - lon / 15.0 - sun(jdCivil(d, tr))[1] / 60.0; // transit
-	let t = at(tr);
-	for (let i = 0; i < 3; i++) {
-		if (t === null) return null;
-		t = at(t);
+	const [d0, d1, d2, d3] = cubic(0);
+	const [e0, e1, e2, e3] = cubic(1);
+	return (ut) => {
+		const x = (ut + 12) / 16;
+		return [
+			d0 + x * (d1 + (x - 1) * (d2 + (x - 2) * d3)),
+			e0 + x * (e1 + (x - 1) * (e2 + (x - 2) * e3))
+		];
+	};
+}
+
+let recent: { day: number; at: SunAt } | undefined;
+
+/** Solar transit and an altitude solver for one day at one place. */
+function solver(day: number, lat: number, lng: number, atMidnight: boolean) {
+	let at: SunAt;
+	if (atMidnight) {
+		const fixed = sun(day + UNIX_EPOCH_JD);
+		at = () => fixed;
+	} else {
+		// Many places on one day share the sun.
+		if (recent?.day !== day) recent = { day, at: sunOfDay(day) };
+		at = recent.at;
 	}
-	return t;
-}
+	const noon = 12 - lng / 15;
+	let transit = noon;
+	for (let i = 0; i < 4; i++) transit = noon - at(transit)[1] / 60;
+	const sinLat = Math.sin(lat * D2R);
+	const cosLat = Math.cos(lat * D2R);
 
-function altEvent(lat: number, alt: number, morning: boolean): EventFn {
-	return (decl, trt) => {
-		const x =
-			(Math.sin(alt * D2R) - Math.sin(lat * D2R) * Math.sin(decl * D2R)) /
-			(Math.cos(lat * D2R) * Math.cos(decl * D2R));
-		if (!(-1 <= x && x <= 1)) return null;
-		const h = Math.acos(x) / D2R / 15;
-		return morning ? trt - h : trt + h;
+	const solve: Solve = (altitude, morning) => {
+		let t = transit;
+		let sinAlt = typeof altitude === 'number' ? Math.sin(altitude * D2R) : 0;
+		for (let i = 0; i < (atMidnight ? 1 : 4); i++) {
+			const [decl, eot] = at(t);
+			if (typeof altitude === 'function') sinAlt = Math.sin(altitude(decl));
+			const x =
+				(sinAlt - sinLat * Math.sin(decl * D2R)) / (cosLat * Math.cos(decl * D2R));
+			if (!(-1 <= x && x <= 1)) return null;
+			const hours = Math.acos(x) / D2R / 15;
+			t = noon - eot / 60 + (morning ? -hours : hours);
+		}
+		return t;
 	};
+	return { transit, solve };
 }
 
-function asrEvent(lat: number, factor: number): EventFn {
-	return (decl, trt) =>
-		altEvent(
-			lat,
-			Math.atan(1 / (factor + Math.tan(Math.abs(lat - decl) * D2R))) / D2R,
-			false
-		)(decl, trt);
-}
+/** The sun's altitude (radians) when a shadow has grown by `factor` times its object since noon. */
+const asrAltitude = (lat: number, factor: number) => (decl: number) =>
+	Math.atan(1 / (factor + Math.tan(Math.abs(lat - decl) * D2R)));
 
 type Coef = readonly (readonly [number, number])[];
 const MC_FAJR: Coef = [
@@ -249,10 +219,12 @@ const MC_ISHA: Record<string, Coef> = {
  * Moonsighting Committee seasonal twilight: [Fajr minutes before sunrise, Isha minutes after sunset].
  * Khalid Shaukat's curves by latitude and days since the winter solstice; see NOTICE for the coefficients.
  */
-function mc(lat: number, d: Civil, shafaq: string | null | undefined): [number, number | null] {
-	const leap = isLeap(d.y);
-	const len = leap ? 366 : 365;
-	let n = lat >= 0 ? dayOfYear(d) + 10 : dayOfYear(d) - (leap ? 173 : 172);
+function mc(lat: number, day: number, shafaq: string | undefined): [number, number | null] {
+	const year = new Date(day * DAY_MS).getUTCFullYear();
+	const jan1 = new Date(0).setUTCFullYear(year, 0, 1) / DAY_MS;
+	const len = new Date(0).setUTCFullYear(year + 1, 0, 1) / DAY_MS - jan1;
+	const dayOfYear = day - jan1 + 1;
+	let n = lat >= 0 ? dayOfYear + 10 : dayOfYear - (len - 193);
 	n = n >= len ? n - len : n < 0 ? n + len : n;
 
 	const curve = (coef: Coef | undefined): number => {
@@ -278,21 +250,13 @@ function mc(lat: number, d: Civil, shafaq: string | null | undefined): [number, 
 	return [curve(MC_FAJR), shafaq ? curve(MC_ISHA[shafaq]) : null];
 }
 
-const tzFormats = new Map<string, Intl.DateTimeFormat>();
+const zoneFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** Milliseconds since the epoch of a proleptic-Gregorian wall time read as UTC (any year, no 19xx mapping). */
-function utcMs(y: number, m: number, d: number, h = 0, mi = 0, sec = 0): number {
-	const t = new Date(0);
-	t.setUTCFullYear(y, m - 1, d);
-	t.setUTCHours(h, mi, sec, 0);
-	return t.getTime();
-}
-
-function wallClockMs(tz: string, instantMs: number): number {
-	let fmt = tzFormats.get(tz);
-	if (!fmt) {
-		fmt = new Intl.DateTimeFormat('en-US', {
-			timeZone: tz,
+function wallClockMs(timeZone: string, instant: number): number {
+	let format = zoneFormats.get(timeZone);
+	if (!format) {
+		format = new Intl.DateTimeFormat('en-US', {
+			timeZone,
 			hourCycle: 'h23',
 			year: 'numeric',
 			month: 'numeric',
@@ -301,108 +265,80 @@ function wallClockMs(tz: string, instantMs: number): number {
 			minute: 'numeric',
 			second: 'numeric'
 		});
-		tzFormats.set(tz, fmt);
+		zoneFormats.set(timeZone, format);
 	}
-	const p: Record<string, string> = {};
-	for (const part of fmt.formatToParts(instantMs)) p[part.type] = part.value;
-	return utcMs(+p.year!, +p.month!, +p.day!, +p.hour!, +p.minute!, +p.second!);
+	const p: Record<string, number> = {};
+	for (const { type, value } of format.formatToParts(instant)) p[type] = +value;
+	const t = new Date(0);
+	t.setUTCFullYear(p.year!, p.month! - 1, p.day!);
+	return t.setUTCHours(p.hour!, p.minute!, p.second!, 0);
 }
 
-/** The zone's UTC offset in ms at the instant. */
-const offsetAt = (tz: string, instantMs: number) =>
-	wallClockMs(tz, instantMs) - Math.floor(instantMs / 1000) * 1000;
+const HOUR_MS = 3_600_000;
+const offsets = new Map<string, Map<number, number>>();
 
-function utcOffsetCivil(c: Civil, tz: string): number {
-	const T = utcMs(c.y, c.m, c.d, 12);
-	const H = 3600_000;
-	const before = offsetAt(tz, T - 16 * H); // an instant before local noon in every zone
-	const after = offsetAt(tz, T + 14 * H); // an instant after local noon in every zone
-	let off = before;
-	if (before !== after) {
-		// A transition near noon: a repeated hour takes the first occurrence, a skipped hour the offset before the
-		// transition. The new offset applies only when noon is unambiguously after it.
-		const beforeValid = offsetAt(tz, T - before) === before;
-		const afterValid = offsetAt(tz, T - after) === after;
-		off = afterValid && !beforeValid ? after : before;
+/** UTC offset in hours of a zone at 12:00 local time, `day` days after 1970-01-01. */
+export function utcOffset(day: number, timeZone: string): number {
+	let zone = offsets.get(timeZone);
+	if (!zone) {
+		if (offsets.size >= 64) offsets.clear();
+		offsets.set(timeZone, (zone = new Map()));
 	}
-	return off / 1000 / 3600;
-}
-
-/** UTC offset in hours of zone tz at 12:00 local time on date ('YYYY-MM-DD'). */
-export function utcOffset(date: string, tz: string): number {
-	const key = `${date}|${tz}`;
-	let offset = offsets.get(key);
-	if (offset === undefined) {
-		offset = utcOffsetCivil(parseDate(date), tz);
-		if (offsets.size >= 4096) offsets.clear();
-		offsets.set(key, offset);
-	}
+	const known = zone.get(day);
+	if (known !== undefined) return known;
+	const noon = day * DAY_MS + 12 * HOUR_MS;
+	const at = (instant: number) => wallClockMs(timeZone, instant) - instant;
+	const before = at(noon - 16 * HOUR_MS); // before local noon in every zone
+	const after = at(noon + 14 * HOUR_MS); // after local noon in every zone
+	// On a day the clocks change, the new offset applies only when noon is unambiguously after the change.
+	const changed = before !== after && at(noon - after) === after && at(noon - before) !== before;
+	const offset = (changed ? after : before) / HOUR_MS;
+	if (zone.size >= 4096) zone.clear();
+	zone.set(day, offset);
 	return offset;
 }
 
-// Each lookup costs several Intl calls, and a timetable asks for the same days again and again.
-const offsets = new Map<string, number>();
-
 /**
- * Unrounded minutes after local midnight for each prayer the method defines, for one version of a method on a civil
- * date. `opts.offset` is the UTC offset in hours (default: the zone's at noon that day). Throws NO_SUNRISE on a polar
- * day or night.
+ * Unrounded minutes after local midnight for each time the method defines, `day` days after 1970-01-01. A time the sun
+ * never reaches is absent. Throws NO_SUNRISE on a polar day or night.
  */
 export function compute(
 	v: MethodParameters,
-	date: string,
+	day: number,
 	lat: number,
-	lon: number,
-	tz: string,
-	opts: ComputeOptions = {}
+	lng: number,
+	opts: ComputeOptions
 ): Times {
-	const {
-		asr = 'standard',
-		ramadan = false,
-		highLatitude = [],
-		elevation = null,
-		imsakMinutes = null,
-		offset = null
-	} = opts;
-	const d = parseDate(date);
-	const g = (k: keyof MethodParameters, dflt = 0): number => (v[k] ?? dflt) as number;
-	const ut0 = v.sunPosition === 'daily_0h_ut';
-	const tzh = offset === null || offset === undefined ? utcOffsetCivil(d, tz) : offset;
-	const loc = (ut: number | null) => (ut === null ? null : (ut + tzh) * 60);
-	const when = (fn: EventFn) => loc(solve(d, lon, ut0, fn));
-	let h0 = g('sunriseAltitude', -0.833);
-	if (v.elevationCorrection && elevation)
-		h0 -= 0.0347 * Math.sqrt(Math.max(0.0, elevation));
-	const sr = when(altEvent(lat, h0, true));
-	const ss = when(altEvent(lat, h0, false));
+	const { asr = 'standard', ramadan = false, highLatitude = [], elevation, imsakMinutes } = opts;
+	const atMidnight = v.sunPosition === 'daily_0h_ut';
+	const { transit, solve } = solver(day, lat, lng, atMidnight);
+	const local = (ut: number | null) => (ut === null ? null : (ut + opts.offset) * 60);
+
+	let horizon = v.sunriseAltitude ?? -0.833;
+	if (v.elevationCorrection && elevation) horizon -= 0.0347 * Math.sqrt(Math.max(0, elevation));
+	const sr = local(solve(horizon, true));
+	const ss = local(solve(horizon, false));
 	if (sr === null || ss === null) throw new Error(NO_SUNRISE);
+
 	const r: Times = {
-		sunrise: sr + g('sunriseSafetyMinutes'),
+		sunrise: sr + (v.sunriseSafetyMinutes ?? 0),
 		sunset: ss,
-		dhuhr:
-			need(
-				when((_decl, trt) => trt),
-				'dhuhr'
-			) + g('dhuhrSafetyMinutes'),
-		asr:
-			need(when(asrEvent(lat, asr === 'hanafi' ? 2 : 1)), 'asr') +
-			g('asrSafetyMinutes')
+		dhuhr: (transit + opts.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0)
 	};
+	const as = local(solve(asrAltitude(lat, asr === 'hanafi' ? 2 : 1), false));
+	if (as !== null) r.asr = as + (v.asrSafetyMinutes ?? 0);
 	const mg =
-		v.maghribAngle !== null && v.maghribAngle !== undefined
-			? need(when(altEvent(lat, -v.maghribAngle, false)), 'maghrib')
-			: ss + g('maghribMinutes');
-	r.maghrib = mg + g('maghribSafetyMinutes');
-	let fj: number | null =
-		v.fajrAngle !== null && v.fajrAngle !== undefined
-			? when(altEvent(lat, -v.fajrAngle, true))
-			: null;
+		v.maghribAngle !== undefined
+			? local(solve(-v.maghribAngle, false))
+			: ss + (v.maghribMinutes ?? 0);
+	if (mg !== null) r.maghrib = mg + (v.maghribSafetyMinutes ?? 0);
+
+	let fj = v.fajrAngle !== undefined ? local(solve(-v.fajrAngle, true)) : null;
 	let ish: number | null = null;
-	if (v.ishaAngle !== null && v.ishaAngle !== undefined) {
-		ish = when(altEvent(lat, -v.ishaAngle, false));
-	} else if (v.ishaMinutes !== null && v.ishaMinutes !== undefined) {
+	if (v.ishaAngle !== undefined) ish = local(solve(-v.ishaAngle, false));
+	else if (v.ishaMinutes !== undefined)
 		ish = ss + (ramadan && v.ishaRamadanMinutes ? v.ishaRamadanMinutes : v.ishaMinutes);
-	}
+
 	if (v.seasonalRule) {
 		if (v.seasonalRule !== 'moonsighting_committee') {
 			throw new Error(`seasonalRule ${v.seasonalRule} is not implemented`);
@@ -412,27 +348,25 @@ export function compute(
 				'a high-latitude rule cannot be combined with a seasonal method, which carries its own'
 			);
 		const night = sr + 1440 - ss;
-		const [fm, im] = mc(lat, d, v.shafaq);
+		const [fm, im] = mc(lat, day, v.shafaq);
 		if (Math.abs(lat) >= 55) {
 			// 1/7 of the night replaces the angle; still the later Fajr, the earlier Isha
 			fj = sr - night / 7;
-			ish = v.ishaMinutes !== null && v.ishaMinutes !== undefined ? ish : ss + night / 7;
+			ish = v.ishaMinutes !== undefined ? ish : ss + night / 7;
 		}
 		fj = fj === null ? sr - fm : Math.max(fj, sr - fm);
-		if (v.ishaMinutes === null || v.ishaMinutes === undefined) {
+		if (v.ishaMinutes === undefined) {
 			// fixed minutes stand as they are
-			const cap = ss + need(im, 'shafaq');
+			const cap = ss + need(im ?? undefined, 'shafaq');
 			ish = ish === null ? cap : Math.min(ish, cap);
 		}
 	}
-	const md = `${pad2(d.m)}-${pad2(d.d)}`;
 	for (const rule of highLatitude) {
 		const a = rule.appliesFrom;
 		const b = rule.appliesUntil;
-		if (a) {
-			if (b === null || b === undefined)
-				throw new TypeError('high-latitude rule: appliesFrom without appliesUntil');
-			if (!(a <= b ? a <= md && md <= b : md >= a || md <= b)) continue;
+		if (a !== undefined && b !== undefined) {
+			const today = new Date(day * DAY_MS).toISOString().slice(-19, -14); // MM-DD
+			if (!(a <= b ? a <= today && today <= b : today >= a || today <= b)) continue;
 		}
 		if (rule.kind === 'angle_based' || rule.kind === 'night_fraction') {
 			// twilight capped at a share of the night
@@ -443,7 +377,7 @@ export function compute(
 			] as const) {
 				if (
 					(rule.prayers !== p && rule.prayers !== 'both') ||
-					(p === 'isha' && (ang === null || ang === undefined))
+					(p === 'isha' && ang === undefined)
 				) {
 					continue;
 				}
@@ -455,13 +389,11 @@ export function compute(
 				if (p === 'isha' && (ish === null || ish - ss > part)) ish = ss + part;
 			}
 		} else if (rule.kind === 'fixed_minutes') {
-			const trig = rule.triggerAngle || v.fajrAngle;
-			const nightOf = rule.prayers === 'isha' ? nextDay(d) : d; // isha's night ends the next morning
-			if (
-				trig !== null &&
-				trig !== undefined &&
-				solve(nightOf, lon, ut0, altEvent(lat, -trig, true)) === null
-			) {
+			const trigger = rule.triggerAngle ?? v.fajrAngle;
+			// Fajr's night ends this morning, Isha's the next.
+			const night =
+				rule.prayers === 'isha' ? solver(day + 1, lat, lng, atMidnight).solve : solve;
+			if (trigger !== undefined && night(-trigger, true) === null) {
 				if (rule.prayers === 'fajr' && rule.anchor === 'sunrise') {
 					fj = sr + need(rule.minutes, 'minutes');
 				} else if (rule.prayers === 'isha' && rule.anchor === 'sunset') {
@@ -477,17 +409,17 @@ export function compute(
 		}
 	}
 	if (fj !== null) {
-		r.fajr = fj + g('fajrSafetyMinutes');
-		if (imsakMinutes !== null && imsakMinutes !== undefined) r.imsak = r.fajr - imsakMinutes;
-		// rounded down, always
-		r.suhoorEnd = Math.min(r.imsak ?? Infinity, fj + Math.min(0, g('fajrSafetyMinutes')));
+		const margin = v.fajrSafetyMinutes ?? 0;
+		r.fajr = fj + margin;
+		if (imsakMinutes !== undefined && imsakMinutes !== null) r.imsak = r.fajr - imsakMinutes;
+		r.suhoorEnd = Math.min(r.imsak ?? Infinity, fj + Math.min(0, margin));
 	}
-	if (ish !== null) r.isha = ish + g('ishaSafetyMinutes');
+	if (ish !== null) r.isha = ish + (v.ishaSafetyMinutes ?? 0);
 	return r;
 }
 
 /** Whole minutes by the version's rounding; safe = starts up, ends (sunrise, imsak, sunset) down. */
-export function roundMin(x: number, prayer: string, rule: string | null | undefined): number {
+export function roundMin(x: number, prayer: string, rule: Rounding | undefined): number {
 	let how = rule || 'nearest';
 	if (how === 'none') return x;
 	if (how === 'safe') how = (ENDS as readonly string[]).includes(prayer) ? 'down' : 'up';
