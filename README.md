@@ -3,10 +3,10 @@
 Islamic prayer times for JavaScript and TypeScript, by [Quran Gallery](https://qurangallery.com/prayer).
 
 - **37 calculation methods, 44 dated versions.** When an authority changed its rule, a past date uses the rule in force then.
-- **Every version says where it comes from** and how well it is established. Nothing is presented as official when it is not.
+- **Every version says how well it is established** and names its document where we found one. Nothing is presented as official when it is not.
 - **Margins and rounding per authority**, not only angles.
 - **No invented times.** Where a method gives no Fajr or Isha, you get `null` until you choose a rule.
-- **Fast.** About 2 microseconds for a day of times; a year for one place takes a few milliseconds.
+- **Fast.** A few microseconds for a day of times; the first year of a new place takes about 10 milliseconds.
 - **No dependencies.** Runs in browsers and Node.js 20 or later.
 
 ## Install
@@ -48,10 +48,10 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 | `match` | `'cautious'` (default) or `'closest'`; see [Accuracy](#accuracy) |
 | `elevation` | Metres; used only by `morocco` and `jordan`, whose tables correct for it |
 | `imsakMinutes` | Imsak as minutes before Fajr; without it `imsak` is `null` |
-| `ramadan` | Override Ramadan detection (Umm al-Qura calendar); changes only `umm-al-qura` |
+| `ramadan` | Override Ramadan detection (Umm al-Qura calendar); changes only `umm-al-qura` and, with `match: 'closest'`, Maghrib of `muis` |
 | `adjustments` | Minutes to add per time, for example `{ dhuhr: 2 }` |
 
-Wrong input throws a `RangeError` that names the option.
+A wrong value throws a `RangeError` that names the option.
 
 The result has `date`, `imsak`, `suhoorEnd`, `fajr`, `sunrise`, `dhuhr`, `asr`, `sunset`, `maghrib` and `isha`.
 
@@ -64,7 +64,8 @@ Moonsighting Committee's seasonal curves (`moonsighting-committee`, `grande-mosq
 ignore the option.
 
 Where the sun does not rise or set at all, every time is `null`. So is a time that would fall out of order on the shortest
-days and nights near the polar circles.
+days and nights near the polar circles. With `'middle-of-night'`, Isha is never later than the next day's Fajr, but the
+two can coincide.
 
 ## Methods
 
@@ -121,20 +122,64 @@ only secondary sources or could not confirm the rule.
 ## Accuracy
 
 Against a high-precision ephemeris from 2000 to 2060, solar noon is within 4 seconds and the sun's declination within
-0.004 degrees. What decides the last minute is
-each authority's margins and rounding, and there you choose:
+0.004 degrees. What decides the last minute is each authority's margins and rounding, and there you choose:
 
-| `match` | Same minute as published | Within one minute | Prayer shown early | Largest difference |
+| `match` | Same minute as published | Within one minute | Prayer shown early | Largest difference, but for those days |
 |---|---|---|---|---|
-| `'cautious'` (default) | 45% | 93% | never | 6 minutes |
-| `'closest'` | 89% | 98% | 5%, mostly by one minute | 4 minutes |
+| `'cautious'` (default) | 15% | 44% | never, but for the days below | 9 minutes |
+| `'closest'` | 97.4% | over 99.9% | 1.3%, nearly always by one minute | 5 minutes |
 
-Measured on 8,272 times of the five prayers and sunrise published by 32 of the authorities. The margins of `'closest'`
-were fitted to these same times. On dates left out of the fit it still gave the exact minute 84% of the time, and on
-places left out 77%.
+Measured on 228,415 published times of the five prayers and sunrise, from 133 towns of 32 authorities, most of them whole
+years. Half of them are Malaysia's, whose zones differ so much that the default margins are wide there; without
+Malaysia, `'closest'` gives the same minute for 98.8%.
+For `kazakhstan` and `tatarstan`, which changed their practice, only times since 2026 count. On at most two nights a year,
+when the sun only just reaches the twilight angle, `tatarstan` and its authority can disagree on whether it does, and Fajr or
+Isha then differs by one to two hours. One Malaysian zone (at Sipitang) prints times up to 17 minutes off its own table on
+four days of March 2026. Jerusalem's printed sunrise is 19 minutes off on one day, 4 January 2024.
 
-`isna`, `karachi`, `muhammadiyah`, `mwl` and `uoif` publish no timetable we could compare, so `match` changes nothing
-for them. The timetables belong to their publishers and are not included here.
+`'closest'` also reproduces how an authority's own software works: which formula it uses for the sun and at which hour,
+the exact twilight, horizon and shadow it stops at, and which reference point it takes for a town. It repeats a table that
+is printed unchanged every year (`iraq`, `bosnia`, `kuwait`, `libya-awqaf`, `awqaf-quds`, `qmi-azerbaijan`), and adds the minute that `muis`
+puts on Maghrib in Ramadan. Within 20 km of a town whose table we could study, and that differs from its authority's
+general rule, you get that town's own times. A `highLatitude` rule you choose yourself always comes first. Where the
+fitted settings would move the sun's part of a time by more than 5 minutes, as they can far from the authority's country,
+that part is calculated without them.
+
+It was fitted to these times, so the fairer figures are those for times left out of the fit:
+
+| Left out of the fit | Same minute |
+|---|---|
+| One week in five, in the towns studied | 96.6% (98% without Malaysia) |
+| Whole towns, so only the method's general rule applies (methods with several towns) | 62% (87% without Malaysia) |
+
+It depends on the authority. The same minute, for all its times and for the weeks left out:
+
+| Method | All | Left out | | Method | All | Left out |
+|---|---|---|---|---|---|---|
+| `kazakhstan` | 100.0% | 100.0% | | `awqaf-ae` | 98.9% | 98.4% |
+| `oman-mara` * | 100.0% | 95.7% | | `qatar` | 98.6% | 96.6% |
+| `moonsighting-committee` | 100.0% | 100.0% | | `uzbekistan` * | 98.5% | 93.3% |
+| `morocco` | 99.8% | 98.4% | | `umm-al-qura` | 98.4% | 97.8% |
+| `grande-mosquee-paris` * | 99.7% | 97.8% | | `dum-rf` * | 97.8% | 93.7% |
+| `egypt` | 99.6% | 99.3% | | `wifaq-ul-ulama` | 97.4% | 96.6% |
+| `jordan` | 99.6% | 98.5% | | `kemenag` * | 96.6% | 92.0% |
+| `diyanet` | 99.4% | 98.8% | | `jakim` | 96.1% | 95.1% |
+| `tatarstan` | 99.4% | 98.9% | | `qmi-azerbaijan` | 93.0% | 91.4% |
+| `muis` | 99.3% | 98.9% | | `libya-awqaf` * | 89.7% | 84.5% |
+| `brunei` | 99.3% | 99.2% | | `bangladesh` * | 87.8% | 83.9% |
+| `algeria` | 99.3% | 97.9% | | `awqaf-quds` | 86.1% | 79.5% |
+| `iraq` | 99.2% | 99.0% | | `kuwait` * | 85.4% | 78.5% |
+| `tunisia` | 99.1% | 98.6% | | `bosnia` | 84.3% | 80.8% |
+| `mjc` * | 98.9% | 96.1% | | `afghanistan` * | 76.7% | 46.7% |
+
+\* Fewer than 100 days of times, so the figures are rough. `afghanistan` prints the same time for up to 13 days, and
+`bosnia`'s table seems to be adjusted by hand; no formula gives those. `jakim` covers 53 of Malaysia's zones, each from one
+town. In towns left out, `awqaf-ae`, `tunisia`, `morocco` and `wifaq-ul-ulama` fall to about 65% and `jakim` to 41%, as they
+calculate at points they do not publish.
+
+`match` changes nothing for `isna`, `karachi`, `muhammadiyah`, `mwl` and `uoif`, which have no timetable we could
+compare, or for `muftiyat-kg` and `yemen-awqaf`, where we have too few times to fit. For `bangladesh` it changes only
+Fajr and Maghrib. The timetables belong to their publishers and are not included here.
 
 **Follow your local mosque or authority where its times differ.**
 

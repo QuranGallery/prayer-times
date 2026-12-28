@@ -97,7 +97,18 @@ test('bad input throws', () => {
 		{ method: { fajrAngle: 18 } },
 		{ method: { fajrangle: 18, ishaAngle: 17 } },
 		{ method: { fajrAngle: '18', ishaAngle: 17 } },
-		{ method: { fajrAngle: 18, ishaAngle: 17, rounding: 'sideways' } }
+		{ method: { fajrAngle: 18, ishaAngle: 17, rounding: 'sideways' } },
+		{ method: { fajrAngle: 18, ishaAngle: 17, elevationCorrection: 'no' } },
+		{ method: { fajrAngle: 1e300, ishaAngle: 17 } },
+		{ method: { fajrAngle: 18, shafaq: 'general' } },
+		{ method: { seasonalRule: 'moonsighting_committee', ishaAngle: 18 } },
+		{ date: 20261229 },
+		{ date: null },
+		{ date: new Date('x') },
+		{ ramadan: 'false' },
+		{ adjustments: 5 },
+		{ adjustments: null },
+		{ adjustments: { fajr: 1e300 } }
 	])
 		assert.throws(() => prayerTimes({ ...makkah, date: '2026-12-29', ...bad }), RangeError, JSON.stringify(bad));
 });
@@ -154,4 +165,134 @@ test("'closest' differs from 'cautious' by minutes only, and not at all without 
 	assert.equal(gap(closest.maghrib, closest.isha), 90);
 	const mwl = { ...day, method: 'mwl' };
 	assert.deepEqual(prayerTimes(mwl), prayerTimes({ ...mwl, match: 'closest' }));
+});
+
+test("'closest' keeps the authority's rounding where no margin was fitted", () => {
+	const dhaka = { lat: 23.81, lng: 90.41, timeZone: 'Asia/Dhaka', method: 'bangladesh' };
+	for (let day = 0; day < 365; day += 5) {
+		const date = new Date(Date.UTC(2026, 0, 1 + day, 6));
+		const cautious = prayerTimes({ ...dhaka, date });
+		const closest = prayerTimes({ ...dhaka, date, match: 'closest' });
+		for (const p of ['sunrise', 'dhuhr', 'asr', 'isha']) assert.deepEqual(closest[p], cautious[p], p);
+	}
+});
+
+test('Dhuhr after sunset is null', () => {
+	const t = prayerTimes({
+		lat: -69.2036,
+		lng: 80.6448,
+		timeZone: 'Asia/Kashgar',
+		method: 'yemen-awqaf',
+		date: '2059-05-29'
+	});
+	assert.equal(t.dhuhr, null);
+	assert.ok(t.sunset instanceof Date);
+});
+
+test('Isha never passes the next Fajr, and Fajr is then the current prayer', () => {
+	const place = { lat: 58, lng: 0, timeZone: 'UTC', method: 'libya-awqaf', highLatitude: 'middle-of-night' };
+	for (let day = 0; day < 365; day++) {
+		const today = prayerTimes({ ...place, date: new Date(Date.UTC(2026, 0, 1 + day, 12)) });
+		const next = prayerTimes({ ...place, date: new Date(Date.UTC(2026, 0, 2 + day, 12)) });
+		assert.ok(today.isha <= next.fajr, today.date);
+	}
+	assert.equal(prayerAt(place, new Date('2026-08-11T01:00:00Z')).current, 'fajr');
+});
+
+test("'closest' knows Kazakhstan's larger margin in the north", () => {
+	const minutes = (lat) => {
+		const day = { lat, lng: 71.43, timeZone: 'Asia/Almaty', method: 'kazakhstan', date: '2026-12-29' };
+		return gap(prayerTimes({ ...day, method: 'mwl' }).dhuhr, prayerTimes({ ...day, match: 'closest' }).dhuhr);
+	};
+	assert.equal(minutes(51.13) - minutes(43.24), 2);
+});
+
+test('how software samples the sun is not a public parameter', () => {
+	const method = { fajrAngle: 18, ishaAngle: 17, sunAt: { asr: { utc: 24 } } };
+	assert.throws(() => prayerTimes({ ...makkah, method }), RangeError);
+});
+
+test('Isha never passes the next Fajr when today has no Fajr', () => {
+	const place = { lat: 65.824, lng: 4.521, timeZone: 'Europe/London', method: 'umm-al-qura', highLatitude: 'one-seventh' };
+	const today = prayerTimes({ ...place, date: '2023-06-27' });
+	const next = prayerTimes({ ...place, date: '2023-06-28' });
+	assert.ok(!today.isha || !next.fajr || today.isha <= next.fajr);
+});
+
+test("'closest' leaves sunset as it is where no margin was fitted for it", () => {
+	const day = { lat: 23.81, lng: 90.41, timeZone: 'Asia/Dhaka', method: 'bangladesh', date: '2026-01-01' };
+	assert.deepEqual(prayerTimes({ ...day, match: 'closest' }).sunset, prayerTimes(day).sunset);
+});
+
+test('the next prayer is never an Isha that begins together with Fajr', () => {
+	const place = { lat: 58, lng: 0, timeZone: 'UTC', method: 'libya-awqaf', highLatitude: 'middle-of-night' };
+	const now = prayerAt(place, new Date('2026-08-10T23:00:00Z'));
+	assert.equal(now.next, 'fajr');
+	assert.equal(prayerAt(place, now.nextAt).current, 'fajr');
+});
+
+test("'closest' gives a town's own times around it, and the general rule farther away", () => {
+	const at = (lat, lng) =>
+		prayerTimes({ lat, lng, timeZone: 'Asia/Dubai', method: 'awqaf-ae', match: 'closest', date: '2026-05-05' });
+	assert.deepEqual(at(24.25, 55.8), at(24.19167, 55.76056));
+	assert.notDeepEqual(at(24.19167, 55.2), at(24.19167, 55.76056));
+});
+
+test("'closest' stays near the exact solution far from the authority's country", () => {
+	const london = { lat: 51.5, lng: -0.12, timeZone: 'Europe/London', method: 'umm-al-qura' };
+	for (const date of ['2026-05-19', '2026-07-23', '2026-12-29']) {
+		const exact = prayerTimes({ ...london, date });
+		const closest = prayerTimes({ ...london, date, match: 'closest' });
+		assert.equal(exact.fajr === null, closest.fajr === null, date);
+		for (const p of ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'])
+			if (exact[p]) assert.ok(Math.abs(gap(exact[p], closest[p])) <= 6, `${date} ${p}`);
+	}
+});
+
+test("the caller's night rule comes before the fitted one", () => {
+	const borders = { lat: 55.95, lng: -2.24, timeZone: 'Europe/London', method: 'wifaq-ul-ulama', date: '2026-06-15' };
+	const seventh = { ...borders, highLatitude: 'one-seventh' };
+	const [exact, closest] = [prayerTimes(seventh), prayerTimes({ ...seventh, match: 'closest' })];
+	assert.ok(Math.abs(gap(exact.fajr, closest.fajr)) <= 4);
+	assert.ok(Math.abs(gap(closest.fajr, prayerTimes({ ...borders, match: 'closest' }).fajr)) > 60);
+});
+
+test("'closest' adds Singapore's minute to Maghrib in Ramadan only", () => {
+	const at = (date, ramadan) =>
+		prayerTimes({ lat: 1.28967, lng: 103.85007, timeZone: 'Asia/Singapore', method: 'muis', match: 'closest', date, ramadan });
+	assert.equal(gap(at('2026-03-01', false).maghrib, at('2026-03-01').maghrib), 1);
+	assert.equal(gap(at('2026-06-01', false).maghrib, at('2026-06-01').maghrib), 0);
+	assert.deepEqual(at('2026-03-01').isha, at('2026-03-01', false).isha);
+});
+
+test("'closest' repeats a table that is printed every year", () => {
+	const at = (year) =>
+		prayerTimes({ lat: 33.34058, lng: 44.40088, timeZone: 'Asia/Baghdad', method: 'iraq', match: 'closest', date: `${year}-09-10` });
+	for (const p of ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'])
+		assert.equal(at(2026)[p].toISOString().slice(5), at(2028)[p].toISOString().slice(5), p);
+});
+
+test("Maghrib in the Cameron Highlands waits for the later sunset there", () => {
+	const at = (lat, lng) => prayerTimes({ lat, lng, timeZone: 'Asia/Kuala_Lumpur', method: 'jakim', date: '2026-01-01' });
+	assert.equal(at(4.4155, 101.3836).maghrib.toISOString(), '2026-01-01T11:21:00.000Z');
+	assert.ok(gap(at(4.4155, 101.8).maghrib, at(4.4155, 101.3836).maghrib) >= 3);
+});
+
+test("a table made for another year does not reach far from its country", () => {
+	for (const method of ['awqaf-quds', 'bosnia', 'kuwait', 'iraq', 'libya-awqaf', 'qmi-azerbaijan'])
+		for (let day = 0; day < 365; day++) {
+			const date = new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10);
+			const at = (match) => prayerTimes({ lat: 51.5, lng: -0.12, timeZone: 'Europe/London', method, date, match });
+			const [exact, closest] = [at('cautious'), at('closest')];
+			for (const p of ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+				assert.equal(exact[p] === null, closest[p] === null, `${method} ${date} ${p}`);
+				if (exact[p]) assert.ok(Math.abs(gap(exact[p], closest[p])) <= 14, `${method} ${date} ${p}`);
+			}
+		}
+});
+
+test('a day with a sunrise keeps its times where the year of the table has none', () => {
+	const at = (match) => prayerTimes({ lat: 65.85, lng: 18, timeZone: '+01:00', method: 'bosnia', date: '2027-06-28', match });
+	assert.ok(at('cautious').sunrise);
+	assert.ok(at('closest').sunrise && at('closest').dhuhr && at('closest').maghrib);
 });

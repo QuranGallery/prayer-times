@@ -8,7 +8,10 @@ import {
 	type MethodParameters,
 	type MethodVersion,
 	type TimeName,
-	type Times
+	type Times,
+	type Town,
+	type Tuning,
+	type Rounding
 } from './engine.js';
 import { HIGH_LATITUDE_RULES, METHODS } from './rules.js';
 
@@ -61,7 +64,8 @@ export interface PrayerTimesOptions {
 	elevation?: number;
 	/** Imsak as minutes before Fajr. Without it, `imsak` is null. */
 	imsakMinutes?: number;
-	/** Override Ramadan detection (default: the Umm al-Qura calendar). Only changes methods with a Ramadan Isha. */
+	/** Override Ramadan detection (default: the Umm al-Qura calendar). Only changes `umm-al-qura`'s Isha and, with
+	 * `match: 'closest'`, `muis`'s Maghrib. */
 	ramadan?: boolean;
 	/**
 	 * 'cautious' (default): margins that keep a prayer from starting before the authority's published time, at the
@@ -138,10 +142,55 @@ function isRamadan(day: number): boolean {
 	return month?.value === '9';
 }
 
-/** Every method's versions with the margins that match its published timetable most closely. */
-const closest = new Map<MethodVersion, MethodVersion>();
+/** Each fitted setting joined with its version, for a method as a whole or for one town. */
+const closest = new Map<Tuning, MethodVersion & Tuning>();
+const FITTABLE = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
+const unfitted = new Map<MethodParameters, { names: readonly string[]; rounding?: Rounding }>();
 
-function versionOn(method: string, date: string, match: 'cautious' | 'closest'): MethodVersion {
+/**
+ * Margins that keep 'cautious' from being early in every town whose table was compared, where the rule was worked out
+ * from fewer of them. They belong to the version in force now.
+ */
+const WIDER: Record<string, MethodParameters & { towns?: Town[] }> = {
+	'awqaf-quds': { sunriseSafetyMinutes: -2 },
+	'dum-rf': { asrSafetyMinutes: 1, maghribSafetyMinutes: 6 },
+	jakim: {
+		fajrSafetyMinutes: 5,
+		sunriseSafetyMinutes: -4,
+		dhuhrSafetyMinutes: 5,
+		asrSafetyMinutes: 5,
+		maghribSafetyMinutes: 5,
+		ishaSafetyMinutes: 5,
+		// The Cameron Highlands see the sun longer than the plains.
+		towns: [{ lat: 4.4155, lng: 101.3836, sunriseSafetyMinutes: -7, maghribSafetyMinutes: 7 }]
+	},
+	'qmi-azerbaijan': { ishaSafetyMinutes: 2 },
+	tunisia: { maghribSafetyMinutes: 5, ishaSafetyMinutes: 4 }
+};
+const widened = new Map<object, MethodVersion>();
+
+/** A town's published times serve the places around it. */
+const TOWN_RADIUS_KM = 20;
+
+function townNear(towns: Town[] | undefined, lat: number, lng: number): Town | undefined {
+	let nearest: Town | undefined;
+	let least = TOWN_RADIUS_KM;
+	for (const town of towns ?? []) {
+		const north = (town.lat - lat) * 111.2;
+		const east = (town.lng - lng) * 111.2 * Math.cos((lat * Math.PI) / 180);
+		const km = Math.hypot(north, east);
+		if (km < least) [nearest, least] = [town, km];
+	}
+	return nearest;
+}
+
+interface Applied {
+	version: MethodVersion & Tuning;
+	/** Set when a town's own published times apply: its place is used instead of the one asked for. */
+	town?: Town;
+}
+
+function versionOn(options: PrayerTimesOptions, method: string, date: string): Applied {
 	if (!Object.hasOwn(METHODS, method)) throw new RangeError(`unknown method '${method}'`);
 	const versions: MethodVersion[] = METHODS[method as MethodId];
 	const i = versions.findLastIndex(
@@ -149,11 +198,39 @@ function versionOn(method: string, date: string, match: 'cautious' | 'closest'):
 	);
 	const version = versions[i];
 	if (!version) throw new RangeError(`method '${method}' has no version in force on ${date}`);
-	const margins = match === 'closest' ? CLOSEST[method]?.[i] : undefined;
-	if (!margins) return version;
-	let fitted = closest.get(version);
-	if (!fitted) closest.set(version, (fitted = { ...version, ...margins, rounding: 'nearest' }));
-	return fitted;
+	const general = options.match === 'closest' ? CLOSEST[method]?.[i] : undefined;
+	if (!general) {
+		const wider = options.match === 'closest' || version.until ? undefined : WIDER[method];
+		if (!wider) return { version };
+		const { towns, ...margins } = wider;
+		const place = townNear(towns, options.lat, options.lng);
+		let cautious = widened.get(place ?? version);
+		if (!cautious) {
+			const { lat: _lat, lng: _lng, ...own } = place ?? { lat: 0, lng: 0 };
+			widened.set(place ?? version, (cautious = { ...version, ...margins, ...own }));
+		}
+		return { version: cautious };
+	}
+	const town = townNear(general.towns, options.lat, options.lng);
+	const key = town ?? general;
+	let fitted = closest.get(key);
+	if (!fitted) {
+		const { towns: _, ...shared } = general;
+		const { lat: _lat, lng: _lng, ...own } = town ?? { lat: 0, lng: 0 };
+		const margins: Tuning = { ...shared, ...own };
+		fitted = { ...version, ...margins, rounding: 'nearest' };
+		closest.set(key, fitted);
+		// A time without a fitted margin keeps the authority's own rounding.
+		const kept = FITTABLE.filter((name) => margins[`${name}SafetyMinutes`] === undefined);
+		unfitted.set(fitted, { names: [...kept, 'sunset'], rounding: version.rounding });
+	}
+	return { version: fitted, town };
+}
+
+function roundingOf(version: MethodParameters, name: TimeName): Rounding | undefined {
+	if (name === 'suhoorEnd') return 'down';
+	const own = unfitted.get(version);
+	return own?.names.includes(name === 'imsak' ? 'fajr' : name) ? own.rounding : version.rounding;
 }
 
 function checkNumber(name: string, value: unknown, min = -Infinity, max = Infinity): void {
@@ -163,26 +240,39 @@ function checkNumber(name: string, value: unknown, min = -Infinity, max = Infini
 		);
 }
 
+function checkBoolean(name: string, value: unknown): void {
+	if (typeof value !== 'boolean')
+		throw new RangeError(`${name} must be true or false, got ${String(value)}`);
+}
+
+function checkInstant(name: string, value: unknown): void {
+	if (!(value instanceof Date) || Number.isNaN(value.getTime()))
+		throw new RangeError(`${name} is not a valid date: ${String(value)}`);
+}
+
 function checkOneOf(name: string, value: unknown, allowed: readonly string[]): void {
 	if (!allowed.includes(value as string))
 		throw new RangeError(`${name} must be one of ${allowed.join(', ')}; got ${String(value)}`);
 }
 
-const NUMERIC_PARAMETERS = [
-	'fajrAngle',
-	'ishaAngle',
-	'ishaMinutes',
-	'ishaRamadanMinutes',
-	'maghribAngle',
-	'maghribMinutes',
-	'fajrSafetyMinutes',
-	'sunriseSafetyMinutes',
-	'dhuhrSafetyMinutes',
-	'asrSafetyMinutes',
-	'maghribSafetyMinutes',
-	'ishaSafetyMinutes',
-	'sunriseAltitude'
-];
+/** Adjustments and margins beyond a day are mistakes. */
+const DAY_MIN = 1440;
+/** Lowest and highest value of each numeric parameter. */
+const NUMERIC_PARAMETERS: Record<string, readonly [number, number]> = {
+	fajrAngle: [0, 90],
+	ishaAngle: [0, 90],
+	maghribAngle: [0, 90],
+	sunriseAltitude: [-90, 90],
+	ishaMinutes: [0, DAY_MIN],
+	ishaRamadanMinutes: [0, DAY_MIN],
+	maghribMinutes: [0, DAY_MIN],
+	fajrSafetyMinutes: [-DAY_MIN, DAY_MIN],
+	sunriseSafetyMinutes: [-DAY_MIN, DAY_MIN],
+	dhuhrSafetyMinutes: [-DAY_MIN, DAY_MIN],
+	asrSafetyMinutes: [-DAY_MIN, DAY_MIN],
+	maghribSafetyMinutes: [-DAY_MIN, DAY_MIN],
+	ishaSafetyMinutes: [-DAY_MIN, DAY_MIN]
+};
 const NAMED_PARAMETERS: Record<string, readonly string[]> = {
 	rounding: ['nearest', 'up', 'down', 'safe', 'none'],
 	seasonalRule: ['moonsighting_committee'],
@@ -195,15 +285,22 @@ function checkParameters(method: MethodParameters): void {
 		throw new RangeError('method must be a method id or an object of parameters');
 	for (const [key, value] of Object.entries(method)) {
 		if (value === undefined) continue;
-		if (NUMERIC_PARAMETERS.includes(key)) checkNumber(`method.${key}`, value);
+		if (Object.hasOwn(NUMERIC_PARAMETERS, key))
+			checkNumber(`method.${key}`, value, ...NUMERIC_PARAMETERS[key]!);
 		else if (Object.hasOwn(NAMED_PARAMETERS, key))
 			checkOneOf(`method.${key}`, value, NAMED_PARAMETERS[key]!);
-		else if (key !== 'elevationCorrection')
+		else if (key === 'elevationCorrection') checkBoolean(`method.${key}`, value);
+		else
 			throw new RangeError(`unknown method parameter '${key}'`);
 	}
-	if (method.fajrAngle === undefined && method.seasonalRule === undefined)
-		throw new RangeError('method needs a fajrAngle');
-	if (method.ishaAngle === undefined && method.ishaMinutes === undefined && !method.shafaq)
+	if (method.seasonalRule) {
+		if (method.shafaq === undefined && method.ishaMinutes === undefined)
+			throw new RangeError('method.seasonalRule needs a shafaq or ishaMinutes');
+		return;
+	}
+	if (method.shafaq) throw new RangeError('method.shafaq needs a seasonalRule');
+	if (method.fajrAngle === undefined) throw new RangeError('method needs a fajrAngle');
+	if (method.ishaAngle === undefined && method.ishaMinutes === undefined)
 		throw new RangeError('method needs an ishaAngle or ishaMinutes');
 }
 
@@ -218,35 +315,54 @@ function checkOptions(o: PrayerTimesOptions): void {
 	if (o.match !== undefined) checkOneOf('match', o.match, ['cautious', 'closest']);
 	if (o.highLatitude !== undefined)
 		checkOneOf('highLatitude', o.highLatitude, ['none', ...Object.keys(HIGH_LATITUDE_RULES)]);
-	if (o.elevation !== undefined) checkNumber('elevation', o.elevation);
+	if (o.elevation !== undefined) checkNumber('elevation', o.elevation, -1000, 100_000);
+	if (o.ramadan !== undefined) checkBoolean('ramadan', o.ramadan);
 	if (o.imsakMinutes !== undefined) checkNumber('imsakMinutes', o.imsakMinutes, 0, 120);
-	for (const [name, minutes] of Object.entries(o.adjustments ?? {})) {
+	if (o.adjustments === undefined) return;
+	if (typeof o.adjustments !== 'object' || o.adjustments === null)
+		throw new RangeError('adjustments must be an object such as { dhuhr: 2 }');
+	for (const [name, minutes] of Object.entries(o.adjustments)) {
 		checkOneOf('adjustments', name, [...PRAYERS, 'sunrise']);
-		if (minutes !== undefined) checkNumber(`adjustments.${name}`, minutes);
+		if (minutes !== undefined) checkNumber(`adjustments.${name}`, minutes, -DAY_MIN, DAY_MIN);
 	}
 }
 
-function stepsFor(o: PrayerTimesOptions, version: MethodParameters): readonly HighLatitudeStep[] {
-	const rule =
-		o.highLatitude ?? (typeof o.method === 'string' ? OWN_RULE[o.method] : undefined) ?? 'none';
+function stepsFor(o: PrayerTimesOptions, version: MethodParameters & Tuning): readonly HighLatitudeStep[] {
+	const own = typeof o.method === 'string' ? OWN_RULE[o.method] : undefined;
+	const rule = o.highLatitude ?? own ?? 'none';
+	// The fitted rule is the method's own; another one the caller asks for comes before it.
+	if (rule === own && version.nightRule) return version.nightRule;
 	return rule === 'none' || version.seasonalRule ? [] : HIGH_LATITUDE_RULES[rule];
 }
 
 /** Prayer times of one place on one local date. */
 export function prayerTimes(options: PrayerTimesOptions): PrayerTimes {
 	checkOptions(options);
-	const when = options.date ?? new Date();
-	return timesOn(
-		options,
-		dayNumber(typeof when === 'string' ? when : localDate(when, options.timeZone))
-	);
+	const { date = new Date(), timeZone } = options;
+	if (typeof date === 'string') return timesOn(options, dayNumber(date));
+	checkInstant('date', date);
+	return timesOn(options, dayNumber(localDate(date, timeZone)));
 }
 
 function timesOn(options: PrayerTimesOptions, day: number): PrayerTimes {
-	const { lat, lng, timeZone, method, adjustments } = options;
+	const times = uncappedTimesOn(options, day);
+	const { dhuhr, isha } = times;
+	// On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
+	if (isha && !(dhuhr && isha.getTime() - dhuhr.getTime() < 9 * 60 * MIN_MS)) {
+		const next = uncappedTimesOn(options, day + 1).fajr;
+		const evening = times.maghrib ?? times.sunset;
+		// No Isha is left where the next Fajr comes before this evening's Maghrib.
+		if (next && next < isha) times.isha = evening && next > evening ? next : null;
+	}
+	return times;
+}
+
+function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes {
+	const { timeZone, method, adjustments } = options;
 	const date = isoDate(day);
-	const version =
-		typeof method === 'string' ? versionOn(method, date, options.match ?? 'cautious') : method;
+	const { version, town }: Applied =
+		typeof method === 'string' ? versionOn(options, method, date) : { version: method as MethodVersion };
+	const { lat, lng } = town ?? options;
 	const offset = utcOffset(day, timeZone);
 	// The engine solves the sun on a UT date. Zones more than 12 h from local mean time (Kiritimati, Tonga, Samoa)
 	// need the neighbouring one for the results to fall on the requested local date.
@@ -258,7 +374,8 @@ function timesOn(options: PrayerTimesOptions, day: number): PrayerTimes {
 			offset,
 			asr: options.asr,
 			ramadan:
-				version.ishaRamadanMinutes !== undefined && (options.ramadan ?? isRamadan(day)),
+				(version.ishaRamadanMinutes ?? version.maghribRamadanMinutes) !== undefined &&
+				(options.ramadan ?? isRamadan(day)),
 			highLatitude: stepsFor(options, version),
 			elevation: options.elevation,
 			imsakMinutes: options.imsakMinutes
@@ -270,16 +387,18 @@ function timesOn(options: PrayerTimesOptions, day: number): PrayerTimes {
 
 	const midnight = solarDay * DAY_MS - offset * 60 * MIN_MS;
 	for (const name of Object.keys(times) as TimeName[])
-		times[name] = roundMin(times[name]!, name, name === 'suhoorEnd' ? 'down' : version.rounding);
+		times[name] = roundMin(times[name]!, name, roundingOf(version, name));
 	// Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next:
-	// Fajr after sunrise, Asr before Dhuhr, Isha before Maghrib. Such a time means nothing.
+	// Fajr after sunrise, Dhuhr after sunset, Asr before Dhuhr, Isha before Maghrib. Such a time means nothing.
 	if (times.fajr! >= times.sunrise!) {
 		delete times.fajr;
 		delete times.suhoorEnd;
 		delete times.imsak;
 	}
-	if (times.asr! <= times.dhuhr! || times.asr! >= times.maghrib!) delete times.asr;
-	if (times.isha! <= times.maghrib!) delete times.isha;
+	if (times.asr! <= times.dhuhr! || times.asr! >= Math.min(times.maghrib ?? Infinity, times.sunset!))
+		delete times.asr;
+	if (times.dhuhr! <= times.sunrise! || times.dhuhr! >= times.sunset!) delete times.dhuhr;
+	if (times.isha! <= (times.maghrib ?? times.sunset)!) delete times.isha;
 
 	const at = (name: TimeName, latest?: Date | null): Date | null => {
 		const minutes = times[name];
@@ -316,6 +435,7 @@ export function prayerAt(
 	instant: Date = new Date()
 ): PrayerNow {
 	checkOptions(options);
+	checkInstant('instant', instant);
 	const today = dayNumber(localDate(instant, options.timeZone));
 	const events = [-1, 0, 1]
 		.flatMap((n) => {
@@ -326,6 +446,11 @@ export function prayerAt(
 			];
 		})
 		.filter((e): e is { prayer: Prayer | null; at: Date } => e.at !== null)
+		// An Isha that would begin together with Fajr has no time of its own.
+		.filter(
+			(e, _, all) =>
+				e.prayer !== 'isha' || !all.some((f) => f.prayer === 'fajr' && +f.at === +e.at)
+		)
 		.sort((a, b) => a.at.getTime() - b.at.getTime());
 	const next = events.find((e) => e.prayer !== null && e.at > instant);
 	return {
