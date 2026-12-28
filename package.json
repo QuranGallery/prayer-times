@@ -1,0 +1,33 @@
+{
+	"name": "@qurangallery/prayer-times",
+	"version": "0.1.0",
+	"description": "Islamic prayer times for JavaScript and TypeScript. Every calculation method dated and sourced.",
+	"keywords": ["prayer-times", "salah", "salat", "namaz", "adhan", "qibla", "islam", "muslim"],
+	"license": "MIT",
+	"author": "Quran Gallery <support@qurangallery.com>",
+	"homepage": "https://qurangallery.com/prayer",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/QuranGallery/prayer-times.git"
+	},
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": ["dist", "NOTICE"],
+	"engines": {
+		"node": ">=20"
+	},
+	"scripts": {
+		"build": "tsc",
+		"test": "tsc && node --test",
+		"prepare": "tsc"
+	},
+	"devDependencies": {
+		"typescript": "7.1.2"
+	}
+}
