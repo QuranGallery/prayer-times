@@ -1,5 +1,5 @@
 /*!
-Islamic prayer times 0.1.3. Copy this file into your project.
+Islamic prayer times 0.1.4. Copy this file into your project.
 
   Load it on the page with a script tag (src="/prayer-times-element.js" async), or paste it into one. Then write:
 

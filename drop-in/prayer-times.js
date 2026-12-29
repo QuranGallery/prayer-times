@@ -1,5 +1,5 @@
 /*!
-Islamic prayer times 0.1.3. Copy this file into your project.
+Islamic prayer times 0.1.4. Copy this file into your project.
 
   const { prayerTimes, prayerAt, nightParts, dayParts, qibla, methods } = PrayerTimes;   // or: = require('./prayer-times.js')
 

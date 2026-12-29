@@ -1,4 +1,4 @@
-/** Types for prayer-times.mjs, 0.1.3. MIT License, Copyright (c) 2026 Quran Gallery. */
+/** Types for prayer-times.mjs, 0.1.4. MIT License, Copyright (c) 2026 Quran Gallery. */
 export type MethodId = 'afghanistan' | 'algeria' | 'awqaf-ae' | 'awqaf-quds' | 'bangladesh' | 'bosnia' | 'brunei' | 'diyanet' | 'dum-rf' | 'egypt' | 'grande-mosquee-paris' | 'iraq' | 'isna' | 'jakim' | 'jordan' | 'karachi' | 'kazakhstan' | 'kemenag' | 'kuwait' | 'libya-awqaf' | 'mjc' | 'moonsighting-committee' | 'morocco' | 'muftiyat-kg' | 'muhammadiyah' | 'muis' | 'mwl' | 'oman-mara' | 'qatar' | 'qmi-azerbaijan' | 'tatarstan' | 'tunisia' | 'umm-al-qura' | 'uoif' | 'uzbekistan' | 'wifaq-ul-ulama' | 'yemen-awqaf';
 export type HighLatitudeRule = 'angle-based' | 'one-seventh' | 'middle-of-night' | 'one-seventh-isha-summer' | 'tatarstan' | 'wifaq-ul-ulama' | 'nearest-latitude' | 'nearest-latitude-minutes';
 export type AsrSchool = 'standard' | 'hanafi';

@@ -1,6 +1,6 @@
 {
 	"name": "@qurangallery/prayer-times",
-	"version": "0.1.3",
+	"version": "0.1.4",
 	"description": "Islamic prayer times (salah, namaz, adhan) for JavaScript and TypeScript: offline, no API, 37 calculation methods by country, with the confidence of each.",
 	"keywords": [
 		"prayer-times",

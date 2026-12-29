@@ -1,5 +1,5 @@
 /*!
-Islamic prayer times 0.1.3. Copy this file into your project.
+Islamic prayer times 0.1.4. Copy this file into your project.
 
   import { prayerTimes, prayerAt, nightParts, dayParts, qibla, methods } from './prayer-times-light.mjs';
 
