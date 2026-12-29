@@ -55,6 +55,9 @@ Import from `@qurangallery/prayer-times/light` or `/light/element`, or copy the 
 | `prayerTimes` | 8.4 KB | 16.8 KB |
 | `<prayer-times>`, the timetable | 12.2 KB | 20.8 KB |
 
+If your program keeps its own table of methods, `@qurangallery/prayer-times/light/engine` gives the calculation alone (4 KB): `compute` returns
+unrounded minutes for one day, and `roundMin`, `utcOffset` and `sun` go with it. Choosing the method's version, Ramadan and what to do on polar days are then up to you.
+
 ## Use
 
 In JavaScript and TypeScript:
@@ -83,7 +86,8 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 
 Each is one file with no dependencies, takes the same options and gives the same times to the minute.
 
-**Python** 3.9 or later: [`prayer_times.py`](drop-in/prayer_times.py). On Windows, zone names need `pip install tzdata`.
+**Python** 3.9 or later: `pip install qurangallery-prayer-times`, then `from qurangallery_prayer_times import prayer_times`. Or copy the file
+[`prayer_times.py`](drop-in/prayer_times.py); on Windows its zone names need `pip install tzdata`.
 
 ```python
 from prayer_times import prayer_times

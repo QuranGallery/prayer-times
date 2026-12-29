@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as full from '../dist/index.js';
 import * as light from '../dist/light.js';
+import * as engine from '../dist/engine.js';
+import * as lightEngine from '@qurangallery/prayer-times/light/engine';
 import { METHODS, HIGH_LATITUDE_RULES } from '../dist/rules.js';
 import { CLOSEST } from '../dist/closest.js';
 import { closestOf, ruleIds, stepsOf, versionsOf } from '../dist/unpack.js';
@@ -31,4 +33,23 @@ test("the light build gives the same times, and refuses 'closest'", () => {
 	assert.throws(() => light.prayerTimes({ lat: 1, lng: 1, timeZone: 'UTC', method: 'mwl', match: 'closest' }), RangeError);
 	const size = (file) => readFileSync(new URL(`../drop-in/${file}`, import.meta.url)).length;
 	assert.ok(size('prayer-times-element-light.js') < 0.65 * size('prayer-times-element.js'));
+});
+
+test('the engine on its own gives the same minutes', () => {
+	assert.deepEqual(Object.keys(lightEngine).sort(), ['ENDS', 'NO_SUNRISE', 'STARTS', 'compute', 'roundMin', 'sun', 'utcOffset']);
+	const outcome = (compute, ...args) => {
+		try {
+			return compute(...args);
+		} catch (e) {
+			return e.message;
+		}
+	};
+	for (const versions of Object.values(METHODS))
+		for (const version of versions)
+			for (const lat of [-33.9, 0, 51.5, 59.9, 66.3, 69.7])
+				for (let day = 20_800; day < 21_166; day += 13)
+					for (const highLatitude of [[], HIGH_LATITUDE_RULES['one-seventh']]) {
+						const args = [version, day, lat, 18.4, { offset: 1, ramadan: true, elevation: 300, imsakMinutes: 10, highLatitude }];
+						assert.deepEqual(outcome(lightEngine.compute, ...args), outcome(engine.compute, ...args));
+					}
 });
