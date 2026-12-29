@@ -221,7 +221,9 @@ echo $t['fajr'] === null ? '-' : $t['fajr']->format('H:i');
 
 </div>
 
-**فلاتر وDart** 3: [`prayer_times.dart`](drop-in/prayer_times.dart)
+**فلاتر وDart** 3: `dart pub add qurangallery_prayer_times`، ثم
+`import 'package:qurangallery_prayer_times/qurangallery_prayer_times.dart';`. أو انسخ الملف
+[`prayer_times.dart`](drop-in/prayer_times.dart):
 
 <div dir="ltr">
 

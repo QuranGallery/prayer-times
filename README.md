@@ -121,7 +121,9 @@ $t = QuranGallery\PrayerTimes::times([
 echo $t['fajr'] === null ? '-' : $t['fajr']->format('H:i');
 ```
 
-**Flutter and Dart** 3: [`prayer_times.dart`](drop-in/prayer_times.dart)
+**Flutter and Dart** 3: `dart pub add qurangallery_prayer_times`, then
+`import 'package:qurangallery_prayer_times/qurangallery_prayer_times.dart';`. Or copy the file
+[`prayer_times.dart`](drop-in/prayer_times.dart):
 
 ```dart
 import 'prayer_times.dart';
