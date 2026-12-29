@@ -206,7 +206,7 @@ const declarations = [
 writeFileSync(join(root, 'drop-in/prayer-times.d.mts'), declarations);
 writeFileSync(join(root, 'drop-in/prayer-times-light.d.mts'), declarations.replaceAll("'cautious' | 'closest'", "'cautious'"));
 
-// For the shadcn tool, which cannot read registry.json from a repository with SHA-256 commit ids.
+// Kept as one file with its content inside: README.md gives its address for the shadcn tool.
 const item = JSON.parse(readFileSync(join(root, 'registry.json'), 'utf8')).items[0];
 for (const file of item.files) file.content = readFileSync(join(root, file.path), 'utf8');
 mkdirSync(join(root, 'registry'), { recursive: true });

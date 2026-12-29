@@ -135,14 +135,14 @@ final fajr = times.fajr; // a UTC instant, or null; zone.inZone(fajr) is the pla
 ```
 
 **Swift** 5.9 or later, for iOS and macOS. In Xcode choose File > Add Package Dependencies and enter `https://github.com/QuranGallery/prayer-times`,
-then `import QuranGalleryPrayerTimes`. Or copy the file [`PrayerTimes.swift`](drop-in/PrayerTimes.swift). In a `Package.swift`:
+then `import QuranGalleryPrayerTimes`. In a `Package.swift`:
 
 ```swift
 dependencies: [.package(url: "https://github.com/QuranGallery/prayer-times", .upToNextMinor(from: "0.1.4"))],
 // and in your target: .product(name: "QuranGalleryPrayerTimes", package: "prayer-times")
 ```
 
-Either way:
+Or copy the file [`PrayerTimes.swift`](drop-in/PrayerTimes.swift). Then:
 
 ```swift
 let zone = try TimeZone.prayerZone("Asia/Riyadh")

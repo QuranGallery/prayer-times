@@ -1,0 +1,5 @@
+# Left out of the archives GitHub makes, which Composer downloads: pictures, tests and case files.
+/.github export-ignore
+/grounding export-ignore
+/spec export-ignore
+/test export-ignore

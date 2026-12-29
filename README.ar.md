@@ -239,7 +239,7 @@ final fajr = times.fajr; // a UTC instant, or null; zone.inZone(fajr) is the pla
 </div>
 
 **سويفت** 5.9 فما بعده، لأنظمة iOS وmacOS. في Xcode اختر File > Add Package Dependencies وأدخل `https://github.com/QuranGallery/prayer-times`،
-ثم `import QuranGalleryPrayerTimes`. أو انسخ الملف [`PrayerTimes.swift`](drop-in/PrayerTimes.swift). وفي ملف `Package.swift`:
+ثم `import QuranGalleryPrayerTimes`. وفي ملف `Package.swift`:
 
 <div dir="ltr">
 
@@ -250,7 +250,7 @@ dependencies: [.package(url: "https://github.com/QuranGallery/prayer-times", .up
 
 </div>
 
-وفي الحالتين:
+أو انسخ الملف [`PrayerTimes.swift`](drop-in/PrayerTimes.swift). ثم:
 
 <div dir="ltr">
 
