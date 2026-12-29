@@ -1,4 +1,4 @@
-# How the calculation works
+# How Islamic prayer times are calculated
 
 For people and AI agents writing prayer times in another language, or checking one. A ready file may already exist in
 [`drop-in/`](../drop-in); use that first.

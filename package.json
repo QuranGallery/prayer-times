@@ -1,8 +1,8 @@
 {
 	"name": "@qurangallery/prayer-times",
 	"version": "0.1.1",
-	"description": "Islamic prayer times for JavaScript and TypeScript. Every calculation method dated and sourced.",
-	"keywords": ["prayer-times", "salah", "salat", "namaz", "adhan", "qibla", "islam", "muslim", "web-component"],
+	"description": "Islamic prayer times (salah, namaz, adhan) for JavaScript and TypeScript: offline, no API, 37 calculation methods by country, with the confidence of each.",
+	"keywords": ["prayer-times", "islamic-prayer-times", "prayer-time-calculation", "salah", "salat", "namaz", "adhan", "azan", "athan", "fajr", "isha", "qibla", "ramadan", "imsak", "hanafi", "umm-al-qura", "diyanet", "islam", "muslim", "offline", "typescript", "web-component", "widget"],
 	"license": "MIT",
 	"author": "Quran Gallery <support@qurangallery.com>",
 	"homepage": "https://qurangallery.com/prayer",

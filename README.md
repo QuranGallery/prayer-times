@@ -1,19 +1,26 @@
-# prayer-times
+# Islamic prayer times library for JavaScript, Python, PHP, Flutter, Swift and Kotlin
 
 English | [العربية](README.ar.md)
 
-Islamic prayer times for every platform, by [Quran Gallery](https://qurangallery.com/prayer): JavaScript, Python, PHP,
-Flutter, Swift, Kotlin, and an HTML tag for any website. One file each, no server, works offline.
+Calculate prayer times (salah, salat, namaz or adhan times) for any place and date: Fajr, sunrise, Dhuhr, Asr, Maghrib and Isha, with
+imsak and the end of suhoor (sehri) for Ramadan, the last third of the night, the best time of Duha, and the qibla direction. One file for each language, and an HTML tag for any website. No API, no key,
+no server; it works offline. Free and open source, by [Quran Gallery](https://qurangallery.com/prayer).
 
 - **37 calculation methods, 44 dated versions.** When an authority changed its rule, a past date uses the rule in force then.
 - **Every version says how well it is established** and names its document where we found one. Nothing is presented as official when it is not.
 - **Checked against the books.** The rules stand next to the words of al-Shāfiʿī, al-Bīrūnī, al-Nawawī and others, with the page. Where a
   book disagrees, or we found none, [it says so](grounding/README.md).
+- **Measured against published timetables.** With `match: 'closest'`, 97.9% of 434,275 published times come out in the same minute.
+  It was fitted to them; for weeks left out of the fit it is 97.6%. [How that was measured, and its limits](#accuracy), and [how it compares with adhan](#compared-with-adhan).
 - **Margins and rounding per authority**, not only angles.
 - **No invented times.** Where a method gives no Fajr or Isha, you get `null` until you choose a rule.
 - **Small and fast.** The light build adds 8 KB to a compressed page, or 12 KB with the timetable. A day of times takes a few microseconds; the
   first year of a new place takes about 10 milliseconds.
 - **No dependencies.** Runs in browsers and Node.js 20 or later.
+
+**Contents:** [Install](#install) · [Use](#use) · [Python, PHP, Flutter, Swift, Kotlin](#other-languages) · [Options](#options) ·
+[High latitudes](#high-latitudes) · [Methods by country](#methods) · [Accuracy](#accuracy) · [Compared with adhan](#compared-with-adhan) ·
+[Questions](#questions) · [What the books say](#what-the-books-say)
 
 ## Install
 
@@ -52,6 +59,8 @@ Import from `@qurangallery/prayer-times/light` or `/light/element`, or copy the 
 
 ## Use
 
+In JavaScript and TypeScript:
+
 ```ts
 import { prayerTimes, prayerAt, nightParts, dayParts, qibla } from '@qurangallery/prayer-times';
 
@@ -69,6 +78,62 @@ qibla(51.5074, -0.1278); // 118.99, degrees clockwise from true north
 ```
 
 Results are `Date` instants. Always format them in the place's own `timeZone`.
+
+<a id="other-languages"></a>
+
+### Prayer times in Python, PHP, Flutter, Swift and Kotlin
+
+Each is one file with no dependencies, takes the same options and gives the same times to the minute.
+
+**Python** 3.9 or later: [`prayer_times.py`](drop-in/prayer_times.py). On Windows, zone names need `pip install tzdata`.
+
+```python
+from prayer_times import prayer_times
+
+t = prayer_times(lat=21.4225, lng=39.8262, time_zone='Asia/Riyadh', method='umm-al-qura')
+t.fajr.strftime('%H:%M')  # a datetime in the place's own zone, or None
+```
+
+**PHP** 7.4 or later, with Laravel or WordPress too: [`PrayerTimes.php`](drop-in/PrayerTimes.php)
+
+```php
+require_once __DIR__ . '/PrayerTimes.php';
+
+$t = QuranGallery\PrayerTimes::times([
+    'lat' => 21.4225, 'lng' => 39.8262, 'timeZone' => 'Asia/Riyadh', 'method' => 'umm-al-qura',
+]);
+echo $t['fajr'] === null ? '-' : $t['fajr']->format('H:i');
+```
+
+**Flutter and Dart** 3: [`prayer_times.dart`](drop-in/prayer_times.dart)
+
+```dart
+import 'prayer_times.dart';
+
+final zone = PlaceZone.offset('+03:00');
+final times = prayerTimes(PrayerOptions(lat: 21.4225, lng: 39.8262, timeZone: zone, method: 'umm-al-qura'));
+final fajr = times.fajr; // a UTC instant, or null; zone.inZone(fajr) is the place's wall clock
+```
+
+**Swift** 5.9 or later, for iOS and macOS: [`PrayerTimes.swift`](drop-in/PrayerTimes.swift)
+
+```swift
+let zone = try TimeZone.prayerZone("Asia/Riyadh")
+let options = PrayerOptions(lat: 21.4225, lng: 39.8262, timeZone: zone, method: "umm-al-qura")
+let today = try PrayerCalculator.prayerTimes(options)
+today.fajr // a Date, or nil
+```
+
+**Kotlin** 1.9 or later, for Android and the JVM: [`PrayerTimes.kt`](drop-in/PrayerTimes.kt)
+
+```kotlin
+import com.qurangallery.prayertimes.*
+
+val times = PrayerCalculator.prayerTimes(
+    PrayerOptions(lat = 21.4225, lng = 39.8262, timeZone = "Asia/Riyadh", method = "umm-al-qura"),
+)
+times.fajr // a java.util.Date, or null
+```
 
 ### Options
 
@@ -127,49 +192,54 @@ and sunset wherever there is one. A time is also `null` where it would fall out 
 days and nights near the polar circles. With `'middle-of-night'`, Isha is never later than the next day's Fajr, but the
 two can coincide.
 
-## Methods
+<a id="methods"></a>
+
+## Prayer time calculation methods by country
+
+The Fajr and Isha angles say how far the sun is below the horizon. Where Isha has no angle, it is a number of minutes after Maghrib.
+Angles alone do not reproduce a timetable; [the record of each method](grounding/METHODS.md) has its margins and rounding too.
 
 The confidence shown is that of the current version; older versions are often less certain.
 
-| Id | Authority | Country | Confidence |
-|---|---|---|---|
-| `afghanistan` | Ministry of Guidance, Hajj and Awqaf (Afghanistan) | AF | medium |
-| `algeria` | Ministry of Religious Affairs and Wakfs (Algeria) | DZ | high |
-| `awqaf-ae` | General Authority of Islamic Affairs, Endowments and Zakat (UAE) | AE | medium |
-| `awqaf-quds` | Islamic Awqaf Department, Jerusalem | PS | medium |
-| `bangladesh` | Islamic Foundation Bangladesh | BD | medium |
-| `bosnia` | Rijaset of the Islamic Community in Bosnia and Herzegovina | BA | medium |
-| `brunei` | Ministry of Religious Affairs (Brunei) | BN | high |
-| `diyanet` | Diyanet İşleri Başkanlığı | TR | high |
-| `dum-rf` | Spiritual Administration of Muslims of the Russian Federation | RU | low |
-| `egypt` | Egyptian General Survey Authority | EG | high |
-| `grande-mosquee-paris` | Grande Mosquée de Paris | FR | medium |
-| `iraq` | Sunni Endowment Diwan (Iraq) | IQ | medium |
-| `isna` | Islamic Society of North America (ISNA) |  | low |
-| `jakim` | JAKIM (Department of Islamic Development Malaysia) | MY | low |
-| `jordan` | Ministry of Awqaf, Islamic Affairs and Holy Places (Jordan) | JO | medium |
-| `karachi` | University of Islamic Sciences, Karachi |  | low |
-| `kazakhstan` | Spiritual Administration of Muslims of Kazakhstan | KZ | medium |
-| `kemenag` | Kementerian Agama Republik Indonesia | ID | medium |
-| `kuwait` | Ministry of Awqaf and Islamic Affairs (Kuwait) | KW | low |
-| `libya-awqaf` | General Authority of Awqaf and Islamic Affairs (Libya) | LY | medium |
-| `mjc` | Muslim Judicial Council (Cape Town) | ZA | medium |
-| `moonsighting-committee` | Moonsighting Committee Worldwide |  | medium |
-| `morocco` | Ministry of Habous and Islamic Affairs (Morocco) | MA | medium |
-| `muftiyat-kg` | Spiritual Administration of Muslims of Kyrgyzstan (Muftiyat) | KG | medium |
-| `muhammadiyah` | Muhammadiyah | ID | medium |
-| `muis` | Majlis Ugama Islam Singapura (MUIS) | SG | low |
-| `mwl` | Muslim World League |  | low |
-| `oman-mara` | Ministry of Endowments and Religious Affairs (Oman) | OM | medium |
-| `qatar` | Qatar Calendar House | QA | medium |
-| `qmi-azerbaijan` | Caucasus Muslims Board (Azerbaijan) | AZ | medium |
-| `tatarstan` | Spiritual Administration of Muslims of the Republic of Tatarstan | RU | medium |
-| `tunisia` | Institut National de la Météorologie (Tunisia) | TN | low |
-| `umm-al-qura` | Umm al-Qura (Saudi Arabia) | SA | high |
-| `uoif` | UOIF (Musulmans de France) | FR | low |
-| `uzbekistan` | Muslims Board of Uzbekistan | UZ | medium |
-| `wifaq-ul-ulama` | Wifaq ul Ulama | GB | low |
-| `yemen-awqaf` | General Authority for Awqaf and Guidance (Yemen) | YE | low |
+| Id | Country | Authority | Fajr | Isha | Confidence |
+|---|---|---|---|---|---|
+| `afghanistan` | Afghanistan | Ministry of Guidance, Hajj and Awqaf (Afghanistan) | 18° | 18° | medium |
+| `algeria` | Algeria | Ministry of Religious Affairs and Wakfs (Algeria) | 18° | 17° | high |
+| `awqaf-ae` | United Arab Emirates | General Authority of Islamic Affairs, Endowments and Zakat (UAE) | 18° | 18° | medium |
+| `awqaf-quds` | Palestine | Islamic Awqaf Department, Jerusalem | 18° | 17.9° | medium |
+| `bangladesh` | Bangladesh | Islamic Foundation Bangladesh | 18° | 18° | medium |
+| `bosnia` | Bosnia and Herzegovina | Rijaset of the Islamic Community in Bosnia and Herzegovina | 18° | 16° | medium |
+| `brunei` | Brunei | Ministry of Religious Affairs (Brunei) | 20° | 18° | high |
+| `diyanet` | Türkiye | Diyanet İşleri Başkanlığı | 18° | 17° | high |
+| `dum-rf` | Russia | Spiritual Administration of Muslims of the Russian Federation | 18° | 15° | low |
+| `egypt` | Egypt | Egyptian General Survey Authority | 19.5° | 17.5° | high |
+| `grande-mosquee-paris` | France | Grande Mosquée de Paris | seasonal | seasonal | medium |
+| `iraq` | Iraq | Sunni Endowment Diwan (Iraq) | 18° | 17° | medium |
+| `isna` |  | Islamic Society of North America (ISNA) | 15° | 15° | low |
+| `jakim` | Malaysia | JAKIM (Department of Islamic Development Malaysia) | 18° | 18° | low |
+| `jordan` | Jordan | Ministry of Awqaf, Islamic Affairs and Holy Places (Jordan) | 18° | 18° | medium |
+| `karachi` |  | University of Islamic Sciences, Karachi | 18° | 18° | low |
+| `kazakhstan` | Kazakhstan | Spiritual Administration of Muslims of Kazakhstan | 15° | 15° | medium |
+| `kemenag` | Indonesia | Kementerian Agama Republik Indonesia | 20° | 18° | medium |
+| `kuwait` | Kuwait | Ministry of Awqaf and Islamic Affairs (Kuwait) | 18° | 17.5° | low |
+| `libya-awqaf` | Libya | General Authority of Awqaf and Islamic Affairs (Libya) | 18° | 17.5° | medium |
+| `mjc` | South Africa | Muslim Judicial Council (Cape Town) | 18° | 17° | medium |
+| `moonsighting-committee` |  | Moonsighting Committee Worldwide | seasonal | seasonal | medium |
+| `morocco` | Morocco | Ministry of Habous and Islamic Affairs (Morocco) | 19° | 17° | medium |
+| `muftiyat-kg` | Kyrgyzstan | Spiritual Administration of Muslims of Kyrgyzstan (Muftiyat) | 18° | 16° | medium |
+| `muhammadiyah` | Indonesia | Muhammadiyah | 18° | 18° | medium |
+| `muis` | Singapore | Majlis Ugama Islam Singapura (MUIS) | 20° | 18° | low |
+| `mwl` |  | Muslim World League | 18° | 17° | low |
+| `oman-mara` | Oman | Ministry of Endowments and Religious Affairs (Oman) | 18° | 18° | medium |
+| `qatar` | Qatar | Qatar Calendar House | 18° | 90 min | medium |
+| `qmi-azerbaijan` | Azerbaijan | Caucasus Muslims Board (Azerbaijan) | 16° | 15° | medium |
+| `tatarstan` | Russia | Spiritual Administration of Muslims of the Republic of Tatarstan | 18° | 15° | medium |
+| `tunisia` | Tunisia | Institut National de la Météorologie (Tunisia) | 18° | 18° | low |
+| `umm-al-qura` | Saudi Arabia | Umm al-Qura (Saudi Arabia) | 18.5° | 90 min, 120 in Ramadan | high |
+| `uoif` | France | UOIF (Musulmans de France) | 12° | 12° | low |
+| `uzbekistan` | Uzbekistan | Muslims Board of Uzbekistan | 15.6° | 15.1° | medium |
+| `wifaq-ul-ulama` | United Kingdom | Wifaq ul Ulama | 18° | 15° | low |
+| `yemen-awqaf` | Yemen | General Authority for Awqaf and Guidance (Yemen) | 18° | 16° | low |
 
 In JavaScript, the exported `methods` object gives each version's dates, document, issuer and confidence. The other languages
 give each method's name and country.
@@ -245,12 +315,89 @@ Fajr and Maghrib. The timetables belong to their publishers and are not included
 
 **Follow your local mosque or authority where its times differ.**
 
+### Compared with adhan
+
+[adhan](https://github.com/batoulapps/adhan-js) is the most used prayer times library we found on npm, with 461,984 downloads in the 30 days to 27 December 2026. Its methods are mostly angles, with a few fixed minutes.
+We ran version 4.4.6 on the same published times, with the method its guide names for each authority:
+
+| Method | Times | adhan: same minute | adhan: within one | `'closest'`: same minute | `'closest'`: within one | `'closest'`: same minute, weeks left out |
+|---|---|---|---|---|---|---|
+| `umm-al-qura` | 10,590 | 48.0% | 99.3% | 98.9% | 100.0% | 98.8% |
+| `diyanet` | 6,570 | 59.2% | 97.3% | 99.4% | 100.0% | 98.8% |
+| `egypt` | 10,950 | 69.4% | 98.5% | 99.6% | 100.0% | 99.3% |
+| `awqaf-ae` | 15,330 | 45.4% | 81.8% | 98.9% | 100.0% | 98.4% |
+| `qatar` | 708 | 16.4% | 60.5% | 98.6% | 100.0% | 96.6% |
+| `jakim` | 321,930 | 23.6% | 59.0% | 97.6% | 99.8% | 97.3% |
+| `muis` | 2,190 | 69.2% | 100.0% | 99.3% | 100.0% | 98.9% |
+| `moonsighting-committee` | 19,698 | 78.2% | 96.5% | 100.0% | 100.0% | 100.0% |
+| `kuwait` | 144 | 51.4% | 93.1% | 86.8% | 99.3% | 79.2% |
+| `kemenag` | 174 | 0.0% | 0.6% | 96.6% | 100.0% | 92.5% |
+
+Read it with these limits:
+
+- `'closest'` was fitted to these timetables and adhan was not, so the last column is the fairer one. It holds for the towns we studied; in
+  other towns the figures are lower ([Accuracy](#accuracy)).
+- `'closest'` is a setting you turn on. The default, `'cautious'`, is meant never to show a prayer early, so it is usually later than the
+  printed time, and gives the same minute less often than adhan for eight of these ten.
+- adhan has one method for Singapore, Malaysia and Indonesia, with Fajr at 20°. Malaysia now uses 18°; set to that, adhan gives the same minute for
+  28.6% of `jakim` and is within one minute for 71.3%.
+- `kuwait` and `kemenag` have too few times for more than a rough figure.
+
+| | This library | adhan 4.4.6 |
+|---|---|---|
+| Named methods | 37, with dated versions where a rule changed | 12 |
+| Confidence stated for each method, and its document where we found one | Yes | No |
+| Where Fajr or Isha never comes | The authority's own rule if it has one; otherwise `null` until you choose | Limited by the middle of the night, unless you choose another rule |
+| Ready tag for a web page | Yes | No |
+| Languages | JavaScript, Python, PHP, Dart, Swift, Kotlin | JavaScript; its authors publish others separately |
+| Install | Copy a file, or from this repository | npm, or a script from a CDN |
+
+Choose adhan if you need its Tehran method, which this library does not have, or a package that has been on npm for years.
+
 ## What the books say
 
 [`grounding/`](grounding/README.md) goes through each rule of the engine with the pages it can be checked against: ḥadīth and fiqh for what
 begins a prayer, astronomers from al-Battānī (d. 317 AH) to Meeus for how to calculate it. The engine reproduces the results printed in
 al-Marrākushī's, al-Bīrūnī's and two modern authors' worked examples. The same page lists what has no book behind it: some twilight
 angles, most of the other rules for short nights, and every setting fitted to a timetable.
+
+<a id="questions"></a>
+
+## Questions about prayer times
+
+### Why do prayer times differ between apps and mosques?
+
+They follow different authorities. Each has its own angles for Fajr and Isha, adds its own minutes of caution and rounds in its own
+way; Asr also differs between the Hanafi school and the others. Two apps that name the same authority can still differ, when one of
+them uses only its angles.
+
+### Which calculation method should I use for my country?
+
+The one your local mosque or religious authority follows. [The table](#methods) lists them by country. Where a country is not in it, ask
+the mosque; do not pick the nearest country's.
+
+### Can I calculate prayer times without an API?
+
+Yes. Everything is worked out on the device from the place, the date and the time zone. Nothing is sent anywhere, and there is no
+limit or key.
+
+### How do I add prayer times to a website or WordPress?
+
+Copy one file to your site and paste one HTML tag, in WordPress in a "Custom HTML" block. [See how](drop-in/README.md#on-a-web-page).
+
+### How do I get the Hanafi time of Asr?
+
+Pass `asr: 'hanafi'`. It works with every method.
+
+### What about Fajr and Isha in summer in Britain, Scandinavia or Canada?
+
+There may be nights without either by a method's angle. Some methods have their authority's own rule for them, among them `wifaq-ul-ulama`
+and `moonsighting-committee`. With the others you get `null`, and choose a rule with `highLatitude`.
+[The rules](#high-latitudes).
+
+### Are these the official prayer times?
+
+No. This is an independent calculation, compared with published timetables. No authority has approved it.
 
 ## Develop
 

@@ -19,6 +19,9 @@
 `README.ar.md` is the Arabic README. It covers `README.md` and the main parts of `drop-in/README.md`: change it together with
 them. The tests compare options, methods, links and numbers with `README.md`, not the wording.
 
+The figures of "Compared with adhan" come from `scripts/compare-adhan.mjs`, and those for
+weeks left out from `scripts/fit-closest.mjs`. Compare only what was measured, and name the version.
+
 After any change in `src/`:
 
 ```sh

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { HIGH_LATITUDE_RULES } from '../dist/rules.js';
 import { EXAMPLES } from '../grounding/examples.mjs';
-import { render, renderCases, renderMethods, RESULTS, VERDICTS } from '../scripts/grounding.mjs';
+import { render, renderCases, renderMethods, RESULTS, VERDICTS, angles } from '../scripts/grounding.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const { sources, claims } = JSON.parse(read('grounding/claims.json'));
@@ -87,11 +87,16 @@ test('the Arabic README has the options, methods, figures and links of the Engli
 	assert.deepEqual(left.filter((n) => n.endsWith('%')), []);
 	const table = (page, from, to) => [...page.slice(page.indexOf(from), page.indexOf(to)).matchAll(/^\| (.*?) \|/gm)].flatMap((m) => [...m[1].matchAll(/`([^`]+)`/g)].map((c) => c[1]));
 	assert.deepEqual(table(arabic, '### الخيارات', '### العروض العالية'), table(english, '### Options', '### High latitudes'));
-	assert.deepEqual(table(arabic, '## الطرق', '## الدقة'), table(english, '## Methods', '## Accuracy'));
-	assert.deepEqual(table(arabic, '## الدقة', '## ما تقوله الكتب'), table(english, '## Accuracy', '## What the books say'));
+	assert.deepEqual(table(arabic, '\n## طرق حساب', '\n## الدقة'), table(english, '\n## Prayer time calculation methods', '\n## Accuracy'));
+	assert.deepEqual(table(arabic, '\n## الدقة', '\n## ما تقوله الكتب'), table(english, '\n## Accuracy', '\n## What the books say'));
+	const settings = JSON.parse(read('spec/data.json')).methods;
 	const confidence = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
 	const rows = [...english.matchAll(/^\| `([\w-]+)` \|.*\| (high|medium|low) \|$/gm)];
-	assert.ok(rows.length > 30);
+	assert.equal(rows.length, Object.keys(settings).length);
+	for (const [row, id] of rows) {
+		const { fajr, isha } = angles(settings[id].versions.at(-1).cautious);
+		assert.ok(row.includes(`| ${fajr} | ${isha} |`), row);
+	}
 	for (const [, id, level] of rows) assert.match(arabic, new RegExp(`^\\| \`${id}\` \\|.*\\| ${confidence[level]} \\|$`, 'm'));
 	assert.ok(arabic.includes(`${cases.length} حالة`));
 	for (const [, id] of arabic.matchAll(/\]\(#([\w-]+)\)/g)) assert.ok(arabic.includes(`<a id="${id}">`), id);

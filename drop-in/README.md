@@ -1,4 +1,4 @@
-# Ready files
+# Prayer times in one file: website, JavaScript, Python, PHP, Flutter, Swift, Kotlin
 
 Copy **one file** into your project. Each works on its own: no package to install, no server, no key, no internet.
 
@@ -26,7 +26,9 @@ of the place. A zone is a name such as `Asia/Riyadh`, or an offset such as `+03:
 browser from 2024). Dart has no zone names of its own; its file shows what to use. A device that has not been updated for
 years does not know names added since, and the file refuses them there: Android 8 knows `Europe/Kiev` but not `Europe/Kyiv`.
 
-## On a web page
+<a id="on-a-web-page"></a>
+
+## Prayer times widget for a website or WordPress
 
 Put `prayer-times-element-light.js` on your site, then paste this where the times should appear:
 

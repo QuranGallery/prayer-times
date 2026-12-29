@@ -6,8 +6,8 @@
 		{
 			"name": "prayer-times",
 			"type": "registry:item",
-			"title": "Prayer times",
-			"description": "Islamic prayer times in one file. No dependencies, works offline.",
+			"title": "Islamic prayer times",
+			"description": "Islamic prayer times (salah, namaz, adhan) in one file: 37 calculation methods by country, no API, works offline.",
 			"files": [
 				{ "path": "drop-in/prayer-times-light.mjs", "type": "registry:file", "target": "~/lib/prayer-times-light.mjs" },
 				{ "path": "drop-in/prayer-times-light.d.mts", "type": "registry:file", "target": "~/lib/prayer-times-light.d.mts" }
