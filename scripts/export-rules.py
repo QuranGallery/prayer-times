@@ -62,6 +62,8 @@ for name, code in CHAINS.items():
     while code:
         chains[name].append(params(hl[code], RULE))
         code = hl[code]["next_rule"]
+# Not an authority's timetable rule, so not in the registry: Islamic Fiqh Council, decision 6 of 1406 AH. See grounding/.
+chains["nearest-latitude"] = [{"kind": "nearest_latitude", "latitude": 45, "prayers": "both"}]
 
 (root / "src/rules.ts").write_text(
     HEAD + "import type { HighLatitudeStep, MethodVersion } from './engine.js';\n\n"

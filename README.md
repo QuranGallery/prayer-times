@@ -5,6 +5,8 @@ Flutter, Swift, Kotlin, and an HTML tag for any website. One file each, no serve
 
 - **37 calculation methods, 44 dated versions.** When an authority changed its rule, a past date uses the rule in force then.
 - **Every version says how well it is established** and names its document where we found one. Nothing is presented as official when it is not.
+- **Checked against the books.** The rules stand next to the words of al-Shāfiʿī, al-Bīrūnī, al-Nawawī and others, with the page. Where a
+  book disagrees, or we found none, [it says so](grounding/README.md).
 - **Margins and rounding per authority**, not only angles.
 - **No invented times.** Where a method gives no Fajr or Isha, you get `null` until you choose a rule.
 - **Fast.** A few microseconds for a day of times; the first year of a new place takes about 10 milliseconds.
@@ -59,7 +61,7 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 | `method` | A method id from the table below, or your own parameters: `{ fajrAngle: 18, ishaAngle: 17 }` |
 | `date` | Local date `'YYYY-MM-DD'` or a `Date`; default now |
 | `asr` | `'standard'` (default) or `'hanafi'`. The method never decides this for you |
-| `highLatitude` | `'none'`, `'one-seventh'`, `'one-seventh-isha-summer'`, `'middle-of-night'`, `'angle-based'`, `'tatarstan'`, `'wifaq-ul-ulama'` |
+| `highLatitude` | `'none'`, `'one-seventh'`, `'one-seventh-isha-summer'`, `'middle-of-night'`, `'angle-based'`, `'nearest-latitude'`, `'tatarstan'`, `'wifaq-ul-ulama'` |
 | `match` | `'cautious'` (default) or `'closest'`; see [Accuracy](#accuracy) |
 | `elevation` | Metres; used only by `morocco` and `jordan`, whose tables correct for it |
 | `imsakMinutes` | Imsak as minutes before Fajr; without it `imsak` is `null` |
@@ -78,7 +80,14 @@ on what to do, so the library does not choose silently: the time is `null` unles
 Moonsighting Committee's seasonal curves (`moonsighting-committee`, `grande-mosquee-paris`) carry their own rule and
 ignore the option.
 
-Where the sun does not rise or set at all, every time is `null`. So is a time that would fall out of order on the shortest
+`'nearest-latitude'` has the best support in the books: it follows the Islamic Fiqh Council's decision of 1406 AH (1986) and al-Nawawī's
+rule of the nearest place. A Fajr or Isha that never comes takes the share of the night it has at latitude 45° on that date. One that
+does come is kept, however late, so the time can jump by an hour or more on the day twilight stops ending.
+[Sources](grounding/README.md#nearest-latitude).
+
+Where the sun does not rise or set at all, every time is `null`; with `'nearest-latitude'` the whole day, sunrise and sunset
+included, is that of latitude 45°. The Council uses latitude 45° above 66° without that condition; this library keeps a real sunrise
+and sunset wherever there is one. A time is also `null` where it would fall out of order on the shortest
 days and nights near the polar circles. With `'middle-of-night'`, Isha is never later than the next day's Fajr, but the
 two can coincide.
 
@@ -198,6 +207,13 @@ Fajr and Maghrib. The timetables belong to their publishers and are not included
 
 **Follow your local mosque or authority where its times differ.**
 
+## What the books say
+
+[`grounding/`](grounding/README.md) goes through each rule of the engine with the pages it can be checked against: ḥadīth and fiqh for what
+begins a prayer, astronomers from al-Battānī (d. 317 AH) to Meeus for how to calculate it. The engine reproduces the results printed in
+al-Marrākushī's, al-Bīrūnī's and two modern authors' worked examples. The same page lists what has no book behind it: some twilight
+angles, most of the other rules for short nights, and every setting fitted to a timetable.
+
 ## Develop
 
 ```sh
@@ -209,6 +225,7 @@ npm test
 the tools of each language. To write a port, or to understand the calculation, read [`spec/SPEC.md`](spec/SPEC.md).
 
 The tests compare the engine with a second implementation of the same rules on 528 cases covering every method version.
+`npm run grounding -- --check` looks up the books' quotes on their pages.
 To report a wrong time, open an issue with the place, date, method and the published time you expected.
 
 ## Versions

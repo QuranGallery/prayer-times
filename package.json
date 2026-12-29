@@ -29,6 +29,7 @@
 	"scripts": {
 		"build": "tsc",
 		"test": "tsc && node --test",
+		"grounding": "tsc && node scripts/grounding.mjs",
 		"prepare": "tsc",
 		"drop-in": "node scripts/build-drop-in.mjs",
 		"test:drop-in": "npm run drop-in && sh spec/run/all.sh"

@@ -32,6 +32,24 @@ test('no invented times where twilight lasts all night, unless a rule is chosen'
 	assert.equal(prayerTimes({ ...wifaq, highLatitude: 'none' }).fajr, null);
 });
 
+test('nearest-latitude gives a missing twilight its share of the night at latitude 45, and keeps one that appears', () => {
+	const bare = { fajrAngle: 18, ishaAngle: 17, rounding: 'none' };
+	const at = (lat, date, highLatitude = 'nearest-latitude') =>
+		prayerTimes({ lat, lng: 0, timeZone: 'UTC', method: bare, date, highLatitude });
+	const shares = (t) => {
+		const night = 1440 - gap(t.sunrise, t.sunset);
+		return [gap(t.fajr, t.sunrise) / night, gap(t.sunset, t.isha) / night];
+	};
+	for (const [lat, near, date] of [[55, 45, '2026-06-21'], [-55, -45, '2026-12-21']]) {
+		assert.equal(at(lat, date, 'none').isha, null);
+		const [here, there] = [shares(at(lat, date)), shares(at(near, date))];
+		here.forEach((share, i) => assert.ok(Math.abs(share - there[i]) < 1e-6, `${lat}: ${share} ${there[i]}`));
+	}
+	assert.deepEqual(at(55, '2026-03-21'), at(55, '2026-03-21', 'none'));
+	// Midnight sun and polar night: the whole day of latitude 45.
+	for (const date of ['2026-06-21', '2026-12-21']) assert.deepEqual(at(70, date), at(45, date));
+});
+
 test('polar day gives nulls', () => {
 	const t = prayerTimes({ lat: 69.65, lng: 18.96, timeZone: 'Europe/Oslo', method: 'mwl', date: '2026-06-21' });
 	assert.equal(t.sunrise, null);
@@ -140,7 +158,7 @@ test('suhoor never ends after the adjusted Fajr', () => {
 });
 
 test('times stay in order at every latitude, all year, for every method', () => {
-	const rules = [undefined, 'one-seventh', 'middle-of-night', 'one-seventh-isha-summer'];
+	const rules = [undefined, 'nearest-latitude', 'one-seventh', 'middle-of-night', 'one-seventh-isha-summer'];
 	for (const method of Object.keys(methods))
 		for (const match of ['cautious', 'closest'])
 			for (const lat of [-66, -45, 0, 30, 50, 58, 62, 65, 66, 67])

@@ -9,6 +9,7 @@ For people and AI agents writing prayer times in another language, or checking o
   order of this page. **Where this page is unclear, the Python file decides; where Python and `cases.json` disagree, the
   cases do.**
 
+Where each rule comes from: [`grounding/`](../grounding/README.md).
 
 An implementation is correct when every case passes. Do not loosen the comparison and do not special-case an input.
 
@@ -57,11 +58,16 @@ after 00:00 UTC on `date`; it can be negative or above 1440.
 3. **UTC offset** at 12:00 local time, with the clock-change rule in `_utc_offset`.
 4. **Solar day** = day - floor((12 - lng/15 + offset) / 24).
 5. **Calculate** (`_compute`): sunrise and sunset, then Dhuhr, Asr, Maghrib, Fajr, Isha, the seasonal rule, the high-latitude
-   steps, the margins. No sunrise or no sunset: every time is null.
+   steps, the margins. No sunrise or no sunset: every time is null, unless the steps have a `nearest_latitude`; then calculate
+   the whole day at that latitude (negative unless `lat` is above 0) with the same longitude and offset, and no steps.
 6. **Round** each time by `roundings[name]`, else `rounding`, else nearest. `suhoorEnd` always rounds down.
 7. **Drop** times that fall out of order (`_uncapped`).
 8. **Convert** to an instant with the caller's adjustment. Imsak and suhoorEnd are never after Fajr.
 9. **Cap Isha** at the next day's Fajr (`_times_on`).
+
+A `nearest_latitude` step fills only a Fajr or Isha that has an angle and is null: solve sunrise, sunset and the angle at `latitude`
+without any fitted settings, and give the twilight the same share of the place's own night.
+Where the sun does not rise or set there either, it changes nothing.
 
 `ramadan` lists `[first day, number of days]` in days since 1970-01-01, by the Umm al-Qura calendar. It is needed only when the
 settings have `ishaRamadanMinutes` or `maghribRamadanMinutes` and the caller has not passed `ramadan`.

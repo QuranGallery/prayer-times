@@ -1,0 +1,1020 @@
+{
+	"sources": {
+		"muslim": {
+			"title": "صحيح مسلم (Ṣaḥīḥ Muslim)",
+			"author": "Muslim b. al-Ḥajjāj, d. 261 AH",
+			"edition": "ed. ʿAbd al-Bāqī, Cairo 1374/1955",
+			"shamela": 1727
+		},
+		"tirmidhi": {
+			"title": "سنن الترمذي (Sunan al-Tirmidhī)",
+			"author": "al-Tirmidhī, d. 279 AH",
+			"edition": "ed. Bashshār ʿAwwād Maʿrūf",
+			"shamela": 7895
+		},
+		"council": {
+			"title": "Decision 6 of the 9th session, Makka, 12–19 Rajab 1406 AH (1986)",
+			"author": "Islamic Fiqh Council of the Muslim World League",
+			"edition": "full text in فتاوى واستشارات الإسلام اليوم, as numbered by Shamela",
+			"shamela": 894,
+			"unprinted": true
+		},
+		"seniors": {
+			"title": "فتاوى اللجنة الدائمة، المجموعة الثانية (fatwas of the Standing Committee, 2nd series)",
+			"author": "Council of Senior Scholars, Saudi Arabia, decision 61, 12/4/1398 AH",
+			"edition": "text of the decision as given there",
+			"shamela": 21772
+		},
+		"umm": {
+			"title": "الأم (al-Umm)",
+			"author": "al-Shāfiʿī, d. 204 AH",
+			"edition": "Dār al-Fikr, Beirut, 2nd ed. 1403/1983",
+			"shamela": 1655
+		},
+		"battani": {
+			"title": "الزيج الصابئ (al-Zīj al-Ṣābiʾ)",
+			"author": "al-Battānī, d. 317 AH",
+			"edition": "Shamela text; its page numbers are not those of a printed edition",
+			"shamela": 452,
+			"unprinted": true
+		},
+		"ibnyunus": {
+			"title": "Zīj, chapter 16",
+			"author": "Ibn Yūnus, d. 399 AH",
+			"edition": "second-hand: French translation in Sédillot’s note to al-Marrākushī, Paris 1834, vol. 1",
+			"archive": "traitdesinstru01marruoft"
+		},
+		"qanun": {
+			"title": "القانون المسعودي (al-Qānūn al-Masʿūdī)",
+			"author": "al-Bīrūnī, d. 440 AH",
+			"edition": "Dār al-Kutub al-ʿIlmiyya, Beirut 1422/2002, vol. 2",
+			"archive": "1_20200511_20200511_2310",
+			"volume": "القانون المسعودي - ج2 - ابي ريحان البيروني"
+		},
+		"ifrad": {
+			"title": "إفراد المقال في أمر الظلال (On Shadows)",
+			"author": "al-Bīrūnī, d. 440 AH",
+			"edition": "Hyderabad 1948",
+			"archive": "AAlexandrina-161894"
+		},
+		"tahdid": {
+			"title": "تحديد نهايات الأماكن (Taḥdīd nihāyāt al-amākin)",
+			"author": "al-Bīrūnī, d. 440 AH",
+			"edition": "Arabic edition, Bibliotheca Alexandrina scan",
+			"archive": "AAlexandrina-058813"
+		},
+		"tamhid": {
+			"title": "التمهيد (al-Tamhīd)",
+			"author": "Ibn ʿAbd al-Barr, d. 463 AH",
+			"edition": "ed. Bashshār ʿAwwād Maʿrūf and others",
+			"shamela": 236
+		},
+		"marrakushi": {
+			"title": "جامع المبادئ والغايات (Jāmiʿ al-mabādiʾ wa-l-ghāyāt)",
+			"author": "al-Marrākushī, 7th century AH",
+			"edition": "read in the French translation by J.-J. Sédillot, Paris 1834, vol. 1",
+			"archive": "traitdesinstru01marruoft"
+		},
+		"majmu": {
+			"title": "المجموع شرح المهذب (al-Majmūʿ)",
+			"author": "al-Nawawī, d. 676 AH",
+			"edition": "al-Munīriyya, Cairo 1344–1347",
+			"shamela": 2186
+		},
+		"tabyin": {
+			"title": "تبيين الحقائق (Tabyīn al-ḥaqāʾiq)",
+			"author": "al-Zaylaʿī, d. 743 AH",
+			"edition": "Būlāq, 1st ed. 1314",
+			"shamela": 23023
+		},
+		"binaya": {
+			"title": "البناية شرح الهداية (al-Bināya)",
+			"author": "al-ʿAynī, d. 855 AH",
+			"edition": "Dār al-Kutub al-ʿIlmiyya, 1420/2000",
+			"shamela": 427
+		},
+		"tashih": {
+			"title": "التصحيح والترجيح (al-Taṣḥīḥ wa-l-tarjīḥ)",
+			"author": "Ibn Quṭlūbughā, d. 879 AH",
+			"edition": "Dār al-Kutub al-ʿIlmiyya, 1st ed. 1423",
+			"shamela": 985
+		},
+		"tuhfa": {
+			"title": "تحفة المحتاج (Tuḥfat al-muḥtāj)",
+			"author": "Ibn Ḥajar al-Haytamī, d. 974 AH",
+			"edition": "al-Maktaba al-Tijāriyya, Cairo 1357",
+			"shamela": 9059
+		},
+		"suyuf": {
+			"title": "السيوف البواتر (al-Suyūf al-bawātir)",
+			"author": "ʿAbd Allāh b. ʿUmar al-Ḥaḍramī, d. 1265 AH",
+			"edition": "Markaz Tarīm, 1st ed.",
+			"shamela": 38162
+		},
+		"ifta": {
+			"title": "فتاوى دار الإفتاء المصرية (fatwas of Dār al-Iftāʾ, Egypt)",
+			"author": "Muftī ʿAbd al-Majīd Salīm, 1353 AH / 1935",
+			"edition": "as numbered by Shamela",
+			"shamela": 432,
+			"unprinted": true
+		},
+		"buhuth": {
+			"title": "مجلة البحوث الإسلامية (Majallat al-Buḥūth al-Islāmiyya)",
+			"author": "General Presidency of Scholarly Research and Iftāʾ, Riyadh",
+			"edition": "journal; pages as printed",
+			"shamela": 8322
+		},
+		"jamia": {
+			"title": "مجلة الجامعة الإسلامية (journal of the Islamic University of Madinah)",
+			"author": "article by ʿAṭiyya Muḥammad Sālim",
+			"edition": "as numbered by Shamela",
+			"shamela": 4473,
+			"unprinted": true
+		},
+		"jibrin": {
+			"title": "فتاوى الشيخ ابن جبرين (fatwas of Ibn Jibrīn)",
+			"author": "ʿAbd Allāh b. Jibrīn, d. 1430 AH",
+			"edition": "as numbered by Shamela",
+			"shamela": 4482,
+			"unprinted": true
+		},
+		"ghamidi": {
+			"title": "أحكام العبادات المترتبة على طلوع الفجر الثاني (rulings on true dawn)",
+			"author": "Nāṣir b. Muḥammad al-Ghāmidī",
+			"edition": "Dār Ibn al-Jawzī, 1st ed. 1429; the observations quoted are second-hand, as he reports them",
+			"shamela": 14526
+		},
+		"mawsua": {
+			"title": "الموسوعة الفقهية الكويتية (Kuwaiti Encyclopaedia of Fiqh)",
+			"author": "Ministry of Awqaf, Kuwait",
+			"edition": "vol. 27, 1st ed.",
+			"shamela": 11430
+		},
+		"chauvenet": {
+			"title": "A Manual of Spherical and Practical Astronomy, vol. 1",
+			"author": "William Chauvenet",
+			"edition": "Philadelphia 1874",
+			"archive": "manualofspherica01chaurich"
+		},
+		"newcomb": {
+			"title": "A Compendium of Spherical Astronomy",
+			"author": "Simon Newcomb",
+			"edition": "New York 1906",
+			"archive": "compendiumofsphe00newcuoft"
+		},
+		"smart": {
+			"title": "Text-Book on Spherical Astronomy",
+			"author": "W. M. Smart",
+			"edition": "Cambridge, first published 1931",
+			"archive": "dli.ernet.240942"
+		},
+		"meeus": {
+			"title": "Astronomical Algorithms",
+			"author": "Jean Meeus",
+			"edition": "Willmann-Bell, 1st ed. 1991"
+		}
+	},
+	"claims": [
+		{
+			"id": "dhuhr",
+			"rule": "Dhuhr is the moment the sun’s centre crosses the meridian: 12 h − longitude/15 − equation of time, moved to the clock of the place.",
+			"code": "solver(): transit",
+			"covers": [
+				"offset",
+				"timeZone",
+				"date"
+			],
+			"verdict": "agrees",
+			"result": "The books begin Dhuhr once the sun has passed the meridian, by however little; the formula is the one printed in the Riyadh journal. Any minute of margin comes from the authority, not from this rule.",
+			"quotes": [
+				{
+					"source": "muslim",
+					"at": "1/427, no. 612",
+					"text": "وقت الظهر إذا زالت الشمس",
+					"means": "Dhuhr is when the sun has passed its highest point.",
+					"page": 1329
+				},
+				{
+					"source": "umm",
+					"at": "1/90",
+					"text": "فإذا زاد بعد تناهي نقصانه فذلك الزوال وهو أول وقت الظهر",
+					"means": "When the shadow grows after its shortest, that is zawāl, the first time of Dhuhr.",
+					"page": 75
+				},
+				{
+					"source": "ifrad",
+					"at": "p. 182",
+					"text": "واذا جاوزه ولو ادنى شيء دخل وقت صلوة الظهر",
+					"means": "Once the shadow passes the noon line, even by the least amount, Dhuhr has begun.",
+					"leaf": 186,
+					"readFromScan": true
+				},
+				{
+					"source": "council",
+					"at": "decision 6, first, 3",
+					"text": "ويوافق عبور مركز قرص الشمس لدائرة الزوال ويمثل أعلى ارتفاع يومي للشمس",
+					"means": "It is when the centre of the sun’s disc crosses the meridian, its greatest height of the day.",
+					"page": 8349
+				},
+				{
+					"source": "buhuth",
+					"at": "3/311",
+					"text": "بداية الظهر = عبور مركز الشمس لمستوى الزوال",
+					"means": "Start of Dhuhr = the sun’s centre crossing the meridian.",
+					"page": 1620
+				},
+				{
+					"source": "buhuth",
+					"at": "3/326",
+					"text": "وقت الظهر = ١٢ + مز + فط",
+					"means": "Dhuhr = 12 + equation of time + longitude difference.",
+					"page": 1642
+				}
+			]
+		},
+		{
+			"id": "hour-angle",
+			"rule": "Every time that is set by the sun’s height comes from its altitude: cos H = (sin altitude − sin φ sin δ) / (cos φ cos δ), with the sun’s position at that moment, not at noon.",
+			"code": "solver(): iterate()",
+			"covers": [
+				"sunPosition",
+				"lat",
+				"lng"
+			],
+			"verdict": "agrees",
+			"result": "Al-Battānī’s rule for the length of the day is the same formula with altitude 0. The Riyadh journal prints the formula as the engine has it, and Newcomb says to take the declination at the event itself. `sunPosition: daily_0h_ut` (Diyanet) is that authority’s shortcut, not the books’.",
+			"quotes": [
+				{
+					"source": "battani",
+					"at": "ch. 9",
+					"text": "ثم اضرب وتر عرض البلد في وتر الميل كله فما بلغ فاقسمه على وتر تمام الميل كله فما حصل فاضربه في نصف القطر فما بلغ فاقسمه على وتر تمام عرض البلد فما خرج فقوسه",
+					"means": "sin(half the excess of the day) = tan φ · tan δ, written with sines and cosines.",
+					"page": 17
+				},
+				{
+					"source": "buhuth",
+					"at": "3/318",
+					"text": "أي أن جتا ت = جا تع – جا م. جا ض / جتا م. جتا ض",
+					"means": "cos H = (sin altitude − sin δ sin φ) / (cos δ cos φ).",
+					"page": 1630
+				},
+				{
+					"source": "newcomb",
+					"at": "p. 135",
+					"text": "For S we must of course take the sun’s declination not for noon, as given in the ephemeris, but for the time of sunrise and sunset itself.",
+					"means": "",
+					"leaf": 157
+				}
+			]
+		},
+		{
+			"id": "sun",
+			"rule": "The sun’s declination and the equation of time.",
+			"code": "sun()",
+			"covers": [],
+			"verdict": "agrees",
+			"result": "The same elliptical-orbit method as Meeus chapters 24 and 27, whose formula 27.3 he takes from Smart. The engine has the constants in NOAA’s version, which differ from the printed ones only from the fifth decimal on in the main terms. His two worked examples come out the same (below). The alternative formulas `brief` and `exact`, used only to imitate some authorities’ software, were not checked against a book.",
+			"quotes": [
+				{
+					"source": "meeus",
+					"at": "p. 151",
+					"text": "the position of the Sun may be calculated by assuming a purely elliptical motion of the Earth",
+					"means": "",
+					"readFromScan": true
+				},
+				{
+					"source": "meeus",
+					"at": "p. 173, formula 27.3",
+					"text": "E = y sin 2L₀ − 2e sin M + 4ey sin M cos 2L₀ − ½y² sin 4L₀ − 5⁄4 e² sin 2M",
+					"means": "",
+					"readFromScan": true
+				}
+			]
+		},
+		{
+			"id": "horizon",
+			"rule": "Sunrise and sunset are when the sun’s upper edge is on the visible horizon: its centre is then 0.833° below.",
+			"code": "compute(): horizon",
+			"covers": [
+				"sunriseAltitude"
+			],
+			"verdict": "agrees",
+			"result": "Fiqh requires the whole disc to disappear; the astronomers put a number on it: 34′ of refraction and 16′ of half-disc, 50′ together, or 0.833°. The Fiqh Council gives the same 50′ for sunrise and for Maghrib. Two authorities use another value (−1.0° `kemenag`, −1.6° `awqaf-quds`); we found no book for those.",
+			"angles": {
+				"horizon": [
+					-0.833
+				]
+			},
+			"angles_without_book": {
+				"horizon": [
+					-1,
+					-1.6
+				]
+			},
+			"quotes": [
+				{
+					"source": "majmu",
+					"at": "3/29",
+					"text": "والاعتبار سقوط قرصها بكماله وذلك ظاهر في الصحراء",
+					"means": "What counts is that its disc has set completely, which is plain to see in open land.",
+					"page": 1159
+				},
+				{
+					"source": "buhuth",
+					"at": "3/309",
+					"text": "وأن الشمس عند غروبها يجب اختفاء سطحها الأعلى تحت الأفق",
+					"means": "At sunset the sun’s upper edge must have gone below the horizon.",
+					"page": 1618
+				},
+				{
+					"source": "council",
+					"at": "decision 6, first, 5",
+					"text": "المغرب: ويوافق اختفاء كامل قرص الشمس تحت الأفق الغربي، وتقدر زاويته ب (٥٠) دقيقة زاوية تحت الأفق",
+					"means": "Maghrib is when the whole disc has gone below the western horizon, taken as an angle of 50 arc-minutes below it.",
+					"page": 8349
+				},
+				{
+					"source": "newcomb",
+					"at": "p. 135",
+					"text": "when the upper limb of the sun is apparently on the horizon it is really 34′ below it, being elevated by refraction. The centre is 16′ below the limb, or 50′ below the sensible horizon.",
+					"means": "",
+					"leaf": 157
+				},
+				{
+					"source": "meeus",
+					"at": "p. 98",
+					"text": "h₀ = −0°50′ = −0°.8333 for the Sun",
+					"means": "",
+					"readFromScan": true
+				}
+			]
+		},
+		{
+			"id": "maghrib",
+			"rule": "Maghrib begins at sunset.",
+			"code": "compute(): mg",
+			"covers": [
+				"maghribMinutes"
+			],
+			"verdict": "agrees",
+			"result": "Al-Nawawī reports that there is no disagreement on this. `maghribMinutes` only holds an authority’s own delay.",
+			"quotes": [
+				{
+					"source": "majmu",
+					"at": "3/29",
+					"text": "فأول وقت المغرب إذا غربت الشمس وتكامل غروبها وهذا لا خلاف فيه",
+					"means": "Maghrib begins when the sun has set completely; there is no disagreement on this.",
+					"page": 1159
+				},
+				{
+					"source": "tirmidhi",
+					"at": "1/195, no. 149",
+					"text": "ثم صلى المغرب حين وجبت الشمس وأفطر الصائم",
+					"means": "(Ḥadīth of Jibrīl) Then he prayed Maghrib when the sun had set and the fasting person breaks the fast.",
+					"page": 264
+				}
+			]
+		},
+		{
+			"id": "asr",
+			"rule": "ʿAṣr begins when a shadow has grown since noon by one length of the object (`standard`) or two (`hanafi`).",
+			"code": "asrAltitude()",
+			"covers": [
+				"asr"
+			],
+			"verdict": "agrees",
+			"result": "Al-Bīrūnī gives exactly the engine’s two options and names who holds each. The altitude formula is printed in the Riyadh journal.",
+			"quotes": [
+				{
+					"source": "ifrad",
+					"at": "p. 182",
+					"text": "ونزيد على احدهما مثل اقسام المقياس فيكون ظل وقت العصر عند ابي يوسف ومحمد والشافعي، ونزيد على الآخر ضعف اقسام المقياس فيكون ظل العصر عند ابي حنيفه",
+					"means": "Add to the noon shadow one gnomon length: ʿAṣr for Abū Yūsuf, Muḥammad and al-Shāfiʿī. Add two: ʿAṣr for Abū Ḥanīfa.",
+					"leaf": 186,
+					"readFromScan": true
+				},
+				{
+					"source": "marrakushi",
+					"at": "p. 268",
+					"text": "prenez l’ombre horizontale de cette hauteur; ajoutez-y constamment la longueur du module",
+					"means": "Take the shadow of the noon altitude and always add the length of the gnomon.",
+					"leaf": 284
+				},
+				{
+					"source": "tirmidhi",
+					"at": "1/195, no. 149",
+					"text": "ثم صلى العصر حين كان كل شيء مثل ظله",
+					"means": "(Ḥadīth of Jibrīl, first day) Then he prayed ʿAṣr when everything was as long as its shadow.",
+					"page": 264
+				},
+				{
+					"source": "tashih",
+					"at": "p. 153",
+					"text": "وأول وقت العصر إذا صار ظل كل شيء مثليه، وهو المختار",
+					"means": "ʿAṣr begins when the shadow of a thing is twice its length; this is the preferred view (Ḥanafī).",
+					"page": 138
+				},
+				{
+					"source": "mawsua",
+					"at": "27/312",
+					"text": "إلى أن أول وقت العصر إذا صار ظل كل شيء مثله غير فيء الزوال",
+					"means": "(The majority) ʿAṣr begins when the shadow of a thing equals its length, not counting the noon shadow.",
+					"page": 17229
+				},
+				{
+					"source": "buhuth",
+					"at": "3/325",
+					"text": "تع = ظتا -١ (١ + ظا (ض-م))",
+					"means": "altitude = arccot(1 + tan(φ − δ)).",
+					"page": 1641
+				}
+			]
+		},
+		{
+			"id": "asr-noon-shadow",
+			"rule": "The noon shadow used for ʿAṣr is worked out from the sun’s declination at ʿAṣr itself.",
+			"code": "solver(): noonDecl",
+			"covers": [
+				"asrShadow"
+			],
+			"verdict": "differs",
+			"result": "The book measures the shadow at that day’s noon. The engine’s default uses the declination a few hours later, which moves ʿAṣr by 6 seconds at most in Makka, 11 in London and 17 at latitude 60. The book’s way is built in too, but is used only with `match: closest`, for the authorities whose tables show it; you cannot switch it on yourself.",
+			"quotes": [
+				{
+					"source": "ifrad",
+					"at": "p. 182",
+					"text": "واما وقت صلوة العصر فانا نستخرج ظل نصف النهار ذلك اليوم",
+					"means": "For the time of ʿAṣr we find the noon shadow of that day.",
+					"leaf": 186,
+					"readFromScan": true
+				}
+			]
+		},
+		{
+			"id": "fajr",
+			"rule": "Fajr is true dawn, found as an angle of the sun below the horizon.",
+			"code": "compute(): fj",
+			"covers": [
+				"fajrAngle"
+			],
+			"verdict": "agrees",
+			"result": "The Sunna defines the sign; the astronomers who observed it gave it an angle and solved it as an altitude, as the engine does. They did not agree on one angle: see below.",
+			"quotes": [
+				{
+					"source": "muslim",
+					"at": "2/770, no. 1094",
+					"text": "ولا بياض الأفق المستطيل هكذا، حتى يستطير هكذا",
+					"means": "… nor the whiteness that stands upright on the horizon, until it spreads sideways.",
+					"page": 2477
+				},
+				{
+					"source": "qanun",
+					"at": "2/337",
+					"text": "رصد أصحاب هذه الصناعة أمره فحصلوا من قوانين وقته أن انحطاط الشمس تحت الأفق متى كان ثمانية عشر جزء كان ذلك وقت طلوع الفجر",
+					"means": "Those of this craft observed it and found that when the sun is 18 degrees below the horizon, dawn breaks.",
+					"leaf": 337,
+					"readFromScan": true
+				},
+				{
+					"source": "council",
+					"at": "decision 6, first, 1",
+					"text": "ويوافق بزوغ أول خيط من النور الأبيض وانتشاره عرضا في الأفق (الفجر الصادق) ويوافق الزاوية (١٨) درجة تحت الأفق الشرقي",
+					"means": "It is the first thread of white light spreading sideways along the horizon (true dawn), at 18° below the eastern horizon.",
+					"page": 8349
+				},
+				{
+					"source": "ibnyunus",
+					"at": "p. 299 (note)",
+					"text": "Calculez pour ce point l’arc de révolution de la sphère correspondant à une hauteur de 18°",
+					"means": "Compute, for the point opposite the sun, the arc for an altitude of 18° (used for both nightfall and dawn).",
+					"leaf": 315
+				},
+				{
+					"source": "marrakushi",
+					"at": "p. 296",
+					"text": "l’aurore se lève quand il y a, entre le soleil et l’horizon oriental sur le cercle azimutal qui passe par le soleil, 20°",
+					"means": "Dawn breaks when the sun is 20° from the eastern horizon, measured on the vertical circle.",
+					"leaf": 312
+				}
+			]
+		},
+		{
+			"id": "isha",
+			"rule": "Isha is the end of twilight, for most methods found as an angle of the sun below the horizon.",
+			"code": "compute(): ish",
+			"covers": [
+				"ishaAngle"
+			],
+			"verdict": "agrees",
+			"result": "The schools differ on whether twilight means the red or the white. That difference is in the method’s angle: in these books 16° to 17.5° for the red, 18° for the white. Some authorities use 12° or 15°, for which we found no book. Choosing `asr: hanafi` does not change Isha.",
+			"quotes": [
+				{
+					"source": "muslim",
+					"at": "1/427, no. 612",
+					"text": "ووقت صلاة المغرب ما لم يغب الشفق",
+					"means": "Maghrib lasts until the twilight disappears.",
+					"page": 1329
+				},
+				{
+					"source": "tamhid",
+					"at": "5/390",
+					"text": "وأجمعوا على أن وقت العشاء الآخرة للمقيم مغيب الشفق، والشفق: الحمرة التي تكون في المغرب، تبقى في الأفق بعد مغيب الشمس. هذا قول مالك، والشافعي، والثوري، والأوزاعي، وأكثر العلماء",
+					"means": "All agree that Isha is when twilight disappears. Twilight is the redness left after sunset: so Mālik, al-Shāfiʿī, al-Thawrī, al-Awzāʿī and most scholars.",
+					"page": 2889
+				},
+				{
+					"source": "binaya",
+					"at": "2/26",
+					"text": "ثم الشفق هو البياض الذي في الأفق بعد الحمرة عند أبي حنيفة",
+					"means": "For Abū Ḥanīfa, twilight is the whiteness after the redness.",
+					"page": 680
+				},
+				{
+					"source": "marrakushi",
+					"at": "p. 296",
+					"text": "le crépuscule finit lorsqu’il y a, entre le soleil et l’horizon occidental, sur le cercle azimutal qui passe par le soleil, 16°",
+					"means": "(Red) twilight ends when the sun is 16° from the western horizon.",
+					"leaf": 312
+				},
+				{
+					"source": "buhuth",
+					"at": "3/311",
+					"text": "كما يمكن كذلك اعتبار وجود الشمس تحت الأفق الغربي بمقدار ١٨ هو نهاية وقت الشفق الأبيض",
+					"means": "The sun 18° below the western horizon can be taken as the end of the white twilight.",
+					"page": 1620
+				},
+				{
+					"source": "council",
+					"at": "decision 6, first, 6",
+					"text": "ويوافق غياب الشفق الأحمر حيث تقع الشمس على زاوية قدرها (١٧) تحت الأفق الغربي",
+					"means": "It is when the red twilight disappears, with the sun 17° below the western horizon.",
+					"page": 8349
+				},
+				{
+					"source": "chauvenet",
+					"at": "p. 218",
+					"text": "Twilight begins in the morning or ends in the evening when the sun is 18° below the horizon",
+					"means": "",
+					"leaf": 226
+				}
+			]
+		},
+		{
+			"id": "angles-in-books",
+			"rule": "Twilight angles that a book gives.",
+			"code": "src/rules.ts",
+			"covers": [
+				"method"
+			],
+			"verdict": "agrees",
+			"result": "Each of these angles is stated in a book we read. That supports the angle as a considered value; it does not prove that an authority took it from there. The Fiqh Council of the Muslim World League decided on 18° and 17° (quoted above), which is what the method `mwl` uses.",
+			"angles": {
+				"fajr": [
+					17,
+					18,
+					19,
+					19.5,
+					20
+				],
+				"isha": [
+					16,
+					17,
+					17.5,
+					18
+				]
+			},
+			"quotes": [
+				{
+					"source": "qanun",
+					"at": "2/338",
+					"text": "اختلف في هذا القانون فرآه بعضهم سبع عشر جزءاً",
+					"means": "They differed on this rule; some held it to be 17 degrees.",
+					"leaf": 338,
+					"readFromScan": true
+				},
+				{
+					"source": "ifta",
+					"at": "1/18",
+					"text": "فيزول الشفق الأحمر عندما يبلغ انخفاض الشمس سبعة عشر درجة ونصف درجة تحت الأفق",
+					"means": "(The Survey Department’s question to the Muftī) The red twilight ends when the sun is 17.5° below the horizon …",
+					"page": 18
+				},
+				{
+					"source": "ifta",
+					"at": "1/18",
+					"text": "عندما تكون الشمس تحت الأفق بمدار تسعة عشر درجة ونصف",
+					"means": "… and true dawn appears when it is 19.5° below.",
+					"page": 18
+				},
+				{
+					"source": "buhuth",
+					"at": "3/329",
+					"text": "ولكن المعتاد في حساب النتائج المصرية، اعتبارا أن ك = (جا - ١٧.٥) لحساب وقت الشفق، وأن ك = (جا - ١٩) عند حساب وقت الفجر",
+					"means": "Egyptian tables usually take 17.5° for twilight and 19° for dawn.",
+					"page": 1646
+				}
+			]
+		},
+		{
+			"id": "angle-15",
+			"rule": "Fajr at 15°.",
+			"code": "src/rules.ts",
+			"covers": [],
+			"verdict": "partly",
+			"result": "No early book we read gives 15°; al-Ghāmidī lists it only as what the ISNA calendar uses, and prefers the Fiqh Council’s 18°. He also reports a year of observation by a Saudi committee, which found 14.6° ± 0.3°, close to it. He reports too that Umm al-Qurā’s Fajr was measured as 15 to 24 minutes early. We do not settle this dispute; it is one of the reasons the library makes you choose a method.",
+			"angles": {
+				"fajr": [
+					15
+				]
+			},
+			"quotes": [
+				{
+					"source": "ghamidi",
+					"at": "p. 34",
+					"text": "فثبت له أن وقت الفجر حسب تقويم أم القرى متقدم عن التوقيت الشرعي للفجر ما بين (١٥ دقيقة) إلى (٢٤ دقيقة) حسب فصول السنة",
+					"means": "(Sulaymān al-Thunayyān, after a year of observing) Fajr in the Umm al-Qurā calendar is 15 to 24 minutes before the legal time, depending on the season.",
+					"page": 30
+				},
+				{
+					"source": "ghamidi",
+					"at": "p. 35",
+					"text": "عندما تكون الشمس تحت الأفق بمقدار (١٤.٦) درجة قوسية، وانحراف معياري بمقدار (.٣) درجة قوسية",
+					"means": "When the sun is 14.6° below the horizon, with a standard deviation of 0.3°.",
+					"page": 31
+				}
+			]
+		},
+		{
+			"id": "angles-without-book",
+			"rule": "Twilight angles for which we found no book.",
+			"code": "src/rules.ts",
+			"covers": [
+				"maghribAngle"
+			],
+			"verdict": "none",
+			"result": "These are the authorities’ own choices, or were worked out from their timetables. Maghrib at 3.5° (`qmi-azerbaijan`) also departs from the books above, which put Maghrib at sunset.",
+			"searched": [
+				"زاوية الفجر الشمس تحت الأفق",
+				"الفجر الشمس تحت الأفق ١٥ درجة",
+				"الشمس تحت الأفق ١٢ درجة",
+				"الشمس تحت الأفق ١٦ درجة",
+				"تقويم أم القرى الفجر درجة",
+				"المغرب بعد غروب الشمس قدر ثلاث درجات تحت الأفق"
+			],
+			"angles": {
+				"fajr": [
+					12,
+					15.6,
+					16,
+					17.5,
+					18.5
+				],
+				"isha": [
+					12,
+					15,
+					15.1,
+					17.9
+				],
+				"maghrib": [
+					3.5
+				]
+			},
+			"quotes": []
+		},
+		{
+			"id": "isha-minutes",
+			"rule": "Isha at a fixed 90 minutes after sunset, 120 in Ramadan.",
+			"code": "compute(): ishaMinutes",
+			"covers": [
+				"ishaMinutes",
+				"ishaRamadanMinutes"
+			],
+			"verdict": "practice",
+			"result": "This is a documented practice of Saudi Arabia, not the definition of Isha: the books define it by twilight, and the Riyadh journal itself says that the fixed interval is contrary to the astronomy. Qatar and the Grande Mosquée de Paris also use 90 minutes; we found no source for theirs.",
+			"quotes": [
+				{
+					"source": "jamia",
+					"at": "4/393",
+					"text": "العشاء في غير رمضان يؤذن لها بعد غروب الشمس بساعة ونصف أي تسعين دقيقة",
+					"means": "Outside Ramadan the adhān for Isha is an hour and a half after sunset, ninety minutes.",
+					"page": 1889
+				},
+				{
+					"source": "jamia",
+					"at": "4/393",
+					"text": "أما في رمضان فلا يؤذن للعشاء إلا في تمام الساعة الثانية بعد الغروب",
+					"means": "In Ramadan it is only two full hours after sunset.",
+					"page": 1889
+				},
+				{
+					"source": "jibrin",
+					"at": "13/63",
+					"text": "والوقت المعتاد للعشاء بعد غروب الشمس بساعة ونصف",
+					"means": "The usual time for Isha is an hour and a half after sunset.",
+					"page": 276
+				},
+				{
+					"source": "buhuth",
+					"at": "3/330",
+					"text": "ويزداد وقت الشفق في خلال شهر رمضان إلى ساعتين، وهذا خلاف للواقع الفلكي",
+					"means": "It is raised to two hours in Ramadan, and this is contrary to the astronomical facts.",
+					"page": 1647
+				}
+			]
+		},
+		{
+			"id": "ramadan",
+			"rule": "Which days are Ramadan is taken from the Umm al-Qurā calendar, unless you say so yourself.",
+			"code": "src/ramadan.ts",
+			"covers": [
+				"ramadan"
+			],
+			"verdict": "differs",
+			"result": "By the ḥadīth, Ramadan begins with the sighting of the moon, not with a calendar worked out in advance, so the first or last day can differ. The engine uses it only to choose Umm al-Qurā’s Ramadan interval for Isha (and, with `match: closest`, a margin for `muis`), never to announce the month. Pass `ramadan` to follow the announcement where you are.",
+			"quotes": [
+				{
+					"source": "muslim",
+					"at": "2/766, no. 1088",
+					"text": "إن الله قد أمده لرؤيته. فإن أغمي عليكم فأكملوا العدة",
+					"means": "God has extended it until it is sighted; if it is hidden from you, complete the count.",
+					"page": 2462
+				}
+			]
+		},
+		{
+			"id": "no-twilight-end",
+			"rule": "Where the sun never reaches the angle, Fajr and Isha are `null` until you choose a rule, unless the method has its own.",
+			"code": "solver(): iterate() returns null",
+			"covers": [
+				"highLatitude"
+			],
+			"verdict": "agrees",
+			"result": "Al-Marrākushī says the same: on such a night there is no end of twilight and no dawn. Whether Isha is then still due is disputed: some Ḥanafīs held that it is not, others that it is prayed after dawn. Al-Nawawī and the Fiqh Council estimate its time, and their rule is **to go by the nearest place where twilight does end**. The Saudi Council of Senior Scholars gives the nearest-land rule for a different case, where the sun does not set in summer or rise in winter. The Fiqh Council names latitude 45° and carries over the share of the night. That is the option `nearest-latitude`, next. Methods with a rule of their own (`kazakhstan`, `tatarstan`, `wifaq-ul-ulama`, and the two with seasonal curves) use that unless told otherwise; none of them is this one.",
+			"quotes": [
+				{
+					"source": "marrakushi",
+					"at": "p. 296",
+					"text": "si le crépuscule ne finit pas, il n’y a pas de lever de l’aurore",
+					"means": "If twilight does not end, there is no rising of dawn.",
+					"leaf": 312
+				},
+				{
+					"source": "ifta",
+					"at": "1/18",
+					"text": "فمنهم من قال لا تجب العشاء لعدم وجود وقتها",
+					"means": "(The Muftī’s answer, on Ḥanafī scholars where dawn comes before twilight ends) Some of them said that Isha is not due, because its time does not exist.",
+					"page": 18
+				}
+			]
+		},
+		{
+			"id": "nearest-latitude",
+			"rule": "`nearest-latitude`: where a sign never appears, Fajr or Isha takes the share of the night it has at latitude 45° on that date.",
+			"code": "compute(): nearest_latitude",
+			"covers": [
+				"nearest-latitude",
+				"nearest_latitude",
+				"latitude"
+			],
+			"verdict": "partly",
+			"result": "Between 48° and 66° this is the Fiqh Council’s decision, built on the nearest-place rule of al-Nawawī; carrying over a share of the night rather than minutes is also in Ibn Ḥajar. Where the sun does not rise or does not set, the whole day, sunrise and sunset included, is that of latitude 45°. **Here we differ:** the Council orders that for everywhere above 66°, without that condition. We keep a real sunrise and sunset wherever there is one, because the Council of Senior Scholars holds that whoever has day and night must pray by their signs. So near the polar circle the times jump on the day the sun stops setting, and the days before it have a very long fast. Three choices are ours: a sign that does appear is always kept, however late, so times can jump by an hour or more on the day it disappears; the longitude stays that of the place; and in the south it is 45° south. With `qmi-azerbaijan`, whose Maghrib has an angle of its own, Maghrib or Isha can still be `null` above about 60°.",
+			"quotes": [
+				{
+					"source": "majmu",
+					"at": "3/41",
+					"text": "فأول وقت العشاء عندهم أن يمضي من الزمان بعد غروب الشمس قدر يغيب الشفق في مثله في أقرب البلاد إليهم",
+					"means": "Isha begins for them once as much time has passed after sunset as twilight takes to disappear in the nearest land to them.",
+					"page": 1171
+				},
+				{
+					"source": "tuhfa",
+					"at": "1/424",
+					"text": "فإن كان السدس مثلا جعلنا ليل هؤلاء سدسه وقت المغرب وبقيته وقت العشاء",
+					"means": "(Where that would run past their dawn) if it is a sixth of the night there, take a sixth of their own night.",
+					"page": 425
+				},
+				{
+					"source": "seniors",
+					"at": "5/121",
+					"text": "ويحددوها معتمدين في ذلك على أقرب بلاد إليهم تتمايز فيها أوقات الصلوات المفروضة بعضها من بعض",
+					"means": "(Where the sun does not set in summer or rise in winter) They fix the times by the nearest land to them where the times of the prayers can be told apart.",
+					"page": 2732
+				},
+				{
+					"source": "council",
+					"at": "decision 6, fifth",
+					"text": "أن يعين وقت صلاة العشاء والفجر بالقياس النسبي على نظيريهما، في ليل أقرب مكان تتميز فيه علامات وقتي العشاء والفجر، ويقترح مجلس المجمع خط (٤٥) درجة",
+					"means": "(Between latitudes 48° and 66°) Isha and Fajr are fixed in proportion to those of the night at the nearest place where their signs can be told apart; the Council proposes latitude 45°.",
+					"page": 8350
+				},
+				{
+					"source": "seniors",
+					"at": "5/117",
+					"text": "من كان يقيم في بلاد يتمايز فيها الليل من النهار، بطلوع فجر وغروب شمس، إلا أن نهارها يطول جدا في الصيف، ويقصر في الشتاء- وجب عليه أن يصلي الصلوات الخمس في أوقاتها المعروفة شرعا",
+					"means": "Whoever lives where night can be told from day by a dawn and a sunset, though the day is very long in summer and short in winter, must pray the five prayers at their known times.",
+					"page": 2728
+				},
+				{
+					"source": "council",
+					"at": "decision 6, sixth",
+					"text": "والحكم في المنطقة الثالثة أن تقدر جميع الأوقات بالقياس الزمني على نظائرها في خط عرض (٤٥) درجة",
+					"means": "(Above latitude 66°) All the times are estimated by those of latitude 45°.",
+					"page": 8350
+				}
+			]
+		},
+		{
+			"id": "one-seventh",
+			"rule": "Twilight capped at one seventh of the night, the night being from sunset to sunrise.",
+			"code": "compute(): night_fraction",
+			"covers": [
+				"one-seventh",
+				"one-seventh-isha-summer"
+			],
+			"verdict": "partly",
+			"result": "The seventh, and the night it is a share of, are in al-Ḥaḍramī, but as a rule of thumb for Fajr in Ḥaḍramawt (latitude 15°), beside an eighth and a ninth. He holds that calculation from astronomical tables is the correct way and such shares are approximate. Its use for high latitudes, for Isha, and the dates 15 May to 31 July of the summer variant, are modern.",
+			"quotes": [
+				{
+					"source": "suyuf",
+					"at": "p. 249",
+					"text": "وهو سبع ما بين غروب الشمس وطلوعها",
+					"means": "It is a seventh of what lies between sunset and sunrise.",
+					"page": 249
+				},
+				{
+					"source": "suyuf",
+					"at": "p. 259",
+					"text": "والصحيح ما في الأزياج فليطلب منها، وفي هذا تقريب لمن لا يعرف الأزياج",
+					"means": "What is correct is what the astronomical tables give; this is an approximation for one who does not know them.",
+					"page": 259
+				}
+			]
+		},
+		{
+			"id": "modern-night-rules",
+			"rule": "The other rules for short nights: middle of the night, angle/60 of the night, the Moonsighting Committee’s seasonal curves, and those of Tatarstan and Wifaq ul Ulama.",
+			"code": "compute(): angle_based, night_fraction, fixed_minutes; mc()",
+			"covers": [
+				"middle-of-night",
+				"angle-based",
+				"tatarstan",
+				"wifaq-ul-ulama",
+				"seasonalRule",
+				"shafaq",
+				"kind",
+				"fraction",
+				"anchor",
+				"minutes",
+				"triggerAngle",
+				"night",
+				"prayers",
+				"appliesFrom",
+				"appliesUntil",
+				"angle_based",
+				"night_fraction",
+				"fixed_minutes"
+			],
+			"verdict": "none",
+			"result": "We found no book for these. They are modern conventions or were worked out from an authority’s timetable. The decisions we did find give a different rule (see above).",
+			"searched": [
+				"خطوط العرض العالية نصف الليل الفجر العشاء",
+				"سبع الليل العشاء الشفق لا يغيب",
+				"المجمع الفقهي الإسلامي مواقيت الصلاة خطوط العرض العالية"
+			],
+			"quotes": []
+		},
+		{
+			"id": "elevation",
+			"rule": "For two authorities, the horizon is lowered by 0.0347° × √metres.",
+			"code": "compute(): elevationCorrection",
+			"covers": [
+				"elevation",
+				"elevationCorrection"
+			],
+			"verdict": "partly",
+			"result": "That a person high up sees the sun longer, and is bound by what they see, is in al-Zaylaʿī. That the horizon drops with the square root of the height is in Smart. The number is not: Smart’s 0.98′ × √feet is 0.0296° × √metres. At 1,000 m the engine’s sunset is about 50 seconds later than with his number, at the latitude of Jordan.",
+			"quotes": [
+				{
+					"source": "tabyin",
+					"at": "1/321",
+					"text": "فسئل عمن صعد على منارة الإسكندرية فيرى الشمس بزمان طويل بعدما غربت عندهم في البلد أيحل له أن يفطر فقال لا ويحل لأهل البلد",
+					"means": "Asked about one on the lighthouse of Alexandria who still sees the sun long after it has set for the town, may they break the fast? No; but the people of the town may.",
+					"page": 321
+				},
+				{
+					"source": "smart",
+					"at": "p. 318",
+					"text": "The dip, in minutes of arc, is equal to the square root of the height, above sea-level, in feet",
+					"means": "His rounded rule; the formula above it has 0.98.",
+					"leaf": 329
+				}
+			]
+		},
+		{
+			"id": "imsak",
+			"rule": "Imsāk is a number of minutes before Fajr that you give; without it there is none.",
+			"code": "compute(): imsakMinutes",
+			"covers": [
+				"imsakMinutes"
+			],
+			"verdict": "partly",
+			"result": "The ḥadīth describes the time between the meal and the prayer as about fifty verses. It gives no minutes and does not forbid eating before Fajr, so the library has no default and gives `suhoorEnd` separately.",
+			"quotes": [
+				{
+					"source": "muslim",
+					"at": "2/771, no. 1097",
+					"text": "كم كان قدر ما بينهما؟ قال: خمسين آية",
+					"means": "How long was between them? He said: fifty verses.",
+					"page": 2483
+				}
+			]
+		},
+		{
+			"id": "margins",
+			"rule": "Minutes of margin added to a time.",
+			"code": "compute(): …SafetyMinutes",
+			"covers": [
+				"fajrSafetyMinutes",
+				"sunriseSafetyMinutes",
+				"dhuhrSafetyMinutes",
+				"asrSafetyMinutes",
+				"maghribSafetyMinutes",
+				"ishaSafetyMinutes"
+			],
+			"verdict": "practice",
+			"result": "A known practice (tamkīn). The Fiqh Council considers two minutes enough; the Riyadh journal describes five. How many minutes a method has is its authority’s decision, or was worked out from its timetable.",
+			"quotes": [
+				{
+					"source": "council",
+					"at": "decision 6, second",
+					"text": "عند التمكين للأوقات يكتفي بإضافة دقيقتين زمنيتين على كل من أوقات الظهر والعصر والمغرب والعشاء وإنقاص دقيقتين زمنيتين من كل من وقتي الفجر والشروق",
+					"means": "To make sure of the times, it is enough to add two minutes to Dhuhr, ʿAṣr, Maghrib and Isha and to take two from Fajr and sunrise.",
+					"page": 8349
+				},
+				{
+					"source": "buhuth",
+					"at": "3/329",
+					"text": "إضافة خمس دقائق عند حساب وقت المغرب، وطرح خمس دقائق من حساب وقت الشروق، ويعتبر ذلك للتمكين للوقت",
+					"means": "Five minutes are added to Maghrib and taken off sunrise, to make sure of the time.",
+					"page": 1646
+				}
+			]
+		},
+		{
+			"id": "engineering",
+			"rule": "Rounding to whole minutes, and the settings behind `match: closest`.",
+			"code": "roundMin(); src/closest.ts",
+			"covers": [
+				"rounding",
+				"sunAt",
+				"altitudes",
+				"latitudes",
+				"second",
+				"year",
+				"maghribRamadanMinutes",
+				"nightRule",
+				"north",
+				"match",
+				"adjustments"
+			],
+			"verdict": "none",
+			"result": "Not religious or astronomical rules. They reproduce how authorities print their timetables, and were fitted to those timetables.",
+			"quotes": []
+		},
+		{
+			"id": "qibla",
+			"rule": "The qibla is the direction of the great circle to the Kaʿba.",
+			"code": "qibla()",
+			"covers": [
+				"qibla"
+			],
+			"verdict": "agrees",
+			"result": "Al-Bīrūnī proves it with spherical geometry and works it out for Ghazna; the engine gives his result (below). The older al-Battānī used a flat triangle instead, and al-Bīrūnī calls that a gross error. We follow al-Bīrūnī.",
+			"quotes": [
+				{
+					"source": "tahdid",
+					"at": "p. 274",
+					"text": "ونجيز على نقطتى (ه) (م) دائرة عظيمة فتكون التى تحد سمت القبلة",
+					"means": "We pass a great circle through the two points (the zenith of the town and that of Makka), and it is the one that fixes the qibla.",
+					"leaf": 283,
+					"readFromScan": true
+				},
+				{
+					"source": "tahdid",
+					"at": "p. 233",
+					"text": "والبتانى فى سمت القبلة ، وذلك أنهم يخطون أفلاك أنصاف النهار خطوطا مستقيمة متوازية والمدارات مستقيمة متوازية ، فيقعون فى هذا الخطأ الفاحش",
+					"means": "… and al-Battānī on the qibla: they draw meridians and parallels as straight parallel lines and so fall into this gross error.",
+					"leaf": 242,
+					"readFromScan": true
+				},
+				{
+					"source": "buhuth",
+					"at": "2/293",
+					"text": "ويعتبر الاتجاه الصحيح بين هذه الأقواس هو أقصرها طولا، وهو قوس الدائرة العظمى المارة بهذين المكانين",
+					"means": "The right direction is the shortest of these arcs, the great circle through the two places.",
+					"page": 920
+				}
+			]
+		}
+	]
+}

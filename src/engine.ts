@@ -104,6 +104,8 @@ export interface HighLatitudeStep {
 	anchor?: string;
 	minutes?: number;
 	triggerAngle?: number;
+	/** Where to take the share of the night from, in the place's own hemisphere. */
+	latitude?: number;
 	/** 'coming': the share is of the night that follows sunset, up to tomorrow's sunrise, not today's. */
 	night?: 'coming';
 	prayers: string;
@@ -495,6 +497,10 @@ export function compute(
 	return times;
 }
 
+/** The latitude a `nearest_latitude` step refers to, in the place's own hemisphere. */
+const nearestLatitude = (rule: HighLatitudeStep, lat: number) =>
+	lat > 0 ? need(rule.latitude, 'latitude') : -need(rule.latitude, 'latitude');
+
 function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: ComputeOptions): Times {
 	const { asr = 'standard', ramadan = false, highLatitude = [], elevation, imsakMinutes } = opts;
 	const atMidnight = v.sunPosition === 'daily_0h_ut';
@@ -505,7 +511,12 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 	if (v.elevationCorrection && elevation) horizon -= 0.0347 * Math.sqrt(Math.max(0, elevation));
 	const sr = local(solve(horizon, true, 'sunrise'));
 	const ss = local(solve(horizon, false, 'sunset'));
-	if (sr === null || ss === null) throw new Error(NO_SUNRISE);
+	if (sr === null || ss === null) {
+		// No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
+		const near = highLatitude.find((rule) => rule.kind === 'nearest_latitude');
+		if (!near) throw new Error(NO_SUNRISE);
+		return computeOn(v, day, nearestLatitude(near, lat), lng, { ...opts, highLatitude: [] });
+	}
 
 	const extra = v.north && lat >= v.north.latitude ? v.north.minutes : 0;
 	const r: Times = {
@@ -582,6 +593,21 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 						: need(rule.fraction, 'fraction')) * night;
 				if (p === 'fajr' && (fj === null || sr - fj > part)) fj = sr - part;
 				if (p === 'isha' && (ish === null || ish - ss > part)) ish = ss + part;
+			}
+		} else if (rule.kind === 'nearest_latitude') {
+			// Only a sign that never appears is replaced: by its share of the night where it does appear.
+			const there = solver(day, nearestLatitude(rule, lat), lng, atMidnight).solve;
+			const rise = there(horizon, true);
+			const set = there(horizon, false);
+			if (rise === null || set === null) continue;
+			const scale = (sr + 1440 - ss) / (rise + 24 - set);
+			if (fj === null && v.fajrAngle !== undefined) {
+				const dawn = there(-v.fajrAngle, true);
+				if (dawn !== null) fj = sr - (rise - dawn) * scale;
+			}
+			if (ish === null && v.ishaAngle !== undefined) {
+				const dusk = there(-v.ishaAngle, false);
+				if (dusk !== null) ish = ss + (dusk - set) * scale;
 			}
 		} else if (rule.kind === 'fixed_minutes') {
 			const trigger = rule.triggerAngle ?? v.fajrAngle;

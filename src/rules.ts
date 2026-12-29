@@ -611,5 +611,12 @@ export const HIGH_LATITUDE_RULES = {
 			"fraction": 0.496,
 			"prayers": "fajr"
 		}
+	],
+	"nearest-latitude": [
+		{
+			"kind": "nearest_latitude",
+			"latitude": 45,
+			"prayers": "both"
+		}
 	]
 } satisfies Record<string, HighLatitudeStep[]>;

@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { HIGH_LATITUDE_RULES } from '../dist/rules.js';
+import { EXAMPLES } from '../grounding/examples.mjs';
+import { render, VERDICTS } from '../scripts/grounding.mjs';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const { sources, claims } = JSON.parse(read('grounding/claims.json'));
+
+test("the engine gives the results printed in the books' worked examples", () => {
+	for (const { book, what, printed, engine, corrected = printed, within } of EXAMPLES)
+		assert.ok(Math.abs(engine - corrected) <= within, `${book}, ${what}: printed ${printed}, engine ${engine}`);
+});
+
+test('every rule and setting of the engine has an entry, even if only to say that no book was found', () => {
+	const code = read('src/engine.ts') + read('src/index.ts');
+	const settings = ['MethodParameters', 'Tuning', 'HighLatitudeStep', 'ComputeOptions', 'PrayerTimesOptions'].flatMap((name) => {
+		const body = code.match(new RegExp(`export interface ${name} .*?\\{\\n(.*?)\\n\\}`, 's'))[1];
+		return [...body.matchAll(/^\t(\w+)\??:/gm)].map((m) => m[1]);
+	});
+	assert.ok(settings.length > 45);
+	const covered = new Set(claims.flatMap((c) => c.covers));
+	const missing = [...settings, ...Object.keys(HIGH_LATITUDE_RULES), ...Object.values(HIGH_LATITUDE_RULES).flat().map((step) => step.kind), 'qibla'].filter((name) => !covered.has(name));
+	assert.deepEqual(missing, []);
+});
+
+test('every angle in use is listed once, with a book or without', () => {
+	const code = ['rules', 'closest', 'index'].map((name) => read(`src/${name}.ts`)).join('\n');
+	for (const [name, setting] of [['fajr', 'fajrAngle'], ['isha', 'ishaAngle'], ['maghrib', 'maghribAngle'], ['horizon', 'sunriseAltitude']]) {
+		const used = [...code.matchAll(new RegExp(`\\b${setting}"?: (-?[\\d.]+)`, 'g'))].map((m) => +m[1]);
+		assert.ok(used.length, name);
+		const listed = claims.flatMap((c) => [...(c.angles?.[name] ?? []), ...(c.angles_without_book?.[name] ?? [])]);
+		assert.equal(new Set(listed).size, listed.length, name);
+		assert.deepEqual([...new Set(used)].filter((a) => !listed.includes(a)), [], name);
+	}
+});
+
+test('a claim of support has a quote, and every quote has a source and a place', () => {
+	for (const { id, verdict, quotes } of claims) {
+		assert.ok(VERDICTS[verdict], id);
+		assert.equal(quotes.length > 0, verdict !== 'none', id);
+		for (const q of quotes) {
+			const source = sources[q.source];
+			assert.ok(source && q.text && q.at, id);
+			assert.ok(source.shamela ? q.page : source.archive ? q.leaf : q.readFromScan, `${id}: ${q.source}`);
+		}
+	}
+});
+
+test('grounding/README.md is up to date (npm run grounding)', () => {
+	assert.equal(read('grounding/README.md'), render(EXAMPLES));
+});

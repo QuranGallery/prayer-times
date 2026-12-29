@@ -9,6 +9,9 @@
   between `BEGIN DATA` and `END DATA`.
 - `spec/data.json` and `spec/cases.json` are generated. `spec/SPEC.md` explains the calculation.
 
+- `grounding/claims.json` ties each rule to the books, and `grounding/README.md` is generated from it by `npm run grounding`. A new
+  setting, angle or high-latitude rule needs an entry. Quote only a page you have read; if there is no book, say `none`.
+
 After any change in `src/`:
 
 ```sh

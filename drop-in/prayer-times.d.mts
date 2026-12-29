@@ -1,6 +1,6 @@
 /** Types for prayer-times.mjs, 0.1.1. MIT License, Copyright (c) 2026 Quran Gallery. */
 export type MethodId = 'afghanistan' | 'algeria' | 'awqaf-ae' | 'awqaf-quds' | 'bangladesh' | 'bosnia' | 'brunei' | 'diyanet' | 'dum-rf' | 'egypt' | 'grande-mosquee-paris' | 'iraq' | 'isna' | 'jakim' | 'jordan' | 'karachi' | 'kazakhstan' | 'kemenag' | 'kuwait' | 'libya-awqaf' | 'mjc' | 'moonsighting-committee' | 'morocco' | 'muftiyat-kg' | 'muhammadiyah' | 'muis' | 'mwl' | 'oman-mara' | 'qatar' | 'qmi-azerbaijan' | 'tatarstan' | 'tunisia' | 'umm-al-qura' | 'uoif' | 'uzbekistan' | 'wifaq-ul-ulama' | 'yemen-awqaf';
-export type HighLatitudeRule = 'angle-based' | 'one-seventh' | 'middle-of-night' | 'one-seventh-isha-summer' | 'tatarstan' | 'wifaq-ul-ulama';
+export type HighLatitudeRule = 'angle-based' | 'one-seventh' | 'middle-of-night' | 'one-seventh-isha-summer' | 'tatarstan' | 'wifaq-ul-ulama' | 'nearest-latitude';
 export type AsrSchool = 'standard' | 'hanafi';
 export type Prayer = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 /** Who issues a method and where each version of it comes from. */

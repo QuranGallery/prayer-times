@@ -104,6 +104,24 @@ export function makeCases(engine, data) {
 		});
 	}
 
+	// The share of the night at latitude 45: missing twilight, days without a sunrise or a sunset, and no answer there either.
+	for (let i = 0; i < 160; i++) {
+		const lng = round(between(-180, 180));
+		add({
+			lat: round((i % 2 ? between(48.5, 65.5) : between(65.5, 90)) * pick([1, 1, -1])), lng, timeZone: zone(lng),
+			method: pick(Object.keys(data.methods)),
+			match: pick(['cautious', 'closest']),
+			date: `${pick([2024, 2026, 2031])}-${pick(['05-20', '06-05', '06-21', '07-11', '07-25', '12-01', '12-21', '01-10'])}`,
+			highLatitude: 'nearest-latitude',
+			...extras()
+		});
+	}
+	for (const [lat, angle, sunriseAltitude] of [[0, 67, -0.833], [10, 80, -30], [-10, 80, -30], [0, 80, 70], [50, 25, -0.833]])
+		add({
+			lat, lng: 0, timeZone: '+00:00', date: '2026-06-21', highLatitude: 'nearest-latitude',
+			method: { fajrAngle: angle, ishaAngle: angle, sunriseAltitude }
+		});
+
 	// Ramadan, the first and last days of it included.
 	for (const [first, days] of data.ramadan.filter(([d]) => d > 3650 && d < 40000).filter((_, i) => i % 5 === 0))
 		for (const day of [first - 1, first, first + days - 1, first + days])
