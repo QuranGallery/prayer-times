@@ -692,7 +692,7 @@ final class PrayerTimes
      * highLatitude  'none' or a key of the high-latitude rules; default: the method's own rule, else 'none'
      * match         'cautious': never before the authority's published time; 'closest': nearest to it
      * elevation     metres; used only by methods that correct for it
-     * imsakMinutes  imsak as minutes before Fajr; without it 'imsak' is null
+     * imsakMinutes  imsak as minutes before Fajr, rounded down by most methods; without it 'imsak' is null
      * ramadan       true or false, overrides Ramadan detection (Umm al-Qura calendar)
      * adjustments   minutes to add per time: ['dhuhr' => 2]
      *
@@ -702,7 +702,9 @@ final class PrayerTimes
     public static function times(array $options): array
     {
         $o = self::parse($options);
-        return self::result($o, self::timesOn($o, self::localDay($o, $options['date'] ?? null)));
+        $day = self::localDay($o, $options['date'] ?? null);
+        $skipped = is_string($options['date'] ?? null) && self::skipped($day, $o['zone']);
+        return self::result($o, $skipped ? ['date' => $options['date']] : self::timesOn($o, $day));
     }
 
     /**
@@ -719,12 +721,12 @@ final class PrayerTimes
         }
         $o = self::parse($options);
         $instant = $instant ?? new \DateTimeImmutable('now', self::utc());
-        $now = self::millis($instant);
         $today = self::localDayOf($o['zone'], $instant);
+        $now = self::millis($instant);
 
         // Each event: [instant in milliseconds, prayer name or null for sunrise, insertion order].
         $events = [];
-        for ($day = $today - 1; $day <= $today + 1; $day++) {
+        foreach ([self::skipped($today - 1, $o['zone']) ? $today - 2 : $today - 1, $today, $today + 1] as $day) {
             $times = self::timesOn($o, $day);
             foreach (self::PRAYERS as $prayer) {
                 if (isset($times[$prayer])) {
@@ -989,7 +991,7 @@ final class PrayerTimes
             return new \DateTimeZone($timeZone);
         }
         $names = \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC);
-        if (!in_array($timeZone, $names, true)) {
+        if (!in_array($timeZone, $names, true) || $timeZone === 'Factory') {
             throw new \InvalidArgumentException(
                 "unknown timeZone '$timeZone'; use an IANA name such as 'Asia/Riyadh' or an offset such as '+03:00'"
             );
@@ -1020,7 +1022,16 @@ final class PrayerTimes
     /** Days since 1970-01-01 of the date that an instant has in a zone. */
     private static function localDayOf(\DateTimeZone $zone, \DateTimeInterface $instant): int
     {
+        if ($instant->getTimestamp() < -62135596800 || $instant->getTimestamp() > 253402300799) {
+            throw new \InvalidArgumentException('the instant is out of range: expected a year from 1 to 9999');
+        }
         return (int) floor(($instant->getTimestamp() + $zone->getOffset($instant)) / 86400);
+    }
+
+    /** A place that moved across the date line skipped a day, as Samoa did on 30 December 2011. */
+    private static function skipped(int $day, \DateTimeZone $zone): bool
+    {
+        return self::utcOffset($day + 1, $zone) - self::utcOffset($day, $zone) >= 24;
     }
 
     /** Days since 1970-01-01 of a proleptic Gregorian date. */
@@ -1233,7 +1244,7 @@ final class PrayerTimes
         $midnight = $solarDay * 86400000 - $offset * 3600000;
         $out = [];
         foreach ($t as $name => $x) {
-            $out[$name] = (int) floor($midnight + ($x + ($o['adjustments'][$name] ?? 0)) * 60000 + 0.5);
+            $out[$name] = (int) floor($midnight + ($x + ($o['adjustments'][$name === 'imsak' ? 'fajr' : $name] ?? 0)) * 60000 + 0.5);
         }
         foreach (['imsak', 'suhoorEnd'] as $name) {
             if (isset($out[$name])) {

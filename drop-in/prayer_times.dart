@@ -17,13 +17,17 @@
 ///    `PlaceZone.custom((utc) => tz.TZDateTime.from(utc, location).timeZoneOffset)`.
 ///
 /// ```dart
-/// final zone = PlaceZone.offset('+03:00');
-/// final times = prayerTimes(PrayerOptions(
-///   lat: 21.4225, lng: 39.8262, timeZone: zone, method: 'umm-al-qura'));
-/// final fajr = times.fajr; // null where the method gives no Fajr that day
-/// if (fajr != null) {
-///   final local = zone.inZone(fajr); // its fields read as the place's wall clock
-///   print('${local.hour}:${local.minute.toString().padLeft(2, '0')}');
+/// import 'prayer_times.dart';
+///
+/// void main() {
+///   final zone = PlaceZone.offset('+03:00');
+///   final times = prayerTimes(PrayerOptions(
+///     lat: 21.4225, lng: 39.8262, timeZone: zone, method: 'umm-al-qura'));
+///   final fajr = times.fajr; // null where the method gives no Fajr that day
+///   if (fajr != null) {
+///     final local = zone.inZone(fajr); // its fields read as the place's wall clock
+///     print('${local.hour}:${local.minute.toString().padLeft(2, '0')}');
+///   }
 /// }
 /// ```
 ///
@@ -126,7 +130,7 @@ final class PrayerOptions {
   /// Metres. Used only by methods that correct for elevation.
   final double? elevation;
 
-  /// Imsak as minutes before Fajr, from 0 to 120. Without it [PrayerTimes.imsak] is null.
+  /// Imsak as minutes before Fajr, from 0 to 120, rounded down by most methods. Without it [PrayerTimes.imsak] is null.
   final double? imsakMinutes;
 
   /// Overrides the Ramadan detection, which uses the Umm al-Qura calendar.
@@ -315,7 +319,7 @@ PrayerTimes prayerTimes(PrayerOptions options) {
     String text => _dayOfText(text),
     var other => throw ArgumentError.value(other, 'date', "expected 'YYYY-MM-DD', a DateTime, or null for today"),
   };
-  return _result(_isoDate(day), _timesOn(o, day));
+  return _result(_isoDate(day), options.date is String && _skipped(day, options.timeZone) ? {} : _timesOn(o, day));
 }
 
 /// The current and next prayer at [instant] (default: now). The options are those of [prayerTimes], without `date`.
@@ -328,7 +332,7 @@ PrayerNow prayerAt(PrayerOptions options, [DateTime? instant]) {
   final today = _dayOf(options.timeZone, at);
   final now = at.microsecondsSinceEpoch / 1000;
   final events = <_Event>[];
-  for (final day in [today - 1, today, today + 1]) {
+  for (final day in [_skipped(today - 1, options.timeZone) ? today - 2 : today - 1, today, today + 1]) {
     final times = _timesOn(o, day);
     for (final prayer in _prayers) {
       final ms = times[prayer];
@@ -510,8 +514,14 @@ String _isoDate(int day) {
 /// Days since 1970-01-01 of the place's local date at [instant].
 int _dayOf(PlaceZone zone, DateTime instant) {
   final local = zone.inZone(instant);
+  if (local.year < 1 || local.year > 9999) {
+    throw ArgumentError.value(instant, 'date', 'out of range: expected a year from 1 to 9999');
+  }
   return _dayNumber(DateTime.utc(local.year, local.month, local.day));
 }
+
+/// A place that moved across the date line skipped a day, as Samoa did on 30 December 2011.
+bool _skipped(int day, PlaceZone zone) => _utcOffset(day + 1, zone) - _utcOffset(day, zone) >= 24;
 
 /// Days since 1970-01-01 of a `'YYYY-MM-DD'` date that exists.
 int _dayOfText(String text) {
@@ -689,7 +699,7 @@ Map<String, double> _uncapped(_Options o, int day) {
   final midnight = solarDay * _msPerDay - offset * _msPerHour;
   final out = <String, double>{
     for (final e in rounded.entries)
-      e.key: (midnight + (e.value + (o.adjustments[e.key] ?? 0)) * _msPerMinute + 0.5).floorToDouble(),
+      e.key: (midnight + (e.value + (o.adjustments[e.key == 'imsak' ? 'fajr' : e.key] ?? 0)) * _msPerMinute + 0.5).floorToDouble(),
   };
   final fajr = out['fajr'];
   if (fajr != null) {

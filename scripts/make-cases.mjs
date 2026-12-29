@@ -164,13 +164,16 @@ export function makeCases(engine, data) {
 		['Africa/Cairo', 30.0444, 31.2357, ['2024-04-25', '2024-04-26', '2024-10-31', '2024-11-01']],
 		['Australia/Lord_Howe', -31.55, 159.08, ['2024-04-06', '2024-04-07', '2024-10-06']],
 		['Asia/Kathmandu', 27.7172, 85.324, ['2024-07-01']],
-		['Pacific/Apia', -13.8333, -171.7667, ['2011-12-29', '2011-12-31', '2020-06-01']],
+		['Pacific/Apia', -13.8333, -171.7667, ['2011-12-29', '2011-12-30', '2011-12-31', '2020-06-01']],
 		['Pacific/Kiritimati', 1.87, -157.4, ['2024-12-29']],
 		['Asia/Riyadh', 21.4225, 39.8262, ['2024-03-11', '2024-12-29']]
 	];
 	for (const [timeZone, lat, lng, days] of zones)
 		for (const day of days)
 			for (const method of ['mwl', 'umm-al-qura', 'moonsighting-committee']) add({ lat, lng, timeZone, method, date: day });
+
+	// Imsak is counted from the Fajr that is shown, whatever was added to it.
+	for (const fajr of [30, -30]) add({ lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'mwl', date: '2026-06-01', imsakMinutes: 10, adjustments: { fajr } });
 
 	const now = [];
 	for (let i = 0; i < 200; i++) {
@@ -186,6 +189,13 @@ export function makeCases(engine, data) {
 		now.push([options, instant.toISOString(), r.current, r.next, r.nextAt?.toISOString() ?? null]);
 	}
 
+	// The hours around the day that Samoa skipped: Isha of the 29th lasts until Fajr of the 31st.
+	for (const at of ['2011-12-30T07:00:00Z', '2011-12-30T09:59:00Z', '2011-12-30T10:30:00Z', '2011-12-30T20:00:00Z', '2011-12-31T10:30:00Z']) {
+		const options = { lat: -13.8333, lng: -171.7667, timeZone: 'Pacific/Apia', method: 'mwl' };
+		const r = engine.prayerAt(options, new Date(at));
+		now.push([options, new Date(at).toISOString(), r.current, r.next, r.nextAt?.toISOString() ?? null]);
+	}
+
 	const qibla = [];
 	for (let i = 0; i < 40; i++) {
 		const { lat, lng } = place(89);
@@ -195,8 +205,8 @@ export function makeCases(engine, data) {
 	// Each replaces options of a valid call, and must be refused.
 	const valid = { lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'umm-al-qura', date: '2026-12-29' };
 	const invalid = [
-		{ lat: 91 }, { lng: -181 }, { date: '2026-02-30' }, { date: '29/12/2026' }, { date: '2026-1-2' }, { method: 'nope' },
-		{ timeZone: 'Mars/Base' }, { timeZone: '' }, { asr: 'other' }, { highLatitude: 'nope' }, { match: 'nope' },
+		{ lat: 91 }, { lng: -181 }, { date: '2026-02-30' }, { date: '29/12/2026' }, { date: '2026-1-2' }, { date: '0000-01-01' }, { method: 'nope' },
+		{ timeZone: 'Mars/Base' }, { timeZone: 'Factory' }, { timeZone: 'posixrules' }, { timeZone: '' }, { asr: 'other' }, { highLatitude: 'nope' }, { match: 'nope' },
 		{ elevation: 1e9 }, { imsakMinutes: -1 }, { imsakMinutes: 121 }, { adjustments: { zuhr: 5 } },
 		{ adjustments: { fajr: 1e300 } }, { method: {} }, { method: { fajrAngle: 18 } }, { method: { ishaAngle: 18 } },
 		{ method: { fajrangle: 18, ishaAngle: 17 } }, { method: { fajrAngle: 95, ishaAngle: 17 } },

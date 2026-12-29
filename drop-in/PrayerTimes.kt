@@ -3,6 +3,11 @@
  *
  * Copy this file into your project, package com.qurangallery.prayertimes:
  *
+ *     import com.qurangallery.prayertimes.*
+ *     import java.text.SimpleDateFormat
+ *     import java.util.Locale
+ *     import java.util.TimeZone
+ *
  *     val times = PrayerCalculator.prayerTimes(
  *         PrayerOptions(lat = 21.4225, lng = 39.8262, timeZone = "Asia/Riyadh", method = "umm-al-qura"),
  *     )
@@ -52,7 +57,7 @@ object PrayerCalculator {
     fun prayerTimes(options: PrayerOptions): DayTimes {
         val o = Options(options)
         val day = localDay(o.zone, options.date)
-        return dayTimes(day, timesOn(o, day))
+        return dayTimes(day, if (options.date is String && skipped(day, o.zone)) emptyMap() else timesOn(o, day))
     }
 
     /**
@@ -67,7 +72,7 @@ object PrayerCalculator {
         val now = instant.time.toDouble()
         val today = localDay(o.zone, instant)
         val events = ArrayList<Event>()
-        for (day in today - 1..today + 1) {
+        for (day in listOf(if (skipped(today - 1, o.zone)) today - 2 else today - 1, today, today + 1)) {
             val times = timesOn(o, day)
             for (prayer in Prayer.entries) times[prayer.key]?.let { events.add(Event(it, prayer)) }
             times["sunrise"]?.let { events.add(Event(it, null)) }
@@ -121,7 +126,7 @@ enum class Prayer(internal val key: String) {
  * - [highLatitude]: "none", a rule name, or null for the method's own rule (or none if it has none).
  * - [match]: "cautious" (never before the authority's published time) or "closest" (nearest to it).
  * - [elevation]: metres, used only by methods that correct for it.
- * - [imsakMinutes]: imsak as minutes before Fajr. Without it, imsak is null.
+ * - [imsakMinutes]: imsak as minutes before Fajr, rounded down by most methods. Without it, imsak is null.
  * - [ramadan]: overrides Ramadan detection by the Umm al-Qura calendar.
  * - [adjustments]: minutes to add to each time, such as mapOf("dhuhr" to 2.0).
  */
@@ -588,7 +593,13 @@ private fun parseIsoDay(text: String): Long {
 }
 
 /** The local day of an instant in [zone], as days since 1970-01-01. */
-private fun localDayAt(ms: Long, zone: TimeZone): Long = (ms + zone.getOffset(ms)).floorDiv(MS_PER_DAY)
+private fun localDayAt(ms: Long, zone: TimeZone): Long {
+    require(ms in -62_135_596_800_000..253_402_300_799_999) { "date is out of range: expected a year from 1 to 9999" }
+    return (ms + zone.getOffset(ms)).floorDiv(MS_PER_DAY)
+}
+
+/** A place that moved across the date line skipped a day, as Samoa did on 30 December 2011. */
+private fun skipped(day: Long, zone: TimeZone): Boolean = utcOffsetHours(day + 1, zone) - utcOffsetHours(day, zone) >= 24
 
 /** The local day of [date] in [zone]: a YYYY-MM-DD text, a Date, or null for now. */
 private fun localDay(zone: TimeZone, date: Any?): Long = when (date) {
@@ -756,7 +767,7 @@ private fun uncapped(o: Options, day: Long): MutableMap<String, Double> {
     val midnight = solarDay * MS_PER_DAY - offset * MS_PER_HOUR
     val out = LinkedHashMap<String, Double>()
     for ((name, x) in t) {
-        out[name] = floor(midnight + (x + (o.adjustments[name] ?: 0.0)) * 60_000 + 0.5)
+        out[name] = floor(midnight + (x + (o.adjustments[if (name == "imsak") "fajr" else name] ?: 0.0)) * 60_000 + 0.5)
     }
     // Imsak and suhoor end never fall after Fajr.
     for (name in listOf("imsak", "suhoorEnd")) {

@@ -24,8 +24,9 @@ import re
 from dataclasses import dataclass
 from datetime import date as Date, datetime, timedelta, timezone, tzinfo
 from decimal import Decimal
-from math import acos, asin, atan, atan2, ceil, cos, floor, hypot, inf, isfinite, pi, sin, sqrt, tan
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from functools import lru_cache
+from math import acos, asin, atan, atan2, ceil, cos, floor, hypot, inf, pi, sin, sqrt, tan
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple, Union
 
 __all__ = ['prayer_times', 'prayer_at', 'qibla', 'methods', 'PrayerTimes', 'PrayerNow', 'VERSION']
 
@@ -86,14 +87,20 @@ def prayer_times(
                    else 'none'
     match          'cautious': never before the authority's published time; 'closest': nearest to it
     elevation      metres; used only by methods that correct for it
-    imsak_minutes  imsak as minutes before Fajr; without it `imsak` is None
+    imsak_minutes  imsak as minutes before Fajr, rounded down by most methods; without it `imsak` is None
     ramadan        override Ramadan detection (Umm al-Qura calendar)
     adjustments    minutes to add per time: {'dhuhr': 2}
 
     A wrong value raises ValueError.
     """
     o = _Options(lat, lng, time_zone, method, asr, high_latitude, match, elevation, imsak_minutes, ramadan, adjustments)
-    return _result(o, _times_on(o, _local_day(o, date)))
+    try:
+        day = _local_day(o, date)
+        if date is not None and not isinstance(date, datetime) and _skipped(day, o.zone):
+            return _result(o, {'date': _civil(day).isoformat()})
+        return _result(o, _times_on(o, day))
+    except OverflowError as e:
+        raise ValueError(f'date {date!r} is at the edge of what Python can represent') from e
 
 
 def prayer_at(instant: Optional[datetime] = None, **options: Any) -> PrayerNow:
@@ -103,10 +110,19 @@ def prayer_at(instant: Optional[datetime] = None, **options: Any) -> PrayerNow:
     o = _Options(**options)
     if instant is None:
         instant = datetime.now(timezone.utc)
+    if not isinstance(instant, datetime):
+        raise ValueError(f'invalid instant {instant!r}: expected an aware datetime')
+    try:
+        return _prayer_at(o, instant)
+    except OverflowError as e:
+        raise ValueError(f'instant {instant!r} is at the edge of what Python can represent') from e
+
+
+def _prayer_at(o: _Options, instant: datetime) -> PrayerNow:
     today = _local_day(o, instant)
     now = (instant - _EPOCH) / timedelta(milliseconds=1)
     events: List[Tuple[float, Optional[str]]] = []
-    for day in (today - 1, today, today + 1):
+    for day in (today - 2 if _skipped(today - 1, o.zone) else today - 1, today, today + 1):
         times = _times_on(o, day)
         events += [(times[p], p) for p in PRAYERS if p in times]
         if 'sunrise' in times:
@@ -150,7 +166,7 @@ _NAMED = {
 
 
 def _number(name: str, value: Any, low: float, high: float) -> None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or not low <= value <= high:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
         raise ValueError(f'{name} must be a number from {low} to {high}, got {value!r}')
 
 
@@ -196,6 +212,13 @@ def _custom(method: Any) -> Dict[str, Any]:
     return out
 
 
+@lru_cache(maxsize=None)
+def _zone_names() -> FrozenSet[str]:
+    from zoneinfo import available_timezones
+
+    return frozenset(available_timezones() - {'Factory', 'localtime'})
+
+
 def _zone(time_zone: Any) -> tzinfo:
     if isinstance(time_zone, tzinfo):
         return time_zone
@@ -208,7 +231,11 @@ def _zone(time_zone: Any) -> tzinfo:
     from zoneinfo import ZoneInfo
 
     try:
-        return ZoneInfo(time_zone)
+        zone = ZoneInfo(time_zone)
+        # Some systems also find 'asia/riyadh', or files that are not places, such as 'posixrules'.
+        if time_zone not in _zone_names():
+            raise ValueError('not an IANA name')
+        return zone
     except (KeyError, ValueError, OSError) as e:
         raise ValueError(f"unknown time_zone {time_zone!r}: expected a name such as 'Asia/Riyadh' (on Windows, run 'pip install tzdata') or an offset such as '+03:00'") from e
 
@@ -245,6 +272,11 @@ class _Options:
 
     def at(self, ms: float) -> datetime:
         return (_EPOCH + timedelta(milliseconds=ms)).astimezone(self.zone)
+
+
+def _skipped(day: int, zone: tzinfo) -> bool:
+    """A place that moved across the date line skipped a day, as Samoa did on 30 December 2011."""
+    return _utc_offset(day + 1, zone) - _utc_offset(day, zone) >= 24
 
 
 def _local_day(o: _Options, date: Any) -> int:
@@ -369,7 +401,7 @@ def _uncapped(o: _Options, day: int) -> Dict[str, Any]:
             del t['isha']
 
     midnight = solar_day * 86_400_000 - offset * 3_600_000
-    out: Dict[str, Any] = {n: floor(midnight + (x + o.adjustments.get(n, 0)) * 60_000 + 0.5) for n, x in t.items()}
+    out: Dict[str, Any] = {n: floor(midnight + (x + o.adjustments.get('fajr' if n == 'imsak' else n, 0)) * 60_000 + 0.5) for n, x in t.items()}
     for name in ('imsak', 'suhoorEnd'):
         if name in out:
             out[name] = min(out[name], out['fajr'])

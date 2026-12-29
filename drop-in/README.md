@@ -6,7 +6,7 @@ Copy **one file** into your project. Each works on its own: no package to instal
 |---|---|
 | A website: WordPress, Shopify, plain HTML | [`prayer-times-element.js`](prayer-times-element.js) |
 | JavaScript with `import` (and types: [`prayer-times.d.mts`](prayer-times.d.mts)) | [`prayer-times.mjs`](prayer-times.mjs) |
-| JavaScript with a script tag or `require` | [`prayer-times.js`](prayer-times.js) |
+| JavaScript with a script tag, or `require` in a project without `"type": "module"` | [`prayer-times.js`](prayer-times.js) |
 | Python 3.9+ | [`prayer_times.py`](prayer_times.py) |
 | PHP 7.4+, Laravel, WordPress plugins | [`PrayerTimes.php`](PrayerTimes.php) |
 | Flutter and Dart 3 | [`prayer_times.dart`](prayer_times.dart) |
@@ -46,7 +46,8 @@ there is room, and moves to the next prayer by itself.
 
 Style it from your own CSS: `prayer-times { --prayer-times-accent: #0a7d4f }`, or by part:
 `prayer-times::part(row)`, and likewise `current`, `header`, `place`, `date`, `next`, `list`, `button`.
-It needs a browser from August 2022 or later.
+It needs a browser from August 2022 or later; before mid-2023 some show the plain list with stronger lines. It works under a strict
+Content-Security-Policy; Safari before 16.4 needs `style-src 'unsafe-inline'` for its look.
 
 ## Updates
 

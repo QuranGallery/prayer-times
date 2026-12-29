@@ -55,6 +55,36 @@ button + p { margin-top: .6em }
 	dd { font-size: 1.2em }
 }`;
 
+/** A style sheet object, because a strict Content-Security-Policy refuses a <style> element. */
+let sheet: CSSStyleSheet | undefined;
+function dress(root: ShadowRoot): void {
+	if ('adoptedStyleSheets' in root && 'replaceSync' in CSSStyleSheet.prototype) {
+		if (!sheet) (sheet = new CSSStyleSheet()).replaceSync(STYLE);
+		root.adoptedStyleSheets = [sheet];
+	} else (root as ShadowRoot).append(el('style', {}, STYLE));
+}
+
+/** Changes `old` into `fresh` without replacing what stays, so that focus and a screen reader's place are kept. */
+function update(old: Element, fresh: Element): Element {
+	const parts = [...fresh.childNodes];
+	if (old.tagName !== fresh.tagName || old.childNodes.length !== parts.length) {
+		old.replaceWith(fresh);
+		return fresh;
+	}
+	for (const { name } of [...old.attributes]) if (!fresh.hasAttribute(name)) old.removeAttribute(name);
+	for (const { name, value } of [...fresh.attributes]) {
+		if (name === 'style') (old as HTMLElement).style.cssText = (fresh as HTMLElement).style.cssText;
+		else if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+	}
+	[...old.childNodes].forEach((was, i) => {
+		const now = parts[i]!;
+		if (was instanceof Element && now instanceof Element) update(was, now);
+		else if (was.nodeType !== now.nodeType) was.replaceWith(now);
+		else if (was.nodeValue !== now.nodeValue) was.nodeValue = now.nodeValue;
+	});
+	return old;
+}
+
 const el = (tag: string, props: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElement => {
 	const node = document.createElement(tag);
 	for (const [name, value] of Object.entries(props)) node.setAttribute(name, value);
@@ -69,6 +99,7 @@ function define(): void {
 			'place', 'lang', 'clock', 'labels', 'locate'
 		];
 		#root = this.attachShadow({ mode: 'open' });
+		#box: Element | undefined;
 		#timer: ReturnType<typeof setTimeout> | undefined;
 		#found: { lat: number; lng: number; timeZone: string } | undefined;
 		#denied = false;
@@ -95,7 +126,7 @@ function define(): void {
 			const lang = language(this.lang || this.closest('[lang]')?.getAttribute('lang') || navigator.language);
 			let content: Node[];
 			try {
-				const labels = { ...(LABELS[lang.toLowerCase().split('-')[0]!] ?? ENGLISH), ...this.#json('labels') };
+				const labels = { ...(LABELS[lang.toLowerCase().split('-')[0]!] ?? ENGLISH), ...this.#labels() };
 				content =
 					this.#locates() && !this.#found
 						? this.#ask(labels)
@@ -104,16 +135,30 @@ function define(): void {
 				// Shown on the page: whoever embeds the element needs to see what to correct.
 				content = [el('p', { role: 'alert' }, `prayer-times: ${e instanceof Error ? e.message : String(e)}`)];
 			}
-			const style = el('style', {}, STYLE);
 			const box = el('div', { part: 'box', dir: RTL.test(lang) ? 'rtl' : 'ltr', lang }, ...content);
-			this.#root.replaceChildren(style, box);
+			if (this.#box) {
+				this.#box = update(this.#box, box);
+				return;
+			}
+			dress(this.#root);
+			this.#root.append((this.#box = box));
+		}
+
+		#labels(): Partial<Record<Label, string>> {
+			const labels = this.#json('labels') ?? {};
+			for (const [name, text] of Object.entries(labels))
+				if (!Object.hasOwn(ENGLISH, name) || typeof text !== 'string' || !text)
+					throw new Error(`labels: ${name} must be one of ${Object.keys(ENGLISH).join(', ')}, with a text`);
+			return labels;
 		}
 
 		#json(name: string): Record<string, never> | undefined {
 			const text = this.getAttribute(name);
 			if (!text) return undefined;
 			try {
-				return JSON.parse(text);
+				const value = JSON.parse(text);
+				if (typeof value === 'object' && value && !Array.isArray(value)) return value;
+				throw value;
 			} catch {
 				throw new Error(`${name} must be JSON, for example '{"dhuhr": 2}'`);
 			}
@@ -174,6 +219,7 @@ function define(): void {
 			const yesterday = new Date(Date.parse(today.date) - 86_400_000).toISOString().slice(0, 10);
 			const { current, next, nextAt } = prayerAt(options, now);
 			const clock = this.getAttribute('clock');
+			if (clock && clock !== '12' && clock !== '24') throw new Error(`clock must be 12 or 24, got ${clock}`);
 			const time = new Intl.DateTimeFormat(lang, {
 				timeZone, hour: 'numeric', minute: '2-digit',
 				...(clock && { hourCycle: clock === '24' ? 'h23' : 'h12' })
@@ -197,12 +243,13 @@ function define(): void {
 
 			const list = el('dl', { part: 'list' });
 			for (const name of ROWS) {
-				const at = today[name];
+				let at = today[name];
 				const row = el('div', { part: name === current ? 'row current' : 'row' });
 				if (name === current && at) {
 					row.setAttribute('aria-current', 'time');
-					// After midnight the Isha that is current began yesterday.
+					// After midnight the Isha that is current began yesterday, and its row shows that start.
 					const start = at <= now ? at : prayerTimes({ ...options, date: yesterday })[name];
+					at = start ?? at;
 					const end = name === 'fajr' ? today.sunrise : nextAt;
 					if (start && end) row.style.setProperty('--passed', String(Math.min(1, (+now - +start) / (+end - +start))));
 				}

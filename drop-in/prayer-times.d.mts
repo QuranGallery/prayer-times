@@ -41,7 +41,7 @@ export interface PrayerTimesOptions {
     highLatitude?: HighLatitudeRule | 'none';
     /** Metres above sea level. Used only by methods that correct for elevation. */
     elevation?: number;
-    /** Imsak as minutes before Fajr. Without it, `imsak` is null. */
+    /** Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is null. */
     imsakMinutes?: number;
     /** Override Ramadan detection (default: the Umm al-Qura calendar). Only changes `umm-al-qura`'s Isha and, with
      * `match: 'closest'`, `muis`'s Maghrib. */

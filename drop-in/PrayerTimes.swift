@@ -2,6 +2,8 @@
 //
 // Copy this file into your project:
 //
+//     import Foundation
+//
 //     let zone = try TimeZone.prayerZone("Asia/Riyadh")
 //     let options = PrayerOptions(lat: 21.4225, lng: 39.8262, timeZone: zone, method: "umm-al-qura")
 //     let today = try PrayerCalculator.prayerTimes(options)
@@ -13,6 +15,9 @@
 //     clock.dateFormat = "HH:mm"
 //     let fajr = today.fajr.map(clock.string(from:))
 //
+// Everything else is inside PrayerCalculator, so the names it adds to your project are PrayerCalculator, PrayerOptions,
+// PrayerMethod, PrayerDate, PrayerNow and PrayerError.
+//
 // https://github.com/QuranGallery/prayer-times - MIT License, Copyright (c) 2026 Quran Gallery.
 // The coefficients of the seasonal Fajr and Isha curves come from adhan-js, MIT License, Copyright (c) 2016 Batoul Apps.
 // Both licences: permission is granted, free of charge, to any person obtaining a copy of this software to deal in it
@@ -22,13 +27,6 @@
 // Calculation settings are generated from the project's source. Do not edit between BEGIN DATA and END DATA.
 
 import Foundation
-
-// MARK: - Public types
-
-/// A prayer that can be the current or the next one. Sunrise is an event, not a prayer.
-public enum Prayer: String, CaseIterable, Sendable {
-  case fajr, dhuhr, asr, maghrib, isha
-}
 
 /// A wrong option, or data the calculation cannot use. The message names the option.
 public struct PrayerError: Error, LocalizedError, Sendable {
@@ -44,7 +42,7 @@ public struct PrayerError: Error, LocalizedError, Sendable {
 /// The method: a method id (see `PrayerCalculator.methods()`), or the caller's own parameters.
 public enum PrayerMethod: Sendable, ExpressibleByStringLiteral {
   case id(String)
-  case parameters(MethodParameters)
+  case parameters(PrayerCalculator.MethodParameters)
 
   public init(stringLiteral value: String) {
     self = .id(value)
@@ -57,32 +55,11 @@ public enum PrayerDate: Sendable {
   case instant(Date)
 }
 
-/// Prayer times of one place on one local date. Each time is nil where the method gives none that day.
-public struct DayTimes: Sendable {
-  /// The local date, "YYYY-MM-DD".
-  public let date: String
-  public let imsak: Date?
-  public let suhoorEnd: Date?
-  public let fajr: Date?
-  public let sunrise: Date?
-  public let dhuhr: Date?
-  public let asr: Date?
-  public let sunset: Date?
-  public let maghrib: Date?
-  public let isha: Date?
-}
-
 /// The current and next prayer at an instant. `current` is nil between sunrise and Dhuhr.
 public struct PrayerNow: Sendable {
-  public let current: Prayer?
-  public let next: Prayer?
+  public let current: PrayerCalculator.Prayer?
+  public let next: PrayerCalculator.Prayer?
   public let nextAt: Date?
-}
-
-/// A method's authority and its country (ISO 3166-1 alpha-2, or nil).
-public struct MethodInfo: Sendable {
-  public let name: String
-  public let country: String?
 }
 
 /// The inputs of a calculation. Values are checked when the calculation runs, so a wrong one throws `PrayerError`.
@@ -101,7 +78,7 @@ public struct PrayerOptions: Sendable {
   public var match: String
   /// Metres above sea level, for methods that correct for it.
   public var elevation: Double?
-  /// Imsak as minutes before Fajr. Without it, `imsak` is nil.
+  /// Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is nil.
   public var imsakMinutes: Double?
   /// Overrides Ramadan detection in the Umm al-Qura calendar.
   public var ramadan: Bool?
@@ -129,236 +106,6 @@ public struct PrayerOptions: Sendable {
   }
 }
 
-extension TimeZone {
-  /// A zone from an IANA name ("Asia/Riyadh") or a fixed offset ("+03:00"). Anything else throws `PrayerError`.
-  public static func prayerZone(_ name: String) throws -> TimeZone {
-    let chars = Array(name)
-    if chars.count == 6, chars[0] == "+" || chars[0] == "-", chars[3] == ":",
-      let hours = twoDigits(chars[1], chars[2]), let minutes = twoDigits(chars[4], chars[5]),
-      hours <= 23, minutes <= 59
-    {
-      let seconds = (hours * 60 + minutes) * 60
-      if let zone = TimeZone(secondsFromGMT: chars[0] == "-" ? -seconds : seconds) {
-        return zone
-      }
-    }
-    // Foundation also reads offsets such as "GMT+3" or "UTC+0300", which are not IANA names ("GMT+0" is one).
-    let isForeignOffset =
-      (name.hasPrefix("GMT+") || name.hasPrefix("GMT-") || name.hasPrefix("UTC+")
-        || name.hasPrefix("UTC-")) && name != "GMT+0" && name != "GMT-0"
-    if !isForeignOffset, let zone = TimeZone(identifier: name) {
-      return zone
-    }
-    throw PrayerError(
-      "timeZone \"\(name)\" is unknown: expected a name such as 'Asia/Riyadh' or an offset such as '+03:00'"
-    )
-  }
-}
-
-private func twoDigits(_ tens: Character, _ units: Character) -> Int? {
-  guard let t = tens.wholeNumberValue, let u = units.wholeNumberValue, tens.isASCII, units.isASCII
-  else {
-    return nil
-  }
-  return t * 10 + u
-}
-
-// MARK: - Method parameters
-
-/// A method's settings. Use it for your own method: `PrayerMethod.parameters(MethodParameters(fajrAngle: 18, ishaAngle: 17))`.
-/// Every value is checked when it is used: ranges, and which settings must come together.
-public struct MethodParameters: Sendable {
-  public var fajrAngle: Double?
-  public var ishaAngle: Double?
-  public var maghribAngle: Double?
-  public var sunriseAltitude: Double?
-  public var ishaMinutes: Double?
-  public var ishaRamadanMinutes: Double?
-  public var maghribMinutes: Double?
-  public var fajrSafetyMinutes: Double?
-  public var sunriseSafetyMinutes: Double?
-  public var dhuhrSafetyMinutes: Double?
-  public var asrSafetyMinutes: Double?
-  public var maghribSafetyMinutes: Double?
-  public var ishaSafetyMinutes: Double?
-  /// "nearest", "up", "down", "safe" or "none".
-  public var rounding: String?
-  /// "moonsighting_committee".
-  public var seasonalRule: String?
-  /// "general", "ahmer" or "abyad".
-  public var shafaq: String?
-  public var elevationCorrection: Bool?
-  /// "instant" or "daily_0h_ut".
-  public var sunPosition: String?
-
-  // Written in the embedded data only. A caller's parameters leave them nil, and the dictionary init refuses them.
-  fileprivate var maghribRamadanMinutes: Double?
-  fileprivate var roundings: [String: String]?
-  fileprivate var steps: [Step]?
-  fileprivate var sunAt: [String: SunAt]?
-  fileprivate var altitudes: [String: Double]?
-  fileprivate var latitudes: [String: Double]?
-  fileprivate var second: [String: Second]?
-  fileprivate var year: Int?
-  fileprivate var asrShadow: String?
-  fileprivate var north: North?
-  fileprivate var towns: [Town]?
-  fileprivate var atTown: Bool?
-
-  public init(
-    fajrAngle: Double? = nil, ishaAngle: Double? = nil, maghribAngle: Double? = nil,
-    sunriseAltitude: Double? = nil, ishaMinutes: Double? = nil, ishaRamadanMinutes: Double? = nil,
-    maghribMinutes: Double? = nil, fajrSafetyMinutes: Double? = nil,
-    sunriseSafetyMinutes: Double? = nil,
-    dhuhrSafetyMinutes: Double? = nil, asrSafetyMinutes: Double? = nil,
-    maghribSafetyMinutes: Double? = nil,
-    ishaSafetyMinutes: Double? = nil, rounding: String? = nil, seasonalRule: String? = nil,
-    shafaq: String? = nil, elevationCorrection: Bool? = nil, sunPosition: String? = nil
-  ) {
-    self.fajrAngle = fajrAngle
-    self.ishaAngle = ishaAngle
-    self.maghribAngle = maghribAngle
-    self.sunriseAltitude = sunriseAltitude
-    self.ishaMinutes = ishaMinutes
-    self.ishaRamadanMinutes = ishaRamadanMinutes
-    self.maghribMinutes = maghribMinutes
-    self.fajrSafetyMinutes = fajrSafetyMinutes
-    self.sunriseSafetyMinutes = sunriseSafetyMinutes
-    self.dhuhrSafetyMinutes = dhuhrSafetyMinutes
-    self.asrSafetyMinutes = asrSafetyMinutes
-    self.maghribSafetyMinutes = maghribSafetyMinutes
-    self.ishaSafetyMinutes = ishaSafetyMinutes
-    self.rounding = rounding
-    self.seasonalRule = seasonalRule
-    self.shafaq = shafaq
-    self.elevationCorrection = elevationCorrection
-    self.sunPosition = sunPosition
-  }
-
-  /// Parameters by their names, as in JSON: `["fajrAngle": 18, "ishaAngle": 17]`. Snake case works too.
-  /// An unknown name, or a value of the wrong type or range, throws `PrayerError`.
-  public init(dictionary: [String: Any]) throws {
-    for (name, value) in dictionary where !(value is NSNull) {
-      let key = camelCase(name)
-      if let field = Self.numberFields[key] {
-        guard !isBoolean(value),
-          let number = (value as? Double) ?? (value as? NSNumber)?.doubleValue
-        else {
-          throw PrayerError("method \(name) must be a number, got \(value)")
-        }
-        self[keyPath: field] = number
-      } else if let field = Self.textFields[key] {
-        guard let text = value as? String else {
-          throw PrayerError("method \(name) must be text, got \(value)")
-        }
-        self[keyPath: field] = text
-      } else if key == "elevationCorrection" {
-        guard isBoolean(value), let flag = value as? Bool else {
-          throw PrayerError("method \(name) must be true or false, got \(value)")
-        }
-        elevationCorrection = flag
-      } else {
-        throw PrayerError("unknown method parameter \(name)")
-      }
-    }
-    try validate()
-  }
-
-  // Computed, because key paths are not Sendable and so cannot be stored globally.
-  fileprivate static var numberFields: [String: WritableKeyPath<MethodParameters, Double?>] {
-    [
-      "fajrAngle": \.fajrAngle, "ishaAngle": \.ishaAngle, "maghribAngle": \.maghribAngle,
-      "sunriseAltitude": \.sunriseAltitude, "ishaMinutes": \.ishaMinutes,
-      "ishaRamadanMinutes": \.ishaRamadanMinutes, "maghribMinutes": \.maghribMinutes,
-      "fajrSafetyMinutes": \.fajrSafetyMinutes, "sunriseSafetyMinutes": \.sunriseSafetyMinutes,
-      "dhuhrSafetyMinutes": \.dhuhrSafetyMinutes, "asrSafetyMinutes": \.asrSafetyMinutes,
-      "maghribSafetyMinutes": \.maghribSafetyMinutes, "ishaSafetyMinutes": \.ishaSafetyMinutes,
-    ]
-  }
-
-  fileprivate static var textFields: [String: WritableKeyPath<MethodParameters, String?>] {
-    [
-      "rounding": \.rounding, "seasonalRule": \.seasonalRule, "shafaq": \.shafaq,
-      "sunPosition": \.sunPosition,
-    ]
-  }
-
-  /// Checks every value and the settings that must come together. Throws `PrayerError` naming the first wrong one.
-  fileprivate func validate() throws {
-    let ranges: [(String, Double?, ClosedRange<Double>)] = [
-      ("fajrAngle", fajrAngle, 0...90), ("ishaAngle", ishaAngle, 0...90),
-      ("maghribAngle", maghribAngle, 0...90),
-      ("sunriseAltitude", sunriseAltitude, -90...90),
-      ("ishaMinutes", ishaMinutes, 0...1440), ("ishaRamadanMinutes", ishaRamadanMinutes, 0...1440),
-      ("maghribMinutes", maghribMinutes, 0...1440),
-      ("fajrSafetyMinutes", fajrSafetyMinutes, -1440...1440),
-      ("sunriseSafetyMinutes", sunriseSafetyMinutes, -1440...1440),
-      ("dhuhrSafetyMinutes", dhuhrSafetyMinutes, -1440...1440),
-      ("asrSafetyMinutes", asrSafetyMinutes, -1440...1440),
-      ("maghribSafetyMinutes", maghribSafetyMinutes, -1440...1440),
-      ("ishaSafetyMinutes", ishaSafetyMinutes, -1440...1440),
-    ]
-    for (name, value, range) in ranges {
-      if let value { try requireNumber("method \(name)", value, range) }
-    }
-    try requireOneOf("method rounding", rounding, ["nearest", "up", "down", "safe", "none"])
-    try requireOneOf("method seasonalRule", seasonalRule, ["moonsighting_committee"])
-    try requireOneOf("method shafaq", shafaq, ["general", "ahmer", "abyad"])
-    try requireOneOf("method sunPosition", sunPosition, ["instant", "daily_0h_ut"])
-
-    if seasonalRule != nil {
-      guard shafaq != nil || ishaMinutes != nil else {
-        throw PrayerError("a seasonalRule needs a shafaq or ishaMinutes")
-      }
-    } else if shafaq != nil {
-      throw PrayerError("shafaq needs a seasonalRule")
-    } else {
-      guard fajrAngle != nil else { throw PrayerError("method needs a fajrAngle") }
-      guard ishaAngle != nil || ishaMinutes != nil else {
-        throw PrayerError("method needs an ishaAngle or ishaMinutes")
-      }
-    }
-  }
-}
-
-/// Whether a value is a boolean. `is Bool` also matches the numbers 0 and 1 where they come from JSONSerialization.
-private func isBoolean(_ value: Any) -> Bool {
-  if type(of: value) == Bool.self { return true }
-  guard let number = value as? NSNumber else { return false }
-  return type(of: number) == type(of: NSNumber(value: true))
-}
-
-/// Snake case or camel case to camel case: "fajr_angle" becomes "fajrAngle".
-private func camelCase(_ name: String) -> String {
-  let chars = Array(name)
-  var out = ""
-  var i = 0
-  while i < chars.count {
-    let next = i + 1 < chars.count ? chars[i + 1] : nil
-    if chars[i] == "_", let next, next.isASCII, next.isLowercase {
-      out += String(next).uppercased()
-      i += 2
-    } else {
-      out.append(chars[i])
-      i += 1
-    }
-  }
-  return out
-}
-
-private func requireNumber(_ name: String, _ value: Double, _ range: ClosedRange<Double>) throws {
-  guard value.isFinite, range.contains(value) else {
-    throw PrayerError(
-      "\(name) must be a number from \(range.lowerBound) to \(range.upperBound), got \(value)")
-  }
-}
-
-private func requireOneOf(_ name: String, _ value: String?, _ allowed: [String]) throws {
-  if let value, !allowed.contains(value) {
-    throw PrayerError("\(name) must be one of \(allowed.joined(separator: ", ")); got \"\(value)\"")
-  }
-}
-
 // MARK: - Calculator
 
 /// The entry points. A caseless enum: its members are static functions.
@@ -370,7 +117,8 @@ public enum PrayerCalculator {
   public static func prayerTimes(_ options: PrayerOptions) throws -> DayTimes {
     let request = try Request(options)
     let day = try localDay(request, options.date)
-    return try dayTimes(request, day)
+    if case .local = options.date, skipped(day, zone: request.zone) { return dayTimes(day, [:]) }
+    return dayTimes(day, try timesOn(request, day))
   }
 
   /// The current and next prayer at an instant (default: now). Options as for `prayerTimes`, without `date`.
@@ -383,7 +131,7 @@ public enum PrayerCalculator {
     let today = try localDay(request, .instant(instant))
     let now = instant.timeIntervalSince1970 * 1000
     var events: [(at: Double, moment: Moment)] = []
-    for day in [today - 1, today, today + 1] {
+    for day in [skipped(today - 1, zone: request.zone) ? today - 2 : today - 1, today, today + 1] {
       let times = try timesOn(request, day)
       for moment in [Moment.fajr, .dhuhr, .asr, .maghrib, .isha, .sunrise] {
         if let at = times[moment] { events.append((at, moment)) }
@@ -418,273 +166,223 @@ public enum PrayerCalculator {
   public static func methods() -> [String: MethodInfo] {
     rules.methods.mapValues { MethodInfo(name: $0.name, country: $0.country) }
   }
-}
 
-// MARK: - Options
+  // MARK: - Public types
 
-/// The checked options of one call.
-private struct Request: Sendable {
-  let lat: Double
-  let lng: Double
-  let zone: TimeZone
-  let source: Source
-  let asr: String
-  let match: String
-  let highLatitude: String?
-  let elevation: Double?
-  let imsakMinutes: Double?
-  let ramadan: Bool?
-  let adjustments: [String: Double]
-
-  /// A registry method, or the caller's own parameters.
-  enum Source: Sendable {
-    case registry(id: String, method: MethodRecord)
-    case own(MethodParameters)
+  /// A prayer that can be the current or the next one. Sunrise is an event, not a prayer.
+  public enum Prayer: String, CaseIterable, Sendable {
+    case fajr, dhuhr, asr, maghrib, isha
   }
 
-  init(_ options: PrayerOptions) throws {
-    try requireNumber("lat", options.lat, -90...90)
-    try requireNumber("lng", options.lng, -180...180)
-    switch options.method {
-    case .id(let id):
-      guard let method = rules.methods[id] else {
-        throw PrayerError("method \"\(id)\" is unknown: see PrayerCalculator.methods()")
+  /// Prayer times of one place on one local date. Each time is nil where the method gives none that day.
+  public struct DayTimes: Sendable {
+    /// The local date, "YYYY-MM-DD".
+    public let date: String
+    public let imsak: Date?
+    public let suhoorEnd: Date?
+    public let fajr: Date?
+    public let sunrise: Date?
+    public let dhuhr: Date?
+    public let asr: Date?
+    public let sunset: Date?
+    public let maghrib: Date?
+    public let isha: Date?
+  }
+
+  /// A method's authority and its country (ISO 3166-1 alpha-2, or nil).
+  public struct MethodInfo: Sendable {
+    public let name: String
+    public let country: String?
+  }
+
+  // MARK: - Method parameters
+
+  /// A method's settings. Use it for your own method: `PrayerMethod.parameters(PrayerCalculator.MethodParameters(fajrAngle: 18, ishaAngle: 17))`.
+  /// Every value is checked when it is used: ranges, and which settings must come together.
+  public struct MethodParameters: Sendable {
+    public var fajrAngle: Double?
+    public var ishaAngle: Double?
+    public var maghribAngle: Double?
+    public var sunriseAltitude: Double?
+    public var ishaMinutes: Double?
+    public var ishaRamadanMinutes: Double?
+    public var maghribMinutes: Double?
+    public var fajrSafetyMinutes: Double?
+    public var sunriseSafetyMinutes: Double?
+    public var dhuhrSafetyMinutes: Double?
+    public var asrSafetyMinutes: Double?
+    public var maghribSafetyMinutes: Double?
+    public var ishaSafetyMinutes: Double?
+    /// "nearest", "up", "down", "safe" or "none".
+    public var rounding: String?
+    /// "moonsighting_committee".
+    public var seasonalRule: String?
+    /// "general", "ahmer" or "abyad".
+    public var shafaq: String?
+    public var elevationCorrection: Bool?
+    /// "instant" or "daily_0h_ut".
+    public var sunPosition: String?
+
+    // Written in the embedded data only. A caller's parameters leave them nil, and the dictionary init refuses them.
+    fileprivate var maghribRamadanMinutes: Double?
+    fileprivate var roundings: [String: String]?
+    fileprivate var steps: [Step]?
+    fileprivate var sunAt: [String: SunAt]?
+    fileprivate var altitudes: [String: Double]?
+    fileprivate var latitudes: [String: Double]?
+    fileprivate var second: [String: Second]?
+    fileprivate var year: Int?
+    fileprivate var asrShadow: String?
+    fileprivate var north: North?
+    fileprivate var towns: [Town]?
+    fileprivate var atTown: Bool?
+
+    public init(
+      fajrAngle: Double? = nil, ishaAngle: Double? = nil, maghribAngle: Double? = nil,
+      sunriseAltitude: Double? = nil, ishaMinutes: Double? = nil, ishaRamadanMinutes: Double? = nil,
+      maghribMinutes: Double? = nil, fajrSafetyMinutes: Double? = nil,
+      sunriseSafetyMinutes: Double? = nil,
+      dhuhrSafetyMinutes: Double? = nil, asrSafetyMinutes: Double? = nil,
+      maghribSafetyMinutes: Double? = nil,
+      ishaSafetyMinutes: Double? = nil, rounding: String? = nil, seasonalRule: String? = nil,
+      shafaq: String? = nil, elevationCorrection: Bool? = nil, sunPosition: String? = nil
+    ) {
+      self.fajrAngle = fajrAngle
+      self.ishaAngle = ishaAngle
+      self.maghribAngle = maghribAngle
+      self.sunriseAltitude = sunriseAltitude
+      self.ishaMinutes = ishaMinutes
+      self.ishaRamadanMinutes = ishaRamadanMinutes
+      self.maghribMinutes = maghribMinutes
+      self.fajrSafetyMinutes = fajrSafetyMinutes
+      self.sunriseSafetyMinutes = sunriseSafetyMinutes
+      self.dhuhrSafetyMinutes = dhuhrSafetyMinutes
+      self.asrSafetyMinutes = asrSafetyMinutes
+      self.maghribSafetyMinutes = maghribSafetyMinutes
+      self.ishaSafetyMinutes = ishaSafetyMinutes
+      self.rounding = rounding
+      self.seasonalRule = seasonalRule
+      self.shafaq = shafaq
+      self.elevationCorrection = elevationCorrection
+      self.sunPosition = sunPosition
+    }
+
+    /// Parameters by their names, as in JSON: `["fajrAngle": 18, "ishaAngle": 17]`. Snake case works too.
+    /// An unknown name, or a value of the wrong type or range, throws `PrayerError`.
+    public init(dictionary: [String: Any]) throws {
+      for (name, value) in dictionary where !(value is NSNull) {
+        let key = camelCase(name)
+        if let field = Self.numberFields[key] {
+          guard !isBoolean(value),
+            let number = (value as? Double) ?? (value as? NSNumber)?.doubleValue
+          else {
+            throw PrayerError("method \(name) must be a number, got \(value)")
+          }
+          self[keyPath: field] = number
+        } else if let field = Self.textFields[key] {
+          guard let text = value as? String else {
+            throw PrayerError("method \(name) must be text, got \(value)")
+          }
+          self[keyPath: field] = text
+        } else if key == "elevationCorrection" {
+          guard isBoolean(value), let flag = value as? Bool else {
+            throw PrayerError("method \(name) must be true or false, got \(value)")
+          }
+          elevationCorrection = flag
+        } else {
+          throw PrayerError("unknown method parameter \(name)")
+        }
       }
-      source = .registry(id: id, method: method)
-    case .parameters(let parameters):
-      try parameters.validate()
-      source = .own(parameters)
+      try validate()
     }
-    try requireOneOf("asr", options.asr, ["standard", "hanafi"])
-    try requireOneOf("match", options.match, ["cautious", "closest"])
-    if let rule = options.highLatitude {
-      try requireOneOf("highLatitude", rule, ["none"] + rules.highLatitudeRules.keys.sorted())
+
+    // Computed, because key paths are not Sendable and so cannot be stored globally.
+    fileprivate static var numberFields: [String: WritableKeyPath<MethodParameters, Double?>] {
+      [
+        "fajrAngle": \.fajrAngle, "ishaAngle": \.ishaAngle, "maghribAngle": \.maghribAngle,
+        "sunriseAltitude": \.sunriseAltitude, "ishaMinutes": \.ishaMinutes,
+        "ishaRamadanMinutes": \.ishaRamadanMinutes, "maghribMinutes": \.maghribMinutes,
+        "fajrSafetyMinutes": \.fajrSafetyMinutes, "sunriseSafetyMinutes": \.sunriseSafetyMinutes,
+        "dhuhrSafetyMinutes": \.dhuhrSafetyMinutes, "asrSafetyMinutes": \.asrSafetyMinutes,
+        "maghribSafetyMinutes": \.maghribSafetyMinutes, "ishaSafetyMinutes": \.ishaSafetyMinutes,
+      ]
     }
-    if let elevation = options.elevation {
-      try requireNumber("elevation", elevation, -1000...100_000)
+
+    fileprivate static var textFields: [String: WritableKeyPath<MethodParameters, String?>] {
+      [
+        "rounding": \.rounding, "seasonalRule": \.seasonalRule, "shafaq": \.shafaq,
+        "sunPosition": \.sunPosition,
+      ]
     }
-    if let minutes = options.imsakMinutes { try requireNumber("imsakMinutes", minutes, 0...120) }
-    for (name, minutes) in options.adjustments {
-      try requireOneOf("adjustments", name, ["fajr", "dhuhr", "asr", "maghrib", "isha", "sunrise"])
-      try requireNumber("adjustments \(name)", minutes, -1440...1440)
-    }
-    lat = options.lat
-    lng = options.lng
-    zone = options.timeZone
-    asr = options.asr
-    match = options.match
-    highLatitude = options.highLatitude
-    elevation = options.elevation
-    imsakMinutes = options.imsakMinutes
-    ramadan = options.ramadan
-    adjustments = options.adjustments
-  }
 
-  /// The high-latitude rule the method itself names, if any.
-  var registryHighLatitude: String? {
-    if case .registry(_, let method) = source { return method.highLatitude }
-    return nil
-  }
-}
+    /// Checks every value and the settings that must come together. Throws `PrayerError` naming the first wrong one.
+    fileprivate func validate() throws {
+      let ranges: [(String, Double?, ClosedRange<Double>)] = [
+        ("fajrAngle", fajrAngle, 0...90), ("ishaAngle", ishaAngle, 0...90),
+        ("maghribAngle", maghribAngle, 0...90),
+        ("sunriseAltitude", sunriseAltitude, -90...90),
+        ("ishaMinutes", ishaMinutes, 0...1440), ("ishaRamadanMinutes", ishaRamadanMinutes, 0...1440),
+        ("maghribMinutes", maghribMinutes, 0...1440),
+        ("fajrSafetyMinutes", fajrSafetyMinutes, -1440...1440),
+        ("sunriseSafetyMinutes", sunriseSafetyMinutes, -1440...1440),
+        ("dhuhrSafetyMinutes", dhuhrSafetyMinutes, -1440...1440),
+        ("asrSafetyMinutes", asrSafetyMinutes, -1440...1440),
+        ("maghribSafetyMinutes", maghribSafetyMinutes, -1440...1440),
+        ("ishaSafetyMinutes", ishaSafetyMinutes, -1440...1440),
+      ]
+      for (name, value, range) in ranges {
+        if let value { try requireNumber("method \(name)", value, range) }
+      }
+      try requireOneOf("method rounding", rounding, ["nearest", "up", "down", "safe", "none"])
+      try requireOneOf("method seasonalRule", seasonalRule, ["moonsighting_committee"])
+      try requireOneOf("method shafaq", shafaq, ["general", "ahmer", "abyad"])
+      try requireOneOf("method sunPosition", sunPosition, ["instant", "daily_0h_ut"])
 
-// MARK: - Dates
-
-private struct Civil {
-  let year: Int
-  let month: Int
-  let day: Int
-}
-
-private func floorDiv(_ a: Int, _ b: Int) -> Int {
-  let q = a / b
-  return a % b != 0 && (a < 0) != (b < 0) ? q - 1 : q
-}
-
-private func floorMod(_ a: Int, _ b: Int) -> Int {
-  a - floorDiv(a, b) * b
-}
-
-/// Python's `%` on floats: the result takes the sign of the divisor.
-private func pyMod(_ a: Double, _ b: Double) -> Double {
-  let r = a.truncatingRemainder(dividingBy: b)
-  return r != 0 && (r < 0) != (b < 0) ? r + b : r
-}
-
-private func isLeap(_ year: Int) -> Bool {
-  year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
-}
-
-private func daysInMonth(_ month: Int, _ year: Int) -> Int {
-  [31, isLeap(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
-}
-
-/// Days since 1970-01-01 of a civil date (Howard Hinnant's algorithm, integer arithmetic only).
-private func daysFromCivil(_ year: Int, _ month: Int, _ day: Int) -> Int {
-  let y = month <= 2 ? year - 1 : year
-  let era = floorDiv(y, 400)
-  let yearOfEra = y - era * 400
-  let monthOfYear = (month + 9) % 12
-  let dayOfYear = (153 * monthOfYear + 2) / 5 + day - 1
-  let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-  return era * 146_097 + dayOfEra - 719_468
-}
-
-private func civil(fromDays days: Int) -> Civil {
-  let z = days + 719_468
-  let era = floorDiv(z, 146_097)
-  let dayOfEra = z - era * 146_097
-  let yearOfEra = (dayOfEra - dayOfEra / 1460 + dayOfEra / 36_524 - dayOfEra / 146_096) / 365
-  let dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
-  let monthOfYear = (5 * dayOfYear + 2) / 153
-  let day = dayOfYear - (153 * monthOfYear + 2) / 5 + 1
-  let month = monthOfYear < 10 ? monthOfYear + 3 : monthOfYear - 9
-  let year = yearOfEra + era * 400
-  return Civil(year: month <= 2 ? year + 1 : year, month: month, day: day)
-}
-
-/// "YYYY-MM-DD" of a day count.
-private func isoDate(_ days: Int) -> String {
-  let c = civil(fromDays: days)
-  return pad(c.year, 4) + "-" + pad(c.month, 2) + "-" + pad(c.day, 2)
-}
-
-private func pad(_ n: Int, _ width: Int) -> String {
-  let digits = String(n)
-  return String(repeating: "0", count: max(0, width - digits.count)) + digits
-}
-
-private func date(fromMilliseconds ms: Double) -> Date {
-  Date(timeIntervalSince1970: ms / 1000)
-}
-
-/// Days since 1970-01-01 of the place's local date. Without a date, the local date of now.
-private func localDay(_ request: Request, _ date: PrayerDate?) throws -> Int {
-  switch date {
-  case nil:
-    return try localDay(of: Date(), zone: request.zone)
-  case .instant(let instant):
-    return try localDay(of: instant, zone: request.zone)
-  case .local(let text):
-    return try parseLocalDate(text)
-  }
-}
-
-private func localDay(of instant: Date, zone: TimeZone) throws -> Int {
-  // The years 1 to 9999. This also refuses NaN and infinity, which cannot become an Int.
-  guard (-62_135_596_800...253_402_300_799).contains(instant.timeIntervalSince1970) else {
-    throw PrayerError("date is out of range: expected a year from 1 to 9999")
-  }
-  let local = Int(floor(instant.timeIntervalSince1970)) + zone.secondsFromGMT(for: instant)
-  return floorDiv(local, 86_400)
-}
-
-private func parseLocalDate(_ text: String) throws -> Int {
-  let bytes = Array(text.utf8)
-  let shaped =
-    bytes.count == 10
-    && bytes.enumerated().allSatisfy { index, byte in
-      index == 4 || index == 7 ? byte == UInt8(ascii: "-") : (48...57).contains(byte)
-    }
-  let parts = text.split(separator: "-")
-  guard shaped, parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]),
-    let day = Int(parts[2])
-  else {
-    throw PrayerError("date \"\(text)\" is invalid: expected YYYY-MM-DD")
-  }
-  guard (1...9999).contains(year), (1...12).contains(month),
-    (1...daysInMonth(month, year)).contains(day)
-  else {
-    throw PrayerError("date \"\(text)\" is not a real date")
-  }
-  return daysFromCivil(year, month, day)
-}
-
-/// The UTC offset in hours at 12:00 local time, with the clock-change rule.
-private func utcOffset(day: Int, zone: TimeZone) -> Double {
-  func at(_ hours: Double) -> Double {
-    let instant = Date(timeIntervalSince1970: Double(day) * 86_400 + (12 + hours) * 3600)
-    return Double(zone.secondsFromGMT(for: instant)) / 3600
-  }
-  // Before and after local noon in every zone.
-  let before = at(-16)
-  let after = at(14)
-  // On a day the clocks change, the new offset applies only when noon is unambiguously after the change.
-  return before != after && at(-after) == after && at(-before) != before ? after : before
-}
-
-/// Whether a day is in Ramadan, by the Umm al-Qura calendar.
-private func isRamadan(_ day: Int) throws -> Bool {
-  let table = rules.ramadan
-  guard let first = table.first, let last = table.last, first.start <= day,
-    day < last.start + last.days
-  else {
-    throw PrayerError("no Ramadan dates are known for that year: pass the ramadan option")
-  }
-  // A Hijri year is at least 354 days, so the entry sought is never far from this estimate.
-  var i = min(Int(Double(day - first.start) / 354.3), table.count - 1)
-  while table[i].start > day {
-    i -= 1
-  }
-  return day < table[i].start + table[i].days
-}
-
-// MARK: - Settings
-
-private func lookup<T>(_ table: [String: T]?, _ key: String?) -> T? {
-  guard let key else { return nil }
-  return table?[key]
-}
-
-/// The settings in force on a day, and the place to calculate for.
-private func settingsOn(_ request: Request, _ day: Int) throws -> (
-  settings: MethodParameters, lat: Double, lng: Double
-) {
-  switch request.source {
-  case .own(let parameters):
-    return (parameters, request.lat, request.lng)
-  case .registry(let id, let method):
-    let date = isoDate(day)
-    guard
-      let version = method.versions.last(where: { version in
-        (version.from ?? "") <= date && (version.until.map { date < $0 } ?? true)
-      })
-    else {
-      throw PrayerError("method \"\(id)\" has no version in force on \(date)")
-    }
-    let settings =
-      (request.match == "closest" ? (version.closest ?? version.cautious) : version.cautious)
-      .parameters
-    var nearest: Town?
-    var least = rules.townRadiusKm
-    for town in settings.towns ?? [] {
-      let km = hypot(
-        (town.lat - request.lat) * 111.2, (town.lng - request.lng) * 111.2 * cos(request.lat * d2r))
-      if km < least {
-        nearest = town
-        least = km
+      if seasonalRule != nil {
+        guard shafaq != nil || ishaMinutes != nil else {
+          throw PrayerError("a seasonalRule needs a shafaq or ishaMinutes")
+        }
+      } else if shafaq != nil {
+        throw PrayerError("shafaq needs a seasonalRule")
+      } else {
+        guard fajrAngle != nil else { throw PrayerError("method needs a fajrAngle") }
+        guard ishaAngle != nil || ishaMinutes != nil else {
+          throw PrayerError("method needs an ishaAngle or ishaMinutes")
+        }
       }
     }
-    guard let town = nearest else {
-      return (settings, request.lat, request.lng)
-    }
-    let merged = settings.overlaid(with: town)
-    return settings.atTown == true
-      ? (merged, town.lat, town.lng)
-      : (merged, request.lat, request.lng)
   }
 }
 
-/// The high-latitude steps in force: the settings' own, or the named rule's.
-private func stepsFor(_ request: Request, _ settings: MethodParameters) -> [Step] {
-  guard let rule = request.highLatitude else { return settings.steps ?? [] }
-  if rule == request.registryHighLatitude { return settings.steps ?? [] }
-  if rule == "none" || settings.seasonalRule != nil { return [] }
-  return rules.highLatitudeRules[rule] ?? []
+extension TimeZone {
+  /// A zone from an IANA name ("Asia/Riyadh") or a fixed offset ("+03:00"). Anything else throws `PrayerError`.
+  public static func prayerZone(_ name: String) throws -> TimeZone {
+    let chars = Array(name)
+    if chars.count == 6, chars[0] == "+" || chars[0] == "-", chars[3] == ":",
+      let hours = PrayerCalculator.twoDigits(chars[1], chars[2]), let minutes = PrayerCalculator.twoDigits(chars[4], chars[5]),
+      hours <= 23, minutes <= 59
+    {
+      let seconds = (hours * 60 + minutes) * 60
+      if let zone = TimeZone(secondsFromGMT: chars[0] == "-" ? -seconds : seconds) {
+        return zone
+      }
+    }
+    // Foundation also reads offsets such as "GMT+3" or "UTC+0300", which are not IANA names ("GMT+0" is one).
+    let isForeignOffset =
+      (name.hasPrefix("GMT+") || name.hasPrefix("GMT-") || name.hasPrefix("UTC+")
+        || name.hasPrefix("UTC-")) && name != "GMT+0" && name != "GMT-0"
+    if !isForeignOffset, name != "Factory", let zone = TimeZone(identifier: name) {
+      return zone
+    }
+    throw PrayerError(
+      "timeZone \"\(name)\" is unknown: expected a name such as 'Asia/Riyadh' or an offset such as '+03:00'"
+    )
+  }
 }
 
-extension MethodParameters {
+extension PrayerCalculator.MethodParameters {
   /// Python's `{**settings, **town}`: each key the town gives replaces the settings' key.
-  fileprivate func overlaid(with town: Town) -> MethodParameters {
+  fileprivate func overlaid(with town: PrayerCalculator.Town) -> PrayerCalculator.MethodParameters {
     let t = town.settings
     var out = self
     out.fajrAngle = t.fajrAngle ?? fajrAngle
@@ -719,710 +417,1029 @@ extension MethodParameters {
   }
 }
 
-// MARK: - The sun
+// MARK: - Internals
 
-private let d2r = Double.pi / 180
+// Everything below lives inside PrayerCalculator, so that no name can clash with one of your app.
+extension PrayerCalculator {
 
-/// Declination in degrees and equation of time in minutes.
-private typealias SunPosition = (declination: Double, equation: Double)
-
-/// The sun at a Julian Day.
-private typealias SunFunction = (Double) -> SunPosition
-
-/// NOAA's formulas: declination in degrees and equation of time in minutes at a Julian Day.
-private func standardSun(_ j: Double) -> SunPosition {
-  let t = (j - 2451545.0) / 36525.0
-  let l0 = pyMod(280.46646 + t * (36000.76983 + t * 0.0003032), 360.0)
-  let m = (357.52911 + t * (35999.05029 - 0.0001537 * t)) * d2r
-  let e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t)
-  let c =
-    sin(m) * (1.914602 - t * (0.004817 + 0.000014 * t))
-    + sin(2 * m) * (0.019993 - 0.000101 * t)
-    + sin(3 * m) * 0.000289
-  let omega = (125.04 - 1934.136 * t) * d2r
-  let lam = (l0 + c - 0.00569 - 0.00478 * sin(omega)) * d2r
-  let eps =
-    (23.0 + (26.0 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60.0) / 60.0
-      + 0.00256 * cos(omega)) * d2r
-  let y = pow(tan(eps / 2), 2)
-  let l = l0 * d2r
-  let eot =
-    (4 / d2r)
-    * (y * sin(2 * l)
-      - 2 * e * sin(m)
-      + 4 * e * y * sin(m) * cos(2 * l)
-      - 0.5 * y * y * sin(4 * l)
-      - 1.25 * e * e * sin(2 * m))
-  return (asin(sin(eps) * sin(lam)) / d2r, eot)
-}
-
-private func fromLongitude(mean: Double, apparent: Double, obliquity: Double) -> SunPosition {
-  let l = apparent * d2r
-  let e = obliquity * d2r
-  let turn = (mean - atan2(cos(e) * sin(l), cos(l)) / d2r) / 360
-  return (asin(sin(e) * sin(l)) / d2r, (turn - floor(turn + 0.5)) * 1440)
-}
-
-private func briefSun(_ j: Double) -> SunPosition {
-  let d = j - 2_451_545
-  let g = (357.529 + 0.98560028 * d) * d2r
-  let q = 280.459 + 0.98564736 * d
-  return fromLongitude(
-    mean: q, apparent: q + 1.915 * sin(g) + 0.02 * sin(2 * g), obliquity: 23.439 - 0.00000036 * d)
-}
-
-private func exactSun(_ j: Double) -> SunPosition {
-  let t = (j - 2_415_020) / 36525
-  func s(_ x: Double) -> Double { sin(x * d2r) }
-  func c(_ x: Double) -> Double { cos(x * d2r) }
-  let m = 358.47583 + 35999.04975 * t - 0.00015 * t * t
-  let l = 279.69668 + 36000.76892 * t + 0.0003025 * t * t + 0.00178 * s(231.19 + 20.2 * t)
-  let center =
-    (1.91946 - 0.004789 * t - 0.000014 * t * t) * s(m)
-    + (0.020094 - 0.0001 * t) * s(2 * m)
-    + 0.000293 * s(3 * m)
-  let pull =
-    0.00134 * c(153.23 + 22518.7541 * t)
-    + 0.00154 * c(216.57 + 45037.5082 * t)
-    + 0.002 * c(312.69 + 32964.3577 * t)
-    + 0.00179 * s(350.74 + 445267.1142 * t - 0.00144 * t * t)
-  let node = 259.18 - 1934.142 * t
-  let moon = 270.4342 + 481267.8831 * t
-  let nutation =
-    (-17.2 * s(node) - 1.27 * s(2 * l) - 0.23 * s(2 * moon) + 0.21 * s(2 * node)) / 3600
-  let obliquity =
-    23.452294 - 0.0130125 * t + (9.2 * c(node) + 0.55 * c(2 * l) + 0.1 * c(2 * moon)) / 3600
-  return fromLongitude(
-    mean: l - 0.0057183 + nutation * c(obliquity),
-    apparent: l + center + pull - 0.00569 + nutation,
-    obliquity: obliquity)
-}
-
-/// The sun's formulas by the names used in the data.
-private enum SunFormula: String, Decodable, Sendable {
-  case standard, brief, exact
-
-  var function: (Double) -> SunPosition {
-    switch self {
-    case .standard: return standardSun
-    case .brief: return briefSun
-    case .exact: return exactSun
-    }
-  }
-}
-
-/// The sun through one UT day: a cubic through four hours of the formula, good to 1e-6 minutes.
-private func sunOn(_ day: Int, _ formula: SunFormula) -> SunFunction {
-  let f = formula.function
-  let j = Double(day) + 2440587.5
-  let points = [f(j - 0.5), f(j + 1.0 / 6), f(j + 5.0 / 6), f(j + 1.5)]
-  // Cubic coefficients of the declination (index 0) and of the equation of time (index 1).
-  func cubic(_ pick: (SunPosition) -> Double) -> (Double, Double, Double, Double) {
-    let a = pick(points[0])
-    let b = pick(points[1])
-    let c = pick(points[2])
-    let d = pick(points[3])
-    return (a, b - a, (c - 2 * b + a) / 2, (d - 3 * c + 3 * b - a) / 6)
-  }
-  let (d0, d1, d2, d3) = cubic { $0.declination }
-  let (e0, e1, e2, e3) = cubic { $0.equation }
-  return { ut in
-    let x = (ut + 12) / 16
-    return (
-      d0 + x * (d1 + (x - 1) * (d2 + (x - 2) * d3)),
-      e0 + x * (e1 + (x - 1) * (e2 + (x - 2) * e3))
-    )
-  }
-}
-
-// MARK: - Solar events
-
-/// An altitude in degrees, or the length of the Asr shadow as a multiple of the object's height.
-private enum Altitude {
-  case degrees(Double)
-  case shadow(Double)
-}
-
-/// Solar transit and the hours (UT) at which the sun reaches an altitude, for one day at one place.
-private struct Solver {
-  let day: Int
-  let lat: Double
-  let lng: Double
-  let atMidnight: Bool
-  let sunAt: [String: SunAt]
-  let altitudes: [String: Double]
-  let latitudes: [String: Double]
-  let second: [String: Second]
-  let asrShadow: Bool
-  /// The standard sun, for the whole day.
-  let base: SunFunction
-  let noon: Double
-  private(set) var transit: Double = 0
-
-  init(day: Int, lat: Double, lng: Double, atMidnight: Bool, settings: MethodParameters) {
-    self.day = day
-    self.lat = lat
-    self.lng = lng
-    self.atMidnight = atMidnight
-    sunAt = settings.sunAt ?? [:]
-    altitudes = settings.altitudes ?? [:]
-    latitudes = settings.latitudes ?? [:]
-    second = settings.second ?? [:]
-    asrShadow = settings.asrShadow != nil
-    if atMidnight {
-      let fixed = standardSun(Double(day) + 2440587.5)
-      base = { _ in fixed }
-    } else {
-      base = sunOn(day, .standard)
-    }
-    noon = 12 - lng / 15
-    // The transit: the equation of time at the event's own hour if the data gives one, else iterated.
-    let dhuhrSun = sun(for: "dhuhr")
-    if let hour = hour(for: "dhuhr") {
-      transit = noon - dhuhrSun(hour).equation / 60
-    } else {
-      transit = noon
-      for _ in 0..<4 {
-        transit = noon - dhuhrSun(transit).equation / 60
-      }
-    }
-  }
-
-  /// The hour (UT) an event is taken at, if the data says so.
-  func hour(for event: String?) -> Double? {
-    guard let s = lookup(sunAt, event) else { return nil }
-    if let utc = s.utc { return utc }
-    if let local = s.local { return local - lng / 15 }
-    return nil
-  }
-
-  /// The sun for an event: its own formula if the data gives one.
-  func sun(for event: String?) -> SunFunction {
-    if let formula = lookup(sunAt, event)?.formula {
-      return sunOn(day, formula)
-    }
-    return base
-  }
-
-  /// The hour (UT) at which the sun reaches `altitude`, found by iteration. `tuned` applies the event's data.
-  func iterate(_ altitude: Altitude, morning: Bool, event: String?, lat: Double, tuned: Bool)
-    -> Double?
-  {
-    let tunedHour = tuned ? hour(for: event) : nil
-    let sun = tuned ? self.sun(for: event) : base
-    let added = (tuned ? lookup(altitudes, event) ?? 0 : 0) * d2r
-    var t = tunedHour ?? transit
-    var shadow: Double?
-    if case .shadow(let factor) = altitude { shadow = factor }
-    let noonDeclination: Double? = event == "asr" && asrShadow ? sun(transit).declination : nil
-    let noonEquation: Double? =
-      tuned && lookup(sunAt, event)?.equation == "noon" ? sun(transit).equation : nil
-    var sinAlt = 0.0
-    if case .degrees(let degrees) = altitude { sinAlt = sin(degrees * d2r + added) }
-    let passes = atMidnight || tunedHour != nil ? 1 : 4
-    for _ in 0..<passes {
-      let position = sun(t)
-      if let shadow {
-        let declination = noonDeclination ?? position.declination
-        sinAlt = sin(atan(1 / (shadow + tan(abs(lat - declination) * d2r))) + added)
-      }
-      let x =
-        (sinAlt - sin(lat * d2r) * sin(position.declination * d2r))
-        / (cos(lat * d2r) * cos(position.declination * d2r))
-      guard -1 <= x && x <= 1 else { return nil }
-      let hours = acos(x) / d2r / 15
-      t = noon - (noonEquation ?? position.equation) / 60 + (morning ? -hours : hours)
-    }
-    return t
-  }
-
-  /// The event solved with its own data where that moves it by 5 minutes or less.
-  func at(_ altitude: Altitude, morning: Bool, event: String?, lat: Double) -> Double? {
-    let plain = iterate(altitude, morning: morning, event: event, lat: lat, tuned: false)
-    let tunable = lookup(sunAt, event) != nil || (lookup(altitudes, event) ?? 0) != 0
-    guard let plain, tunable else { return plain }
-    // Far from the authority's own country a fitted setting can move a time by hours: then it is left out.
-    guard let tuned = iterate(altitude, morning: morning, event: event, lat: lat, tuned: true)
+  fileprivate static func twoDigits(_ tens: Character, _ units: Character) -> Int? {
+    guard let t = tens.wholeNumberValue, let u = units.wholeNumberValue, tens.isASCII, units.isASCII
     else {
-      return plain
+      return nil
     }
-    return abs(tuned - plain) * 60 <= 5 ? tuned : plain
+    return t * 10 + u
   }
 
-  /// The hour (UT) of an event. Where the data solves it also at another latitude, the later or earlier of the two.
-  func solve(_ altitude: Altitude, morning: Bool, event: String? = nil) -> Double? {
-    let first = at(altitude, morning: morning, event: event, lat: lookup(latitudes, event) ?? lat)
-    guard let other = lookup(second, event), let firstHour = first else { return first }
-    guard let there = at(altitude, morning: morning, event: event, lat: other.latitude) else {
-      return first
+  /// Whether a value is a boolean. `is Bool` also matches the numbers 0 and 1 where they come from JSONSerialization.
+  fileprivate static func isBoolean(_ value: Any) -> Bool {
+    if type(of: value) == Bool.self { return true }
+    guard let number = value as? NSNumber else { return false }
+    return type(of: number) == type(of: NSNumber(value: true))
+  }
+
+  /// Snake case or camel case to camel case: "fajr_angle" becomes "fajrAngle".
+  fileprivate static func camelCase(_ name: String) -> String {
+    let chars = Array(name)
+    var out = ""
+    var i = 0
+    while i < chars.count {
+      let next = i + 1 < chars.count ? chars[i + 1] : nil
+      if chars[i] == "_", let next, next.isASCII, next.isLowercase {
+        out += String(next).uppercased()
+        i += 2
+      } else {
+        out.append(chars[i])
+        i += 1
+      }
     }
-    let shifted = there + other.minutes / 60
-    return other.keep == "later" ? max(firstHour, shifted) : min(firstHour, shifted)
+    return out
   }
-}
 
-/// Moonsighting Committee twilight coefficients: (k, s) pairs, each giving k + s / 55 * |latitude|.
-private let mcFajr: [(Double, Double)] = [(75, 28.65), (75, 19.44), (75, 32.74), (75, 48.1)]
-private let mcIsha: [String: [(Double, Double)]] = [
-  "general": [(75, 25.6), (75, 2.05), (75, -9.21), (75, 6.14)],
-  "ahmer": [(62, 17.4), (62, -7.16), (62, 5.12), (62, 19.44)],
-  "abyad": [(75, 25.6), (75, 7.16), (75, 36.84), (75, 81.84)],
-]
-
-/// Moonsighting Committee twilight in minutes, by latitude and days since the winter solstice.
-private func seasonal(_ coefficients: [(Double, Double)], lat: Double, day: Int) -> Double {
-  let date = civil(fromDays: day)
-  let dayOfYear = day - daysFromCivil(date.year, 1, 1) + 1
-  let length = isLeap(date.year) ? 366 : 365
-  let n = floorMod(lat >= 0 ? dayOfYear + 10 : dayOfYear - (length - 193), length)
-  let k = coefficients.map { $0.0 + $0.1 / 55 * abs(lat) }
-  let (a, b, c, e) = (k[0], k[1], k[2], k[3])
-  let segments: [(low: Int, span: Int, from: Double, to: Double)] = [
-    (0, 91, a, b), (91, 46, b, c), (137, 46, c, e), (183, 46, e, c), (229, 46, c, b),
-  ]
-  for segment in segments where n < segment.low + segment.span {
-    return segment.from + (segment.to - segment.from) / Double(segment.span)
-      * Double(n - segment.low)
-  }
-  return b + (a - b) / 91 * Double(n - 275)
-}
-
-// MARK: - A day of times
-
-/// The times of a day, by name.
-private enum Moment: String, CaseIterable {
-  case imsak, suhoorEnd, fajr, sunrise, dhuhr, asr, sunset, maghrib, isha
-}
-
-/// What a calculation of one day needs about the place.
-private struct Place {
-  let lat: Double
-  let lng: Double
-  let offset: Double
-  let asr: String
-  let ramadan: Bool
-  let steps: [Step]
-  let elevation: Double?
-  let imsakMinutes: Double?
-}
-
-/// Unrounded minutes after local midnight, one per time that exists. Empty on a polar day or night.
-private func compute(_ v: MethodParameters, _ day: Int, _ place: Place) -> [Moment: Double] {
-  let times = computeOn(v, day, place)
-  guard let year = v.year, !times.isEmpty else { return times }
-  // The authority prints the table of one year every year. Another year's sun may only move a time a little; where it
-  // moves it further, far north, it is not the table's.
-  let date = civil(fromDays: day)
-  let tableDay = daysFromCivil(year, date.month, 1) + date.day - 1
-  let printed = computeOn(v, tableDay, place)
-  var out: [Moment: Double] = [:]
-  for (moment, x) in times {
-    if let p = printed[moment], abs(p - x) <= 5 {
-      out[moment] = p
-    } else {
-      out[moment] = x
+  fileprivate static func requireNumber(_ name: String, _ value: Double, _ range: ClosedRange<Double>) throws {
+    guard value.isFinite, range.contains(value) else {
+      throw PrayerError(
+        "\(name) must be a number from \(range.lowerBound) to \(range.upperBound), got \(value)")
     }
   }
-  return out
-}
 
-private func computeOn(_ v: MethodParameters, _ day: Int, _ place: Place) -> [Moment: Double] {
-  let atMidnight = v.sunPosition == "daily_0h_ut"
-  let solver = Solver(day: day, lat: place.lat, lng: place.lng, atMidnight: atMidnight, settings: v)
-  func local(_ ut: Double?) -> Double? {
-    ut.map { ($0 + place.offset) * 60 }
-  }
-  func solveLocal(_ altitude: Altitude, morning: Bool, event: String? = nil) -> Double? {
-    local(solver.solve(altitude, morning: morning, event: event))
+  fileprivate static func requireOneOf(_ name: String, _ value: String?, _ allowed: [String]) throws {
+    if let value, !allowed.contains(value) {
+      throw PrayerError("\(name) must be one of \(allowed.joined(separator: ", ")); got \"\(value)\"")
+    }
   }
 
-  var horizon = v.sunriseAltitude ?? -0.833
-  if v.elevationCorrection == true, let elevation = place.elevation, elevation != 0 {
-    horizon -= 0.0347 * sqrt(max(0, elevation))
+  // MARK: - Options
+
+  /// The checked options of one call.
+  fileprivate struct Request: Sendable {
+    let lat: Double
+    let lng: Double
+    let zone: TimeZone
+    let source: Source
+    let asr: String
+    let match: String
+    let highLatitude: String?
+    let elevation: Double?
+    let imsakMinutes: Double?
+    let ramadan: Bool?
+    let adjustments: [String: Double]
+
+    /// A registry method, or the caller's own parameters.
+    enum Source: Sendable {
+      case registry(id: String, method: MethodRecord)
+      case own(MethodParameters)
+    }
+
+    init(_ options: PrayerOptions) throws {
+      try requireNumber("lat", options.lat, -90...90)
+      try requireNumber("lng", options.lng, -180...180)
+      switch options.method {
+      case .id(let id):
+        guard let method = rules.methods[id] else {
+          throw PrayerError("method \"\(id)\" is unknown: see PrayerCalculator.methods()")
+        }
+        source = .registry(id: id, method: method)
+      case .parameters(let parameters):
+        try parameters.validate()
+        source = .own(parameters)
+      }
+      try requireOneOf("asr", options.asr, ["standard", "hanafi"])
+      try requireOneOf("match", options.match, ["cautious", "closest"])
+      if let rule = options.highLatitude {
+        try requireOneOf("highLatitude", rule, ["none"] + rules.highLatitudeRules.keys.sorted())
+      }
+      if let elevation = options.elevation {
+        try requireNumber("elevation", elevation, -1000...100_000)
+      }
+      if let minutes = options.imsakMinutes { try requireNumber("imsakMinutes", minutes, 0...120) }
+      for (name, minutes) in options.adjustments {
+        try requireOneOf("adjustments", name, ["fajr", "dhuhr", "asr", "maghrib", "isha", "sunrise"])
+        try requireNumber("adjustments \(name)", minutes, -1440...1440)
+      }
+      lat = options.lat
+      lng = options.lng
+      zone = options.timeZone
+      asr = options.asr
+      match = options.match
+      highLatitude = options.highLatitude
+      elevation = options.elevation
+      imsakMinutes = options.imsakMinutes
+      ramadan = options.ramadan
+      adjustments = options.adjustments
+    }
+
+    /// The high-latitude rule the method itself names, if any.
+    var registryHighLatitude: String? {
+      if case .registry(_, let method) = source { return method.highLatitude }
+      return nil
+    }
   }
-  guard let sunrise = solveLocal(.degrees(horizon), morning: true, event: "sunrise"),
-    let sunset = solveLocal(.degrees(horizon), morning: false, event: "sunset")
-  else {
-    // No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
-    guard v.seasonalRule == nil,
-      let latitude = place.steps.first(where: { $0.kind == "nearest_latitude" })?.latitude
+
+  // MARK: - Dates
+
+  fileprivate struct Civil {
+    let year: Int
+    let month: Int
+    let day: Int
+  }
+
+  fileprivate static func floorDiv(_ a: Int, _ b: Int) -> Int {
+    let q = a / b
+    return a % b != 0 && (a < 0) != (b < 0) ? q - 1 : q
+  }
+
+  fileprivate static func floorMod(_ a: Int, _ b: Int) -> Int {
+    a - floorDiv(a, b) * b
+  }
+
+  /// Python's `%` on floats: the result takes the sign of the divisor.
+  fileprivate static func pyMod(_ a: Double, _ b: Double) -> Double {
+    let r = a.truncatingRemainder(dividingBy: b)
+    return r != 0 && (r < 0) != (b < 0) ? r + b : r
+  }
+
+  fileprivate static func isLeap(_ year: Int) -> Bool {
+    year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+  }
+
+  fileprivate static func daysInMonth(_ month: Int, _ year: Int) -> Int {
+    [31, isLeap(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+  }
+
+  /// Days since 1970-01-01 of a civil date (Howard Hinnant's algorithm, integer arithmetic only).
+  fileprivate static func daysFromCivil(_ year: Int, _ month: Int, _ day: Int) -> Int {
+    let y = month <= 2 ? year - 1 : year
+    let era = floorDiv(y, 400)
+    let yearOfEra = y - era * 400
+    let monthOfYear = (month + 9) % 12
+    let dayOfYear = (153 * monthOfYear + 2) / 5 + day - 1
+    let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+    return era * 146_097 + dayOfEra - 719_468
+  }
+
+  fileprivate static func civil(fromDays days: Int) -> Civil {
+    let z = days + 719_468
+    let era = floorDiv(z, 146_097)
+    let dayOfEra = z - era * 146_097
+    let yearOfEra = (dayOfEra - dayOfEra / 1460 + dayOfEra / 36_524 - dayOfEra / 146_096) / 365
+    let dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
+    let monthOfYear = (5 * dayOfYear + 2) / 153
+    let day = dayOfYear - (153 * monthOfYear + 2) / 5 + 1
+    let month = monthOfYear < 10 ? monthOfYear + 3 : monthOfYear - 9
+    let year = yearOfEra + era * 400
+    return Civil(year: month <= 2 ? year + 1 : year, month: month, day: day)
+  }
+
+  /// "YYYY-MM-DD" of a day count.
+  fileprivate static func isoDate(_ days: Int) -> String {
+    let c = civil(fromDays: days)
+    return pad(c.year, 4) + "-" + pad(c.month, 2) + "-" + pad(c.day, 2)
+  }
+
+  fileprivate static func pad(_ n: Int, _ width: Int) -> String {
+    let digits = String(n)
+    return String(repeating: "0", count: max(0, width - digits.count)) + digits
+  }
+
+  fileprivate static func date(fromMilliseconds ms: Double) -> Date {
+    Date(timeIntervalSince1970: ms / 1000)
+  }
+
+  /// Days since 1970-01-01 of the place's local date. Without a date, the local date of now.
+  fileprivate static func localDay(_ request: Request, _ date: PrayerDate?) throws -> Int {
+    switch date {
+    case nil:
+      return try localDay(of: Date(), zone: request.zone)
+    case .instant(let instant):
+      return try localDay(of: instant, zone: request.zone)
+    case .local(let text):
+      return try parseLocalDate(text)
+    }
+  }
+
+  /// A place that moved across the date line skipped a day, as Samoa did on 30 December 2011.
+  fileprivate static func skipped(_ day: Int, zone: TimeZone) -> Bool {
+    utcOffset(day: day + 1, zone: zone) - utcOffset(day: day, zone: zone) >= 24
+  }
+
+  fileprivate static func localDay(of instant: Date, zone: TimeZone) throws -> Int {
+    // The years 1 to 9999. This also refuses NaN and infinity, which cannot become an Int.
+    guard (-62_135_596_800...253_402_300_799).contains(instant.timeIntervalSince1970) else {
+      throw PrayerError("date is out of range: expected a year from 1 to 9999")
+    }
+    let local = Int(floor(instant.timeIntervalSince1970)) + zone.secondsFromGMT(for: instant)
+    return floorDiv(local, 86_400)
+  }
+
+  fileprivate static func parseLocalDate(_ text: String) throws -> Int {
+    let bytes = Array(text.utf8)
+    let shaped =
+      bytes.count == 10
+      && bytes.enumerated().allSatisfy { index, byte in
+        index == 4 || index == 7 ? byte == UInt8(ascii: "-") : (48...57).contains(byte)
+      }
+    let parts = text.split(separator: "-")
+    guard shaped, parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]),
+      let day = Int(parts[2])
     else {
-      return [:]
+      throw PrayerError("date \"\(text)\" is invalid: expected YYYY-MM-DD")
     }
-    let there = Place(
-      lat: place.lat > 0 ? latitude : -latitude, lng: place.lng, offset: place.offset, asr: place.asr,
-      ramadan: place.ramadan, steps: [], elevation: place.elevation, imsakMinutes: place.imsakMinutes)
-    return computeOn(v, day, there)
+    guard (1...9999).contains(year), (1...12).contains(month),
+      (1...daysInMonth(month, year)).contains(day)
+    else {
+      throw PrayerError("date \"\(text)\" is not a real date")
+    }
+    return daysFromCivil(year, month, day)
   }
 
-  var extra = 0.0
-  if let north = v.north, place.lat >= north.latitude {
-    extra = north.minutes
+  /// The UTC offset in hours at 12:00 local time, with the clock-change rule.
+  fileprivate static func utcOffset(day: Int, zone: TimeZone) -> Double {
+    func at(_ hours: Double) -> Double {
+      let instant = Date(timeIntervalSince1970: Double(day) * 86_400 + (12 + hours) * 3600)
+      return Double(zone.secondsFromGMT(for: instant)) / 3600
+    }
+    // Before and after local noon in every zone.
+    let before = at(-16)
+    let after = at(14)
+    // On a day the clocks change, the new offset applies only when noon is unambiguously after the change.
+    return before != after && at(-after) == after && at(-before) != before ? after : before
   }
-  let plain =
-    v.altitudes != nil || v.latitudes != nil ? solveLocal(.degrees(horizon), morning: false) : nil
-  var r: [Moment: Double] = [
-    .sunrise: sunrise + (v.sunriseSafetyMinutes ?? 0) - extra,
-    .sunset: plain ?? sunset,
-    .dhuhr: (solver.transit + place.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra,
+
+  /// Whether a day is in Ramadan, by the Umm al-Qura calendar.
+  fileprivate static func isRamadan(_ day: Int) throws -> Bool {
+    let table = rules.ramadan
+    guard let first = table.first, let last = table.last, first.start <= day,
+      day < last.start + last.days
+    else {
+      throw PrayerError("no Ramadan dates are known for that year: pass the ramadan option")
+    }
+    // A Hijri year is at least 354 days, so the entry sought is never far from this estimate.
+    var i = min(Int(Double(day - first.start) / 354.3), table.count - 1)
+    while table[i].start > day {
+      i -= 1
+    }
+    return day < table[i].start + table[i].days
+  }
+
+  // MARK: - Settings
+
+  fileprivate static func lookup<T>(_ table: [String: T]?, _ key: String?) -> T? {
+    guard let key else { return nil }
+    return table?[key]
+  }
+
+  /// The settings in force on a day, and the place to calculate for.
+  fileprivate static func settingsOn(_ request: Request, _ day: Int) throws -> (
+    settings: MethodParameters, lat: Double, lng: Double
+  ) {
+    switch request.source {
+    case .own(let parameters):
+      return (parameters, request.lat, request.lng)
+    case .registry(let id, let method):
+      let date = isoDate(day)
+      guard
+        let version = method.versions.last(where: { version in
+          (version.from ?? "") <= date && (version.until.map { date < $0 } ?? true)
+        })
+      else {
+        throw PrayerError("method \"\(id)\" has no version in force on \(date)")
+      }
+      let settings =
+        (request.match == "closest" ? (version.closest ?? version.cautious) : version.cautious)
+        .parameters
+      var nearest: Town?
+      var least = rules.townRadiusKm
+      for town in settings.towns ?? [] {
+        let km = hypot(
+          (town.lat - request.lat) * 111.2, (town.lng - request.lng) * 111.2 * cos(request.lat * d2r))
+        if km < least {
+          nearest = town
+          least = km
+        }
+      }
+      guard let town = nearest else {
+        return (settings, request.lat, request.lng)
+      }
+      let merged = settings.overlaid(with: town)
+      return settings.atTown == true
+        ? (merged, town.lat, town.lng)
+        : (merged, request.lat, request.lng)
+    }
+  }
+
+  /// The high-latitude steps in force: the settings' own, or the named rule's.
+  fileprivate static func stepsFor(_ request: Request, _ settings: MethodParameters) -> [Step] {
+    guard let rule = request.highLatitude else { return settings.steps ?? [] }
+    if rule == request.registryHighLatitude { return settings.steps ?? [] }
+    if rule == "none" || settings.seasonalRule != nil { return [] }
+    return rules.highLatitudeRules[rule] ?? []
+  }
+
+  // MARK: - The sun
+
+  fileprivate static let d2r = Double.pi / 180
+
+  /// Declination in degrees and equation of time in minutes.
+  fileprivate typealias SunPosition = (declination: Double, equation: Double)
+
+  /// The sun at a Julian Day.
+  fileprivate typealias SunFunction = (Double) -> SunPosition
+
+  /// NOAA's formulas: declination in degrees and equation of time in minutes at a Julian Day.
+  fileprivate static func standardSun(_ j: Double) -> SunPosition {
+    let t = (j - 2451545.0) / 36525.0
+    let l0 = pyMod(280.46646 + t * (36000.76983 + t * 0.0003032), 360.0)
+    let m = (357.52911 + t * (35999.05029 - 0.0001537 * t)) * d2r
+    let e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t)
+    let c =
+      sin(m) * (1.914602 - t * (0.004817 + 0.000014 * t))
+      + sin(2 * m) * (0.019993 - 0.000101 * t)
+      + sin(3 * m) * 0.000289
+    let omega = (125.04 - 1934.136 * t) * d2r
+    let lam = (l0 + c - 0.00569 - 0.00478 * sin(omega)) * d2r
+    let eps =
+      (23.0 + (26.0 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60.0) / 60.0
+        + 0.00256 * cos(omega)) * d2r
+    let y = pow(tan(eps / 2), 2)
+    let l = l0 * d2r
+    let eot =
+      (4 / d2r)
+      * (y * sin(2 * l)
+        - 2 * e * sin(m)
+        + 4 * e * y * sin(m) * cos(2 * l)
+        - 0.5 * y * y * sin(4 * l)
+        - 1.25 * e * e * sin(2 * m))
+    return (asin(sin(eps) * sin(lam)) / d2r, eot)
+  }
+
+  fileprivate static func fromLongitude(mean: Double, apparent: Double, obliquity: Double) -> SunPosition {
+    let l = apparent * d2r
+    let e = obliquity * d2r
+    let turn = (mean - atan2(cos(e) * sin(l), cos(l)) / d2r) / 360
+    return (asin(sin(e) * sin(l)) / d2r, (turn - floor(turn + 0.5)) * 1440)
+  }
+
+  fileprivate static func briefSun(_ j: Double) -> SunPosition {
+    let d = j - 2_451_545
+    let g = (357.529 + 0.98560028 * d) * d2r
+    let q = 280.459 + 0.98564736 * d
+    return fromLongitude(
+      mean: q, apparent: q + 1.915 * sin(g) + 0.02 * sin(2 * g), obliquity: 23.439 - 0.00000036 * d)
+  }
+
+  fileprivate static func exactSun(_ j: Double) -> SunPosition {
+    let t = (j - 2_415_020) / 36525
+    func s(_ x: Double) -> Double { sin(x * d2r) }
+    func c(_ x: Double) -> Double { cos(x * d2r) }
+    let m = 358.47583 + 35999.04975 * t - 0.00015 * t * t
+    let l = 279.69668 + 36000.76892 * t + 0.0003025 * t * t + 0.00178 * s(231.19 + 20.2 * t)
+    let center =
+      (1.91946 - 0.004789 * t - 0.000014 * t * t) * s(m)
+      + (0.020094 - 0.0001 * t) * s(2 * m)
+      + 0.000293 * s(3 * m)
+    let pull =
+      0.00134 * c(153.23 + 22518.7541 * t)
+      + 0.00154 * c(216.57 + 45037.5082 * t)
+      + 0.002 * c(312.69 + 32964.3577 * t)
+      + 0.00179 * s(350.74 + 445267.1142 * t - 0.00144 * t * t)
+    let node = 259.18 - 1934.142 * t
+    let moon = 270.4342 + 481267.8831 * t
+    let nutation =
+      (-17.2 * s(node) - 1.27 * s(2 * l) - 0.23 * s(2 * moon) + 0.21 * s(2 * node)) / 3600
+    let obliquity =
+      23.452294 - 0.0130125 * t + (9.2 * c(node) + 0.55 * c(2 * l) + 0.1 * c(2 * moon)) / 3600
+    return fromLongitude(
+      mean: l - 0.0057183 + nutation * c(obliquity),
+      apparent: l + center + pull - 0.00569 + nutation,
+      obliquity: obliquity)
+  }
+
+  /// The sun's formulas by the names used in the data.
+  fileprivate enum SunFormula: String, Decodable, Sendable {
+    case standard, brief, exact
+
+    var function: (Double) -> SunPosition {
+      switch self {
+      case .standard: return standardSun
+      case .brief: return briefSun
+      case .exact: return exactSun
+      }
+    }
+  }
+
+  /// The sun through one UT day: a cubic through four hours of the formula, good to 1e-6 minutes.
+  fileprivate static func sunOn(_ day: Int, _ formula: SunFormula) -> SunFunction {
+    let f = formula.function
+    let j = Double(day) + 2440587.5
+    let points = [f(j - 0.5), f(j + 1.0 / 6), f(j + 5.0 / 6), f(j + 1.5)]
+    // Cubic coefficients of the declination (index 0) and of the equation of time (index 1).
+    func cubic(_ pick: (SunPosition) -> Double) -> (Double, Double, Double, Double) {
+      let a = pick(points[0])
+      let b = pick(points[1])
+      let c = pick(points[2])
+      let d = pick(points[3])
+      return (a, b - a, (c - 2 * b + a) / 2, (d - 3 * c + 3 * b - a) / 6)
+    }
+    let (d0, d1, d2, d3) = cubic { $0.declination }
+    let (e0, e1, e2, e3) = cubic { $0.equation }
+    return { ut in
+      let x = (ut + 12) / 16
+      return (
+        d0 + x * (d1 + (x - 1) * (d2 + (x - 2) * d3)),
+        e0 + x * (e1 + (x - 1) * (e2 + (x - 2) * e3))
+      )
+    }
+  }
+
+  // MARK: - Solar events
+
+  /// An altitude in degrees, or the length of the Asr shadow as a multiple of the object's height.
+  fileprivate enum Altitude {
+    case degrees(Double)
+    case shadow(Double)
+  }
+
+  /// Solar transit and the hours (UT) at which the sun reaches an altitude, for one day at one place.
+  fileprivate struct Solver {
+    let day: Int
+    let lat: Double
+    let lng: Double
+    let atMidnight: Bool
+    let sunAt: [String: SunAt]
+    let altitudes: [String: Double]
+    let latitudes: [String: Double]
+    let second: [String: Second]
+    let asrShadow: Bool
+    /// The standard sun, for the whole day.
+    let base: SunFunction
+    let noon: Double
+    private(set) var transit: Double = 0
+
+    init(day: Int, lat: Double, lng: Double, atMidnight: Bool, settings: MethodParameters) {
+      self.day = day
+      self.lat = lat
+      self.lng = lng
+      self.atMidnight = atMidnight
+      sunAt = settings.sunAt ?? [:]
+      altitudes = settings.altitudes ?? [:]
+      latitudes = settings.latitudes ?? [:]
+      second = settings.second ?? [:]
+      asrShadow = settings.asrShadow != nil
+      if atMidnight {
+        let fixed = standardSun(Double(day) + 2440587.5)
+        base = { _ in fixed }
+      } else {
+        base = sunOn(day, .standard)
+      }
+      noon = 12 - lng / 15
+      // The transit: the equation of time at the event's own hour if the data gives one, else iterated.
+      let dhuhrSun = sun(for: "dhuhr")
+      if let hour = hour(for: "dhuhr") {
+        transit = noon - dhuhrSun(hour).equation / 60
+      } else {
+        transit = noon
+        for _ in 0..<4 {
+          transit = noon - dhuhrSun(transit).equation / 60
+        }
+      }
+    }
+
+    /// The hour (UT) an event is taken at, if the data says so.
+    func hour(for event: String?) -> Double? {
+      guard let s = lookup(sunAt, event) else { return nil }
+      if let utc = s.utc { return utc }
+      if let local = s.local { return local - lng / 15 }
+      return nil
+    }
+
+    /// The sun for an event: its own formula if the data gives one.
+    func sun(for event: String?) -> SunFunction {
+      if let formula = lookup(sunAt, event)?.formula {
+        return sunOn(day, formula)
+      }
+      return base
+    }
+
+    /// The hour (UT) at which the sun reaches `altitude`, found by iteration. `tuned` applies the event's data.
+    func iterate(_ altitude: Altitude, morning: Bool, event: String?, lat: Double, tuned: Bool)
+      -> Double?
+    {
+      let tunedHour = tuned ? hour(for: event) : nil
+      let sun = tuned ? self.sun(for: event) : base
+      let added = (tuned ? lookup(altitudes, event) ?? 0 : 0) * d2r
+      var t = tunedHour ?? transit
+      var shadow: Double?
+      if case .shadow(let factor) = altitude { shadow = factor }
+      let noonDeclination: Double? = event == "asr" && asrShadow ? sun(transit).declination : nil
+      let noonEquation: Double? =
+        tuned && lookup(sunAt, event)?.equation == "noon" ? sun(transit).equation : nil
+      var sinAlt = 0.0
+      if case .degrees(let degrees) = altitude { sinAlt = sin(degrees * d2r + added) }
+      let passes = atMidnight || tunedHour != nil ? 1 : 4
+      for _ in 0..<passes {
+        let position = sun(t)
+        if let shadow {
+          let declination = noonDeclination ?? position.declination
+          sinAlt = sin(atan(1 / (shadow + tan(abs(lat - declination) * d2r))) + added)
+        }
+        let x =
+          (sinAlt - sin(lat * d2r) * sin(position.declination * d2r))
+          / (cos(lat * d2r) * cos(position.declination * d2r))
+        guard -1 <= x && x <= 1 else { return nil }
+        let hours = acos(x) / d2r / 15
+        t = noon - (noonEquation ?? position.equation) / 60 + (morning ? -hours : hours)
+      }
+      return t
+    }
+
+    /// The event solved with its own data where that moves it by 5 minutes or less.
+    func at(_ altitude: Altitude, morning: Bool, event: String?, lat: Double) -> Double? {
+      let plain = iterate(altitude, morning: morning, event: event, lat: lat, tuned: false)
+      let tunable = lookup(sunAt, event) != nil || (lookup(altitudes, event) ?? 0) != 0
+      guard let plain, tunable else { return plain }
+      // Far from the authority's own country a fitted setting can move a time by hours: then it is left out.
+      guard let tuned = iterate(altitude, morning: morning, event: event, lat: lat, tuned: true)
+      else {
+        return plain
+      }
+      return abs(tuned - plain) * 60 <= 5 ? tuned : plain
+    }
+
+    /// The hour (UT) of an event. Where the data solves it also at another latitude, the later or earlier of the two.
+    func solve(_ altitude: Altitude, morning: Bool, event: String? = nil) -> Double? {
+      let first = at(altitude, morning: morning, event: event, lat: lookup(latitudes, event) ?? lat)
+      guard let other = lookup(second, event), let firstHour = first else { return first }
+      guard let there = at(altitude, morning: morning, event: event, lat: other.latitude) else {
+        return first
+      }
+      let shifted = there + other.minutes / 60
+      return other.keep == "later" ? max(firstHour, shifted) : min(firstHour, shifted)
+    }
+  }
+
+  /// Moonsighting Committee twilight coefficients: (k, s) pairs, each giving k + s / 55 * |latitude|.
+  fileprivate static let mcFajr: [(Double, Double)] = [(75, 28.65), (75, 19.44), (75, 32.74), (75, 48.1)]
+  fileprivate static let mcIsha: [String: [(Double, Double)]] = [
+    "general": [(75, 25.6), (75, 2.05), (75, -9.21), (75, 6.14)],
+    "ahmer": [(62, 17.4), (62, -7.16), (62, 5.12), (62, 19.44)],
+    "abyad": [(75, 25.6), (75, 7.16), (75, 36.84), (75, 81.84)],
   ]
-  if let asr = solveLocal(.shadow(place.asr == "hanafi" ? 2 : 1), morning: false, event: "asr") {
-    r[.asr] = asr + (v.asrSafetyMinutes ?? 0) + extra
+
+  /// Moonsighting Committee twilight in minutes, by latitude and days since the winter solstice.
+  fileprivate static func seasonal(_ coefficients: [(Double, Double)], lat: Double, day: Int) -> Double {
+    let date = civil(fromDays: day)
+    let dayOfYear = day - daysFromCivil(date.year, 1, 1) + 1
+    let length = isLeap(date.year) ? 366 : 365
+    let n = floorMod(lat >= 0 ? dayOfYear + 10 : dayOfYear - (length - 193), length)
+    let k = coefficients.map { $0.0 + $0.1 / 55 * abs(lat) }
+    let (a, b, c, e) = (k[0], k[1], k[2], k[3])
+    let segments: [(low: Int, span: Int, from: Double, to: Double)] = [
+      (0, 91, a, b), (91, 46, b, c), (137, 46, c, e), (183, 46, e, c), (229, 46, c, b),
+    ]
+    for segment in segments where n < segment.low + segment.span {
+      return segment.from + (segment.to - segment.from) / Double(segment.span)
+        * Double(n - segment.low)
+    }
+    return b + (a - b) / 91 * Double(n - 275)
   }
 
-  let maghribTime: Double?
-  if let angle = v.maghribAngle {
-    maghribTime = solveLocal(.degrees(-angle), morning: false, event: "maghrib")
-  } else {
-    maghribTime = sunset + (v.maghribMinutes ?? 0)
-  }
-  if let maghrib = maghribTime {
-    let ramadanMinutes = place.ramadan ? v.maghribRamadanMinutes ?? 0 : 0
-    r[.maghrib] = maghrib + (v.maghribSafetyMinutes ?? 0) + extra + ramadanMinutes
+  // MARK: - A day of times
+
+  /// The times of a day, by name.
+  fileprivate enum Moment: String, CaseIterable {
+    case imsak, suhoorEnd, fajr, sunrise, dhuhr, asr, sunset, maghrib, isha
   }
 
-  var fajr = v.fajrAngle.flatMap { solveLocal(.degrees(-$0), morning: true, event: "fajr") }
-  var isha: Double?
-  if let angle = v.ishaAngle {
-    isha = solveLocal(.degrees(-angle), morning: false, event: "isha")
-  } else if var minutes = v.ishaMinutes {
-    if place.ramadan, let ramadanMinutes = v.ishaRamadanMinutes, ramadanMinutes != 0 {
-      minutes = ramadanMinutes
-    }
-    isha = sunset + minutes
+  /// What a calculation of one day needs about the place.
+  fileprivate struct Place {
+    let lat: Double
+    let lng: Double
+    let offset: Double
+    let asr: String
+    let ramadan: Bool
+    let steps: [Step]
+    let elevation: Double?
+    let imsakMinutes: Double?
   }
 
-  if v.seasonalRule != nil {
-    let fixed = v.ishaMinutes != nil
-    if abs(place.lat) >= 55 {  // a seventh of the night replaces the angle
-      let seventh = (sunrise + 1440 - sunset) / 7
-      fajr = sunrise - seventh
-      isha = fixed ? isha : sunset + seventh
+  /// Unrounded minutes after local midnight, one per time that exists. Empty on a polar day or night.
+  fileprivate static func compute(_ v: MethodParameters, _ day: Int, _ place: Place) -> [Moment: Double] {
+    let times = computeOn(v, day, place)
+    guard let year = v.year, !times.isEmpty else { return times }
+    // The authority prints the table of one year every year. Another year's sun may only move a time a little; where it
+    // moves it further, far north, it is not the table's.
+    let date = civil(fromDays: day)
+    let tableDay = daysFromCivil(year, date.month, 1) + date.day - 1
+    let printed = computeOn(v, tableDay, place)
+    var out: [Moment: Double] = [:]
+    for (moment, x) in times {
+      if let p = printed[moment], abs(p - x) <= 5 {
+        out[moment] = p
+      } else {
+        out[moment] = x
+      }
     }
-    let fajrLimit = sunrise - seasonal(mcFajr, lat: place.lat, day: day)
-    fajr = fajr.map { max($0, fajrLimit) } ?? fajrLimit
-    if !fixed, let shafaq = v.shafaq, let curve = mcIsha[shafaq] {
-      let ishaLimit = sunset + seasonal(curve, lat: place.lat, day: day)
-      isha = isha.map { min($0, ishaLimit) } ?? ishaLimit
-    }
+    return out
   }
 
-  for step in v.seasonalRule != nil ? [] : place.steps {
-    if let start = step.appliesFrom, let end = step.appliesUntil {
-      let today = String(isoDate(day).dropFirst(5))
-      let inside = start <= end ? start <= today && today <= end : today >= start || today <= end
-      if !inside { continue }
+  fileprivate static func computeOn(_ v: MethodParameters, _ day: Int, _ place: Place) -> [Moment: Double] {
+    let atMidnight = v.sunPosition == "daily_0h_ut"
+    let solver = Solver(day: day, lat: place.lat, lng: place.lng, atMidnight: atMidnight, settings: v)
+    func local(_ ut: Double?) -> Double? {
+      ut.map { ($0 + place.offset) * 60 }
     }
-    let forFajr = step.prayers == "fajr" || step.prayers == "both"
-    let forIsha = step.prayers == "isha" || step.prayers == "both"
-    let angleBased = step.kind == "angle_based"
-    if step.kind == "fixed_minutes" {
-      // Fajr's night ends this morning, Isha's the next.
-      let night =
-        forIsha
-        ? Solver(
-          day: day + 1, lat: place.lat, lng: place.lng, atMidnight: atMidnight,
-          settings: MethodParameters()) : solver
-      if let trigger = step.triggerAngle ?? v.fajrAngle,
-        night.solve(.degrees(-trigger), morning: true) == nil,
-        let minutes = step.minutes
-      {
-        if forFajr {
-          fajr = sunrise + minutes
-        } else {
-          isha = sunset + minutes
+    func solveLocal(_ altitude: Altitude, morning: Bool, event: String? = nil) -> Double? {
+      local(solver.solve(altitude, morning: morning, event: event))
+    }
+
+    var horizon = v.sunriseAltitude ?? -0.833
+    if v.elevationCorrection == true, let elevation = place.elevation, elevation != 0 {
+      horizon -= 0.0347 * sqrt(max(0, elevation))
+    }
+    guard let sunrise = solveLocal(.degrees(horizon), morning: true, event: "sunrise"),
+      let sunset = solveLocal(.degrees(horizon), morning: false, event: "sunset")
+    else {
+      // No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
+      guard v.seasonalRule == nil,
+        let latitude = place.steps.first(where: { $0.kind == "nearest_latitude" })?.latitude
+      else {
+        return [:]
+      }
+      let there = Place(
+        lat: place.lat > 0 ? latitude : -latitude, lng: place.lng, offset: place.offset, asr: place.asr,
+        ramadan: place.ramadan, steps: [], elevation: place.elevation, imsakMinutes: place.imsakMinutes)
+      return computeOn(v, day, there)
+    }
+
+    var extra = 0.0
+    if let north = v.north, place.lat >= north.latitude {
+      extra = north.minutes
+    }
+    let plain =
+      v.altitudes != nil || v.latitudes != nil ? solveLocal(.degrees(horizon), morning: false) : nil
+    var r: [Moment: Double] = [
+      .sunrise: sunrise + (v.sunriseSafetyMinutes ?? 0) - extra,
+      .sunset: plain ?? sunset,
+      .dhuhr: (solver.transit + place.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra,
+    ]
+    if let asr = solveLocal(.shadow(place.asr == "hanafi" ? 2 : 1), morning: false, event: "asr") {
+      r[.asr] = asr + (v.asrSafetyMinutes ?? 0) + extra
+    }
+
+    let maghribTime: Double?
+    if let angle = v.maghribAngle {
+      maghribTime = solveLocal(.degrees(-angle), morning: false, event: "maghrib")
+    } else {
+      maghribTime = sunset + (v.maghribMinutes ?? 0)
+    }
+    if let maghrib = maghribTime {
+      let ramadanMinutes = place.ramadan ? v.maghribRamadanMinutes ?? 0 : 0
+      r[.maghrib] = maghrib + (v.maghribSafetyMinutes ?? 0) + extra + ramadanMinutes
+    }
+
+    var fajr = v.fajrAngle.flatMap { solveLocal(.degrees(-$0), morning: true, event: "fajr") }
+    var isha: Double?
+    if let angle = v.ishaAngle {
+      isha = solveLocal(.degrees(-angle), morning: false, event: "isha")
+    } else if var minutes = v.ishaMinutes {
+      if place.ramadan, let ramadanMinutes = v.ishaRamadanMinutes, ramadanMinutes != 0 {
+        minutes = ramadanMinutes
+      }
+      isha = sunset + minutes
+    }
+
+    if v.seasonalRule != nil {
+      let fixed = v.ishaMinutes != nil
+      if abs(place.lat) >= 55 {  // a seventh of the night replaces the angle
+        let seventh = (sunrise + 1440 - sunset) / 7
+        fajr = sunrise - seventh
+        isha = fixed ? isha : sunset + seventh
+      }
+      let fajrLimit = sunrise - seasonal(mcFajr, lat: place.lat, day: day)
+      fajr = fajr.map { max($0, fajrLimit) } ?? fajrLimit
+      if !fixed, let shafaq = v.shafaq, let curve = mcIsha[shafaq] {
+        let ishaLimit = sunset + seasonal(curve, lat: place.lat, day: day)
+        isha = isha.map { min($0, ishaLimit) } ?? ishaLimit
+      }
+    }
+
+    for step in v.seasonalRule != nil ? [] : place.steps {
+      if let start = step.appliesFrom, let end = step.appliesUntil {
+        let today = String(isoDate(day).dropFirst(5))
+        let inside = start <= end ? start <= today && today <= end : today >= start || today <= end
+        if !inside { continue }
+      }
+      let forFajr = step.prayers == "fajr" || step.prayers == "both"
+      let forIsha = step.prayers == "isha" || step.prayers == "both"
+      let angleBased = step.kind == "angle_based"
+      if step.kind == "fixed_minutes" {
+        // Fajr's night ends this morning, Isha's the next.
+        let night =
+          forIsha
+          ? Solver(
+            day: day + 1, lat: place.lat, lng: place.lng, atMidnight: atMidnight,
+            settings: MethodParameters()) : solver
+        if let trigger = step.triggerAngle ?? v.fajrAngle,
+          night.solve(.degrees(-trigger), morning: true) == nil,
+          let minutes = step.minutes
+        {
+          if forFajr {
+            fajr = sunrise + minutes
+          } else {
+            isha = sunset + minutes
+          }
+        }
+        continue
+      }
+      if step.kind == "nearest_latitude", let latitude = step.latitude {
+        // Only a sign that never appears is replaced: by its share of the night where it does appear.
+        let there = Solver(
+          day: day, lat: place.lat > 0 ? latitude : -latitude, lng: place.lng, atMidnight: atMidnight,
+          settings: MethodParameters())
+        if let rise = there.solve(.degrees(horizon), morning: true),
+          let set = there.solve(.degrees(horizon), morning: false)
+        {
+          let scale = (sunrise + 1440 - sunset) / (rise + 24 - set)
+          if fajr == nil, let angle = v.fajrAngle, let dawn = there.solve(.degrees(-angle), morning: true) {
+            fajr = sunrise - (rise - dawn) * scale
+          }
+          if isha == nil, let angle = v.ishaAngle, let dusk = there.solve(.degrees(-angle), morning: false) {
+            isha = sunset + (dusk - set) * scale
+          }
+        }
+        continue
+      }
+      // Twilight capped at a share of the night.
+      var following: Double?
+      if step.night == "coming" {
+        let tomorrow = Solver(
+          day: day + 1, lat: place.lat, lng: place.lng, atMidnight: atMidnight, settings: v)
+        following = local(tomorrow.solve(.degrees(horizon), morning: true, event: "sunrise"))
+      }
+      let nightLength = (following ?? sunrise) + 1440 - sunset
+      func share(_ angle: Double) -> Double {
+        (angleBased ? angle / 60 : step.fraction ?? 0) * nightLength
+      }
+      if forFajr && (!angleBased || v.fajrAngle != nil) {
+        let part = share(v.fajrAngle ?? 0)
+        if fajr.map({ sunrise - $0 > part }) ?? true {
+          fajr = sunrise - part
         }
       }
-      continue
-    }
-    if step.kind == "nearest_latitude", let latitude = step.latitude {
-      // Only a sign that never appears is replaced: by its share of the night where it does appear.
-      let there = Solver(
-        day: day, lat: place.lat > 0 ? latitude : -latitude, lng: place.lng, atMidnight: atMidnight,
-        settings: MethodParameters())
-      if let rise = there.solve(.degrees(horizon), morning: true),
-        let set = there.solve(.degrees(horizon), morning: false)
-      {
-        let scale = (sunrise + 1440 - sunset) / (rise + 24 - set)
-        if fajr == nil, let angle = v.fajrAngle, let dawn = there.solve(.degrees(-angle), morning: true) {
-          fajr = sunrise - (rise - dawn) * scale
-        }
-        if isha == nil, let angle = v.ishaAngle, let dusk = there.solve(.degrees(-angle), morning: false) {
-          isha = sunset + (dusk - set) * scale
+      if forIsha, let ishaAngle = v.ishaAngle {
+        let part = share(ishaAngle)
+        if isha.map({ $0 - sunset > part }) ?? true {
+          isha = sunset + part
         }
       }
-      continue
     }
-    // Twilight capped at a share of the night.
-    var following: Double?
-    if step.night == "coming" {
-      let tomorrow = Solver(
-        day: day + 1, lat: place.lat, lng: place.lng, atMidnight: atMidnight, settings: v)
-      following = local(tomorrow.solve(.degrees(horizon), morning: true, event: "sunrise"))
+
+    if let fajrTime = fajr {
+      let margin = v.fajrSafetyMinutes ?? 0
+      r[.fajr] = fajrTime + margin
+      if let minutes = place.imsakMinutes {
+        r[.imsak] = fajrTime + margin - minutes
+      }
+      r[.suhoorEnd] = min(r[.imsak] ?? .infinity, fajrTime + min(0, margin))
     }
-    let nightLength = (following ?? sunrise) + 1440 - sunset
-    func share(_ angle: Double) -> Double {
-      (angleBased ? angle / 60 : step.fraction ?? 0) * nightLength
+    if let ishaTime = isha {
+      r[.isha] = ishaTime + (v.ishaSafetyMinutes ?? 0)
     }
-    if forFajr && (!angleBased || v.fajrAngle != nil) {
-      let part = share(v.fajrAngle ?? 0)
-      if fajr.map({ sunrise - $0 > part }) ?? true {
-        fajr = sunrise - part
+    return r
+  }
+
+  /// The times of one day: the settings of that day, the capped Isha, and the Fajr that ends the night.
+  fileprivate static func timesOn(_ request: Request, _ day: Int) throws -> [Moment: Double] {
+    var times = try uncapped(request, day)
+    guard let isha = times[.isha] else { return times }
+    // On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
+    if let dhuhr = times[.dhuhr], isha - dhuhr < 9 * 3_600_000 { return times }
+    guard let fajr = try uncapped(request, day + 1)[.fajr], fajr < isha else { return times }
+    // No Isha is left where the next Fajr comes before this evening's Maghrib.
+    if let evening = times[.maghrib] ?? times[.sunset], fajr > evening {
+      times[.isha] = fajr
+    } else {
+      times[.isha] = nil
+    }
+    return times
+  }
+
+  /// The times of one day before the cap on Isha, in milliseconds since 1970.
+  fileprivate static func uncapped(_ request: Request, _ day: Int) throws -> [Moment: Double] {
+    let (v, lat, lng) = try settingsOn(request, day)
+    let offset = utcOffset(day: day, zone: request.zone)
+    // The sun is solved on a UT date. Zones more than 12 h from local mean time (Kiritimati, Tonga, Samoa) need the
+    // neighbouring one for the results to fall on the requested local date.
+    let solarDay = day - Int(floor((12 - lng / 15 + offset) / 24))
+    var ramadan = false
+    if v.ishaRamadanMinutes != nil || v.maghribRamadanMinutes != nil {
+      ramadan = try request.ramadan ?? isRamadan(day)
+    }
+    let place = Place(
+      lat: lat, lng: lng, offset: offset, asr: request.asr, ramadan: ramadan,
+      steps: stepsFor(request, v),
+      elevation: request.elevation, imsakMinutes: request.imsakMinutes)
+    var t = compute(v, solarDay, place)
+
+    let roundings = v.roundings ?? [:]
+    for (moment, x) in t {
+      let rule = moment == .suhoorEnd ? "down" : roundings[moment.rawValue] ?? v.rounding ?? "nearest"
+      t[moment] = roundTime(x, moment, rule)
+    }
+    // Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next.
+    // Such a time means nothing.
+    if let sunrise = t[.sunrise], let sunset = t[.sunset], let dhuhr = t[.dhuhr] {
+      if let fajr = t[.fajr], fajr >= sunrise {
+        t[.fajr] = nil
+        t[.suhoorEnd] = nil
+        t[.imsak] = nil
+      }
+      if let asr = t[.asr], asr <= dhuhr || asr >= min(t[.maghrib] ?? .infinity, sunset) {
+        t[.asr] = nil
+      }
+      if dhuhr <= sunrise || dhuhr >= sunset {
+        t[.dhuhr] = nil
+      }
+      if let isha = t[.isha], isha <= (t[.maghrib] ?? sunset) {
+        t[.isha] = nil
       }
     }
-    if forIsha, let ishaAngle = v.ishaAngle {
-      let part = share(ishaAngle)
-      if isha.map({ $0 - sunset > part }) ?? true {
-        isha = sunset + part
+
+    let midnight = Double(solarDay) * 86_400_000 - offset * 3_600_000
+    var out: [Moment: Double] = [:]
+    for (moment, x) in t {
+      out[moment] = floor(midnight + (x + (request.adjustments[moment == .imsak ? "fajr" : moment.rawValue] ?? 0)) * 60_000 + 0.5)
+    }
+    if let fajr = out[.fajr] {
+      for moment in [Moment.imsak, .suhoorEnd] {
+        if let x = out[moment] { out[moment] = min(x, fajr) }
       }
     }
+    return out
   }
 
-  if let fajrTime = fajr {
-    let margin = v.fajrSafetyMinutes ?? 0
-    r[.fajr] = fajrTime + margin
-    if let minutes = place.imsakMinutes {
-      r[.imsak] = fajrTime + margin - minutes
-    }
-    r[.suhoorEnd] = min(r[.imsak] ?? .infinity, fajrTime + min(0, margin))
+  fileprivate static func roundTime(_ x: Double, _ moment: Moment, _ rule: String) -> Double {
+    if rule == "none" { return x }
+    // What starts a prayer is never early, what ends something never late.
+    let how = rule == "safe" ? ([.imsak, .sunrise, .sunset].contains(moment) ? "down" : "up") : rule
+    if how == "up" { return ceil(x - 1e-9) }
+    if how == "down" { return floor(x + 1e-9) }
+    return floor(x + 0.5)
   }
-  if let ishaTime = isha {
-    r[.isha] = ishaTime + (v.ishaSafetyMinutes ?? 0)
-  }
-  return r
-}
 
-/// The times of one day: the settings of that day, the capped Isha, and the Fajr that ends the night.
-private func timesOn(_ request: Request, _ day: Int) throws -> [Moment: Double] {
-  var times = try uncapped(request, day)
-  guard let isha = times[.isha] else { return times }
-  // On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
-  if let dhuhr = times[.dhuhr], isha - dhuhr < 9 * 3_600_000 { return times }
-  guard let fajr = try uncapped(request, day + 1)[.fajr], fajr < isha else { return times }
-  // No Isha is left where the next Fajr comes before this evening's Maghrib.
-  if let evening = times[.maghrib] ?? times[.sunset], fajr > evening {
-    times[.isha] = fajr
-  } else {
-    times[.isha] = nil
+  fileprivate static func dayTimes(_ day: Int, _ times: [Moment: Double]) -> DayTimes {
+    func at(_ moment: Moment) -> Date? {
+      times[moment].map(date(fromMilliseconds:))
+    }
+    return DayTimes(
+      date: isoDate(day), imsak: at(.imsak), suhoorEnd: at(.suhoorEnd), fajr: at(.fajr),
+      sunrise: at(.sunrise),
+      dhuhr: at(.dhuhr), asr: at(.asr), sunset: at(.sunset), maghrib: at(.maghrib), isha: at(.isha))
   }
-  return times
-}
 
-/// The times of one day before the cap on Isha, in milliseconds since 1970.
-private func uncapped(_ request: Request, _ day: Int) throws -> [Moment: Double] {
-  let (v, lat, lng) = try settingsOn(request, day)
-  let offset = utcOffset(day: day, zone: request.zone)
-  // The sun is solved on a UT date. Zones more than 12 h from local mean time (Kiritimati, Tonga, Samoa) need the
-  // neighbouring one for the results to fall on the requested local date.
-  let solarDay = day - Int(floor((12 - lng / 15 + offset) / 24))
-  var ramadan = false
-  if v.ishaRamadanMinutes != nil || v.maghribRamadanMinutes != nil {
-    ramadan = try request.ramadan ?? isRamadan(day)
-  }
-  let place = Place(
-    lat: lat, lng: lng, offset: offset, asr: request.asr, ramadan: ramadan,
-    steps: stepsFor(request, v),
-    elevation: request.elevation, imsakMinutes: request.imsakMinutes)
-  var t = compute(v, solarDay, place)
+  // MARK: - The embedded data
 
-  let roundings = v.roundings ?? [:]
-  for (moment, x) in t {
-    let rule = moment == .suhoorEnd ? "down" : roundings[moment.rawValue] ?? v.rounding ?? "nearest"
-    t[moment] = roundTime(x, moment, rule)
+  /// One step of a high-latitude rule: an angle, or a share of the night.
+  fileprivate struct Step: Sendable, Decodable {
+    let kind: String
+    let prayers: String
+    let minutes: Double?
+    let triggerAngle: Double?
+    let latitude: Double?
+    let fraction: Double?
+    let appliesFrom: String?
+    let appliesUntil: String?
+    let night: String?
   }
-  // Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next.
-  // Such a time means nothing.
-  if let sunrise = t[.sunrise], let sunset = t[.sunset], let dhuhr = t[.dhuhr] {
-    if let fajr = t[.fajr], fajr >= sunrise {
-      t[.fajr] = nil
-      t[.suhoorEnd] = nil
-      t[.imsak] = nil
+
+  fileprivate struct SunAt: Sendable, Decodable {
+    let utc: Double?
+    let local: Double?
+    let formula: SunFormula?
+    let equation: String?
+  }
+
+  fileprivate struct Second: Sendable, Decodable {
+    let latitude: Double
+    let minutes: Double
+    let keep: String
+  }
+
+  fileprivate struct North: Sendable, Decodable {
+    let latitude: Double
+    let minutes: Double
+  }
+
+  /// Any name, as a key of the data.
+  fileprivate struct Name: CodingKey {
+    let stringValue: String
+    var intValue: Int? { nil }
+
+    init(stringValue: String) {
+      self.stringValue = stringValue
     }
-    if let asr = t[.asr], asr <= dhuhr || asr >= min(t[.maghrib] ?? .infinity, sunset) {
-      t[.asr] = nil
-    }
-    if dhuhr <= sunrise || dhuhr >= sunset {
-      t[.dhuhr] = nil
-    }
-    if let isha = t[.isha], isha <= (t[.maghrib] ?? sunset) {
-      t[.isha] = nil
+
+    init?(intValue: Int) {
+      return nil
     }
   }
 
-  let midnight = Double(solarDay) * 86_400_000 - offset * 3_600_000
-  var out: [Moment: Double] = [:]
-  for (moment, x) in t {
-    out[moment] = floor(midnight + (x + (request.adjustments[moment.rawValue] ?? 0)) * 60_000 + 0.5)
-  }
-  if let fajr = out[.fajr] {
-    for moment in [Moment.imsak, .suhoorEnd] {
-      if let x = out[moment] { out[moment] = min(x, fajr) }
+  /// Settings as the data writes them. `MethodParameters` itself is not Decodable: that would pass over a misspelt name.
+  fileprivate struct Settings: Sendable, Decodable {
+    let parameters: MethodParameters
+
+    init(from decoder: Decoder) throws {
+      let keys = try decoder.container(keyedBy: Name.self)
+      func read<T: Decodable>(_ name: String) throws -> T? {
+        try keys.decodeIfPresent(T.self, forKey: Name(stringValue: name))
+      }
+      var out = MethodParameters()
+      for (name, field) in MethodParameters.numberFields { out[keyPath: field] = try read(name) }
+      for (name, field) in MethodParameters.textFields { out[keyPath: field] = try read(name) }
+      out.elevationCorrection = try read("elevationCorrection")
+      out.maghribRamadanMinutes = try read("maghribRamadanMinutes")
+      out.roundings = try read("roundings")
+      out.steps = try read("steps")
+      out.sunAt = try read("sunAt")
+      out.altitudes = try read("altitudes")
+      out.latitudes = try read("latitudes")
+      out.second = try read("second")
+      out.year = try read("year")
+      out.asrShadow = try read("asrShadow")
+      out.north = try read("north")
+      out.towns = try read("towns")
+      out.atTown = try read("atTown")
+      parameters = out
     }
   }
-  return out
-}
 
-private func roundTime(_ x: Double, _ moment: Moment, _ rule: String) -> Double {
-  if rule == "none" { return x }
-  // What starts a prayer is never early, what ends something never late.
-  let how = rule == "safe" ? ([.imsak, .sunrise, .sunset].contains(moment) ? "down" : "up") : rule
-  if how == "up" { return ceil(x - 1e-9) }
-  if how == "down" { return floor(x + 1e-9) }
-  return floor(x + 0.5)
-}
+  /// A town with settings of its own, laid over the method's settings when it is the nearest.
+  fileprivate struct Town: Sendable, Decodable {
+    let lat: Double
+    let lng: Double
+    let settings: MethodParameters
 
-private func dayTimes(_ request: Request, _ day: Int) throws -> DayTimes {
-  let times = try timesOn(request, day)
-  func at(_ moment: Moment) -> Date? {
-    times[moment].map(date(fromMilliseconds:))
-  }
-  return DayTimes(
-    date: isoDate(day), imsak: at(.imsak), suhoorEnd: at(.suhoorEnd), fajr: at(.fajr),
-    sunrise: at(.sunrise),
-    dhuhr: at(.dhuhr), asr: at(.asr), sunset: at(.sunset), maghrib: at(.maghrib), isha: at(.isha))
-}
-
-// MARK: - The embedded data
-
-/// One step of a high-latitude rule: an angle, or a share of the night.
-private struct Step: Sendable, Decodable {
-  let kind: String
-  let prayers: String
-  let minutes: Double?
-  let triggerAngle: Double?
-  let latitude: Double?
-  let fraction: Double?
-  let appliesFrom: String?
-  let appliesUntil: String?
-  let night: String?
-}
-
-private struct SunAt: Sendable, Decodable {
-  let utc: Double?
-  let local: Double?
-  let formula: SunFormula?
-  let equation: String?
-}
-
-private struct Second: Sendable, Decodable {
-  let latitude: Double
-  let minutes: Double
-  let keep: String
-}
-
-private struct North: Sendable, Decodable {
-  let latitude: Double
-  let minutes: Double
-}
-
-/// Any name, as a key of the data.
-private struct Name: CodingKey {
-  let stringValue: String
-  var intValue: Int? { nil }
-
-  init(stringValue: String) {
-    self.stringValue = stringValue
-  }
-
-  init?(intValue: Int) {
-    return nil
-  }
-}
-
-/// Settings as the data writes them. `MethodParameters` itself is not Decodable: that would pass over a misspelt name.
-private struct Settings: Sendable, Decodable {
-  let parameters: MethodParameters
-
-  init(from decoder: Decoder) throws {
-    let keys = try decoder.container(keyedBy: Name.self)
-    func read<T: Decodable>(_ name: String) throws -> T? {
-      try keys.decodeIfPresent(T.self, forKey: Name(stringValue: name))
+    private enum Keys: String, CodingKey {
+      case lat, lng
     }
-    var out = MethodParameters()
-    for (name, field) in MethodParameters.numberFields { out[keyPath: field] = try read(name) }
-    for (name, field) in MethodParameters.textFields { out[keyPath: field] = try read(name) }
-    out.elevationCorrection = try read("elevationCorrection")
-    out.maghribRamadanMinutes = try read("maghribRamadanMinutes")
-    out.roundings = try read("roundings")
-    out.steps = try read("steps")
-    out.sunAt = try read("sunAt")
-    out.altitudes = try read("altitudes")
-    out.latitudes = try read("latitudes")
-    out.second = try read("second")
-    out.year = try read("year")
-    out.asrShadow = try read("asrShadow")
-    out.north = try read("north")
-    out.towns = try read("towns")
-    out.atTown = try read("atTown")
-    parameters = out
-  }
-}
 
-/// A town with settings of its own, laid over the method's settings when it is the nearest.
-private struct Town: Sendable, Decodable {
-  let lat: Double
-  let lng: Double
-  let settings: MethodParameters
-
-  private enum Keys: String, CodingKey {
-    case lat, lng
+    init(from decoder: Decoder) throws {
+      let keys = try decoder.container(keyedBy: Keys.self)
+      lat = try keys.decode(Double.self, forKey: .lat)
+      lng = try keys.decode(Double.self, forKey: .lng)
+      settings = try Settings(from: decoder).parameters
+    }
   }
 
-  init(from decoder: Decoder) throws {
-    let keys = try decoder.container(keyedBy: Keys.self)
-    lat = try keys.decode(Double.self, forKey: .lat)
-    lng = try keys.decode(Double.self, forKey: .lng)
-    settings = try Settings(from: decoder).parameters
+  /// Ramadan as a first day and a number of days, in days since 1970-01-01.
+  fileprivate struct RamadanSpan: Sendable, Decodable {
+    let start: Int
+    let days: Int
+
+    init(from decoder: Decoder) throws {
+      var pair = try decoder.unkeyedContainer()
+      start = try pair.decode(Int.self)
+      days = try pair.decode(Int.self)
+    }
   }
-}
 
-/// Ramadan as a first day and a number of days, in days since 1970-01-01.
-private struct RamadanSpan: Sendable, Decodable {
-  let start: Int
-  let days: Int
-
-  init(from decoder: Decoder) throws {
-    var pair = try decoder.unkeyedContainer()
-    start = try pair.decode(Int.self)
-    days = try pair.decode(Int.self)
+  /// The versions of a method, each in force for a range of dates.
+  fileprivate struct MethodVersion: Sendable, Decodable {
+    let from: String?
+    let until: String?
+    let cautious: Settings
+    let closest: Settings?
   }
-}
 
-/// The versions of a method, each in force for a range of dates.
-private struct MethodVersion: Sendable, Decodable {
-  let from: String?
-  let until: String?
-  let cautious: Settings
-  let closest: Settings?
-}
-
-private struct MethodRecord: Sendable, Decodable {
-  let name: String
-  let country: String?
-  let highLatitude: String?
-  let versions: [MethodVersion]
-}
-
-private struct Rules: Sendable, Decodable {
-  let version: String
-  let townRadiusKm: Double
-  let methods: [String: MethodRecord]
-  let highLatitudeRules: [String: [Step]]
-  let ramadan: [RamadanSpan]
-}
-
-/// The calculation data, parsed once on first use.
-private let rules: Rules = {
-  do {
-    return try JSONDecoder().decode(Rules.self, from: Data(embeddedData.utf8))
-  } catch {
-    preconditionFailure("the embedded calculation data is invalid: \(error)")
+  fileprivate struct MethodRecord: Sendable, Decodable {
+    let name: String
+    let country: String?
+    let highLatitude: String?
+    let versions: [MethodVersion]
   }
-}()
+
+  fileprivate struct Rules: Sendable, Decodable {
+    let version: String
+    let townRadiusKm: Double
+    let methods: [String: MethodRecord]
+    let highLatitudeRules: [String: [Step]]
+    let ramadan: [RamadanSpan]
+  }
+
+  /// The calculation data, parsed once on first use.
+  fileprivate static let rules: Rules = {
+    do {
+      return try JSONDecoder().decode(Rules.self, from: Data(embeddedData.utf8))
+    } catch {
+      preconditionFailure("the embedded calculation data is invalid: \(error)")
+    }
+  }()
+}
 
 // swift-format-ignore
+
 // BEGIN DATA (generated by scripts/build-drop-in.mjs)
-private let embeddedData = #"""
+extension PrayerCalculator { fileprivate static let embeddedData = #"""
 {"version":"0.1.1","townRadiusKm":20,"methods":{"afghanistan":{"name":"Ministry of Guidance, Hajj and Awqaf (A\#
 fghanistan)","country":"AF","versions":[{"cautious":{"fajrAngle":18,"ishaAngle":18,"maghribMinutes":0,"fajrSaf\#
 etyMinutes":3,"sunriseSafetyMinutes":-2,"dhuhrSafetyMinutes":1,"asrSafetyMinutes":3,"maghribSafetyMinutes":5,"\#
@@ -2026,5 +2043,5 @@ madan":[[-31590,30],[-31235,29],[-30881,30],[-30526,29],[-30172,30],[-29818,30],
 ],[66570,30],[66924,30],[67279,29],[67633,29],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30\#
 ],[70113,30],[70468,29],[70822,30],[71177,29],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29\#
 ],[73657,30],[74012,29],[74366,30],[74720,30]]}
-"""#
+"""# }
 // END DATA

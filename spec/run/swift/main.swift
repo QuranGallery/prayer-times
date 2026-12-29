@@ -126,7 +126,7 @@ func options(_ object: [String: JSON]) throws -> PrayerOptions {
   let choice: PrayerMethod
   switch method {
   case .string(let id): choice = .id(id)
-  case .object(let fields): choice = .parameters(try MethodParameters(dictionary: native(fields)))
+  case .object(let fields): choice = .parameters(try PrayerCalculator.MethodParameters(dictionary: native(fields)))
   default: throw Failure("method must be an id or an object")
   }
   var adjustments: [String: Double] = [:]
@@ -159,7 +159,7 @@ func runChecks(path: String) throws -> Int32 {
     throw Failure("cases.json has no valid options")
   }
 
-  let fields: [String: KeyPath<DayTimes, Date?>] = [
+  let fields: [String: KeyPath<PrayerCalculator.DayTimes, Date?>] = [
     "imsak": \.imsak, "suhoorEnd": \.suhoorEnd, "fajr": \.fajr, "sunrise": \.sunrise,
     "dhuhr": \.dhuhr,
     "asr": \.asr, "sunset": \.sunset, "maghrib": \.maghrib, "isha": \.isha,

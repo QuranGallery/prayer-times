@@ -188,6 +188,12 @@ const declarations = [
 ].join('\n');
 writeFileSync(join(root, 'drop-in/prayer-times.d.mts'), declarations);
 
+// For the shadcn tool, which cannot read registry.json from a repository with SHA-256 commit ids.
+const item = JSON.parse(readFileSync(join(root, 'registry.json'), 'utf8')).items[0];
+for (const file of item.files) file.content = readFileSync(join(root, file.path), 'utf8');
+mkdirSync(join(root, 'registry'), { recursive: true });
+writeFileSync(join(root, 'registry/prayer-times.json'), JSON.stringify({ $schema: 'https://ui.shadcn.com/schema/registry-item.json', ...item }) + '\n');
+
 // --- Data regions -------------------------------------------------------------------------------------------------
 
 const ascii = json.replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
@@ -199,7 +205,7 @@ const LANGUAGES = {
 	'prayer_times.py': () => `_DATA = (\n${lines(110).map((l) => `    r'${l}'`).join('\n')}\n)`,
 	'PrayerTimes.php': () => `    private const DATA = ''\n${lines(110).map((l) => `        . '${l.replaceAll('\\', '\\\\')}'`).join('\n')};`,
 	'prayer_times.dart': () => `const String _data =\n${lines(110).map((l) => `    r'${l}'`).join('\n')};`,
-	'PrayerTimes.swift': () => `private let embeddedData = #"""\n${lines(110).join('\\#\n')}\n"""#`,
+	'PrayerTimes.swift': () => `extension PrayerCalculator { fileprivate static let embeddedData = #"""\n${lines(110).join('\\#\n')}\n"""# }`,
 	// A constant in a class file holds at most 65,535 bytes.
 	'PrayerTimes.kt': () => `private val DATA = arrayOf(\n${lines(20000).map((l) => `    "${l.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`).join(',\n')}\n)`
 };

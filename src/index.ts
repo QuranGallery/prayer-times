@@ -63,7 +63,7 @@ export interface PrayerTimesOptions {
 	highLatitude?: HighLatitudeRule | 'none';
 	/** Metres above sea level. Used only by methods that correct for elevation. */
 	elevation?: number;
-	/** Imsak as minutes before Fajr. Without it, `imsak` is null. */
+	/** Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is null. */
 	imsakMinutes?: number;
 	/** Override Ramadan detection (default: the Umm al-Qura calendar). Only changes `umm-al-qura`'s Isha and, with
 	 * `match: 'closest'`, `muis`'s Maghrib. */
@@ -104,7 +104,7 @@ const OWN_RULE: Partial<Record<string, HighLatitudeRule>> = {
 function dayNumber(date: string): number {
 	const ms = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date) : NaN;
 	// Date.parse may roll 30 February over into March.
-	if (Number.isNaN(ms) || new Date(ms).getUTCDate() !== +date.slice(8))
+	if (Number.isNaN(ms) || date < '0001' || new Date(ms).getUTCDate() !== +date.slice(8))
 		throw new RangeError(`invalid date '${date}': expected YYYY-MM-DD`);
 	return ms / DAY_MS;
 }
@@ -244,6 +244,9 @@ function checkBoolean(name: string, value: unknown): void {
 function checkInstant(name: string, value: unknown): void {
 	if (!(value instanceof Date) || Number.isNaN(value.getTime()))
 		throw new RangeError(`${name} is not a valid date: ${String(value)}`);
+	// Years before 1 have no calendar date in this form. A day is left for the place's offset.
+	if (+value < Date.parse('0001-01-02') || +value >= Date.parse('+010000-01-01'))
+		throw new RangeError(`${name} is out of range: expected a year from 1 to 9999`);
 }
 
 function checkOneOf(name: string, value: unknown, allowed: readonly string[]): void {
@@ -300,7 +303,23 @@ function checkParameters(method: MethodParameters): void {
 		throw new RangeError('method needs an ishaAngle or ishaMinutes');
 }
 
+const OPTIONS = [
+	'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'match', 'elevation', 'imsakMinutes', 'ramadan',
+	'adjustments'
+];
+const plain = (name: string) => name.replace(/[-_]/g, '').toLowerCase();
+
+/** Other fields may be there, as in a stored place with a name, but not a misspelt option: it would be ignored silently. */
+function checkNames(o: object): void {
+	for (const name of Object.keys(o)) {
+		const meant = OPTIONS.includes(name) ? undefined : OPTIONS.find((option) => plain(option) === plain(name));
+		if (meant) throw new RangeError(`unknown option '${name}': write ${meant}`);
+	}
+}
+
 function checkOptions(o: PrayerTimesOptions): void {
+	if (typeof o !== 'object' || o === null) throw new RangeError('the options are missing: lat, lng, timeZone and method');
+	checkNames(o);
 	checkNumber('lat', o.lat, -90, 90);
 	checkNumber('lng', o.lng, -180, 180);
 	// Without this, a missing zone would silently become the machine's own.
@@ -315,7 +334,8 @@ function checkOptions(o: PrayerTimesOptions): void {
 	if (o.ramadan !== undefined) checkBoolean('ramadan', o.ramadan);
 	if (o.imsakMinutes !== undefined) checkNumber('imsakMinutes', o.imsakMinutes, 0, 120);
 	if (o.adjustments === undefined) return;
-	if (typeof o.adjustments !== 'object' || o.adjustments === null)
+	// Not a list or a Map, whose entries would go unnoticed.
+	if (Object.prototype.toString.call(o.adjustments) !== '[object Object]')
 		throw new RangeError('adjustments must be an object such as { dhuhr: 2 }');
 	for (const [name, minutes] of Object.entries(o.adjustments)) {
 		checkOneOf('adjustments', name, [...PRAYERS, 'sunrise']);
@@ -331,11 +351,18 @@ function stepsFor(o: PrayerTimesOptions, version: MethodParameters & Tuning): re
 	return rule === 'none' || version.seasonalRule ? [] : HIGH_LATITUDE_RULES[rule];
 }
 
+/** A place that moved across the date line skipped a day, as Samoa did on 30 December 2011. */
+const skipped = (day: number, timeZone: string) => utcOffset(day + 1, timeZone) - utcOffset(day, timeZone) >= 24;
+
 /** Prayer times of one place on one local date. */
 export function prayerTimes(options: PrayerTimesOptions): PrayerTimes {
 	checkOptions(options);
 	const { date = new Date(), timeZone } = options;
-	if (typeof date === 'string') return timesOn(options, dayNumber(date));
+	if (typeof date === 'string') {
+		const day = dayNumber(date);
+		const times = timesOn(options, day);
+		return skipped(day, timeZone) ? (Object.fromEntries(Object.keys(times).map((k) => [k, k === 'date' ? date : null])) as never) : times;
+	}
 	checkInstant('date', date);
 	return timesOn(options, dayNumber(localDate(date, timeZone)));
 }
@@ -399,7 +426,8 @@ function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes 
 	const at = (name: TimeName, latest?: Date | null): Date | null => {
 		const minutes = times[name];
 		if (minutes === undefined) return null;
-		const extra = adjustments?.[name as Prayer | 'sunrise'] ?? 0;
+		// Imsak moves with Fajr.
+		const extra = adjustments?.[(name === 'imsak' ? 'fajr' : name) as Prayer | 'sunrise'] ?? 0;
 		const ms = Math.round(midnight + (minutes + extra) * MIN_MS);
 		return new Date(latest ? Math.min(ms, latest.getTime()) : ms);
 	};
@@ -433,7 +461,7 @@ export function prayerAt(
 	checkOptions(options);
 	checkInstant('instant', instant);
 	const today = dayNumber(localDate(instant, options.timeZone));
-	const events = [-1, 0, 1]
+	const events = [skipped(today - 1, options.timeZone) ? -2 : -1, 0, 1]
 		.flatMap((n) => {
 			const day = timesOn(options, today + n);
 			return [

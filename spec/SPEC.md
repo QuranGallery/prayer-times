@@ -30,10 +30,12 @@ An implementation is correct when every case passes. Do not loosen the compariso
 `asr` (`standard`, `hanafi`), `highLatitude` (`none` or a key of `highLatitudeRules`), `match` (`cautious` default, `closest`),
 `elevation`, `imsakMinutes`, `ramadan`, `adjustments` (`fajr sunrise dhuhr asr maghrib isha`) are optional.
 
-`timeZone` is an IANA name or an offset `±HH:MM`. In a language without a time zone database, accept the offset, and a function
-that gives the offset at an instant.
+`timeZone` is an IANA name (write it exactly: some platforms refuse `asia/riyadh`), or an offset `±HH:MM` (beyond ±18:00 a
+platform may refuse it; no place needs it). In a language without a time zone database, accept the offset, and a function that gives
+the offset at an instant. Before about 1900 platforms differ on a place's own offset, so times for a zone name can differ there; with
+a `±HH:MM` offset they do not.
 
-Ranges: lat ±90; lng ±180; elevation -1000 to 100000; imsakMinutes 0 to 120; adjustments ±1440.
+Ranges: years 1 to 9999; lat ±90; lng ±180; elevation -1000 to 100000; imsakMinutes 0 to 120; adjustments ±1440.
 
 `method` is an id, or the caller's own parameters: `fajrAngle ishaAngle maghribAngle` (0 to 90), `sunriseAltitude` (±90),
 `ishaMinutes ishaRamadanMinutes maghribMinutes` (0 to 1440), `{fajr,sunrise,dhuhr,asr,maghrib,isha}SafetyMinutes` (±1440),
@@ -62,8 +64,12 @@ after 00:00 UTC on `date`; it can be negative or above 1440.
    the whole day at that latitude (negative unless `lat` is above 0) with the same longitude and offset, and no steps.
 6. **Round** each time by `roundings[name]`, else `rounding`, else nearest. `suhoorEnd` always rounds down.
 7. **Drop** times that fall out of order (`_uncapped`).
-8. **Convert** to an instant with the caller's adjustment. Imsak and suhoorEnd are never after Fajr.
+8. **Convert** to an instant with the caller's adjustment; imsak takes Fajr's. Imsak and suhoorEnd are never after Fajr.
 9. **Cap Isha** at the next day's Fajr (`_times_on`).
+
+Only when a local date is asked for: if the offset of the next day is 24 hours or more ahead of this day's, the place skipped the
+date, and every time is null. For the current and next prayer, if the day before
+was skipped, take the day before that in its place.
 
 A `nearest_latitude` step fills only a Fajr or Isha that has an angle and is null: solve sunrise, sunset and the angle at `latitude`
 without any fitted settings, and give the twilight the same share of the place's own night.

@@ -26,7 +26,8 @@ Flutter, Swift, Kotlin, and an HTML tag for any website. One file each, no serve
 **With an AI assistant.** Tell it: "Add prayer times to this project using github.com/QuranGallery/prayer-times". It will find
 [its instructions](AGENTS.md).
 
-**With the shadcn tool,** in any JavaScript project: `npx shadcn@latest add QuranGallery/prayer-times/prayer-times`.
+**With the shadcn tool,** in any JavaScript project:
+`npx shadcn@latest add https://raw.githubusercontent.com/QuranGallery/prayer-times/main/registry/prayer-times.json`.
 
 **JavaScript package.** It is not on npm yet. Install it from this repository:
 
@@ -64,11 +65,12 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 | `highLatitude` | `'none'`, `'one-seventh'`, `'one-seventh-isha-summer'`, `'middle-of-night'`, `'angle-based'`, `'nearest-latitude'`, `'tatarstan'`, `'wifaq-ul-ulama'` |
 | `match` | `'cautious'` (default) or `'closest'`; see [Accuracy](#accuracy) |
 | `elevation` | Metres; used only by `morocco` and `jordan`, whose tables correct for it |
-| `imsakMinutes` | Imsak as minutes before Fajr; without it `imsak` is `null` |
+| `imsakMinutes` | Imsak as minutes before Fajr. Most methods round it down, so it can be up to a minute earlier; it moves with a Fajr you adjust. Without it `imsak` is `null` |
 | `ramadan` | Override Ramadan detection (Umm al-Qura calendar, 1883 to 2174; needed outside those years); changes only `umm-al-qura` and, with `match: 'closest'`, Maghrib of `muis` |
 | `adjustments` | Minutes to add per time, for example `{ dhuhr: 2 }` |
 
-A wrong value throws a `RangeError` that names the option.
+A wrong value or a misspelt option throws a `RangeError` that names it. A date the place skipped has only `null` times: Samoa
+had no 30 December 2011.
 
 The result has `date`, `imsak`, `suhoorEnd`, `fajr`, `sunrise`, `dhuhr`, `asr`, `sunset`, `maghrib` and `isha`.
 
@@ -84,6 +86,8 @@ ignore the option.
 rule of the nearest place. A Fajr or Isha that never comes takes the share of the night it has at latitude 45° on that date. One that
 does come is kept, however late, so the time can jump by an hour or more on the day twilight stops ending.
 [Sources](grounding/README.md#nearest-latitude).
+
+`umm-al-qura` has no Isha before 29 December 2008: we found no record of the rule used then, and `highLatitude` does not fill it.
 
 Where the sun does not rise or set at all, every time is `null`; with `'nearest-latitude'` the whole day, sunrise and sunset
 included, is that of latitude 45°. The Council uses latitude 45° above 66° without that condition; this library keeps a real sunrise
