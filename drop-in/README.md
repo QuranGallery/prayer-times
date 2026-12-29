@@ -60,7 +60,8 @@ Content-Security-Policy; Safari before 16.4 needs `style-src 'unsafe-inline'` fo
 
 Authorities change their rules, so take the new file from time to time. Every file states its version at the top.
 
-- **Copied file:** replace it. Your code does not change.
-- **Web page that should follow releases by itself** (from the first tagged release, v0.1.1 or later): load
+- **Copied file:** replace it. Your code does not change. The files of each release are on the
+  [releases page](https://github.com/QuranGallery/prayer-times/releases).
+- **Web page that should follow releases by itself** (from the first tagged release, v0.1.2 or later): load
   `https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-element-light.js`.
   This trusts a server that is not yours; copy the file if you would rather check each version.

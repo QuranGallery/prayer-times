@@ -1,8 +1,32 @@
 {
 	"name": "@qurangallery/prayer-times",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Islamic prayer times (salah, namaz, adhan) for JavaScript and TypeScript: offline, no API, 37 calculation methods by country, with the confidence of each.",
-	"keywords": ["prayer-times", "islamic-prayer-times", "prayer-time-calculation", "salah", "salat", "namaz", "adhan", "azan", "athan", "fajr", "isha", "qibla", "ramadan", "imsak", "hanafi", "umm-al-qura", "diyanet", "islam", "muslim", "offline", "typescript", "web-component", "widget"],
+	"keywords": [
+		"prayer-times",
+		"islamic-prayer-times",
+		"prayer-time-calculation",
+		"salah",
+		"salat",
+		"namaz",
+		"adhan",
+		"azan",
+		"athan",
+		"fajr",
+		"isha",
+		"qibla",
+		"ramadan",
+		"imsak",
+		"hanafi",
+		"umm-al-qura",
+		"diyanet",
+		"islam",
+		"muslim",
+		"offline",
+		"typescript",
+		"web-component",
+		"widget"
+	],
 	"license": "MIT",
 	"author": "Quran Gallery <support@qurangallery.com>",
 	"homepage": "https://qurangallery.com/prayer",
@@ -12,7 +36,10 @@
 	},
 	"type": "module",
 	"types": "./dist/index.d.ts",
-	"sideEffects": ["./dist/element.js", "./dist/element-light.js"],
+	"sideEffects": [
+		"./dist/element.js",
+		"./dist/element-light.js"
+	],
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",
@@ -31,7 +58,12 @@
 			"default": "./dist/element-light.js"
 		}
 	},
-	"files": ["dist", "!dist/rules.js", "!dist/closest.*", "NOTICE"],
+	"files": [
+		"dist",
+		"!dist/rules.js",
+		"!dist/closest.*",
+		"NOTICE"
+	],
 	"engines": {
 		"node": ">=20"
 	},
