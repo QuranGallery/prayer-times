@@ -1,5 +1,5 @@
 /*
- * Islamic prayer times in one file. Kotlin 1.9 or later, JVM 8 or later, Android. Standard library only.
+ * Islamic prayer times 0.1.1 in one file. Kotlin 1.9 or later, JVM 8 or later, Android. Standard library only.
  *
  * Copy this file into your project, package com.qurangallery.prayertimes:
  *
@@ -80,9 +80,9 @@ object PrayerCalculator {
             val evening = day * MS_PER_DAY + (3 - o.lng / 15) * MS_PER_HOUR
             events.add(Event(times["sunrise"] ?: times["dhuhr"]?.minus(12 * MS_PER_HOUR) ?: evening, null))
         }
-        // An Isha that would begin together with Fajr has no time of its own.
+        // A Maghrib or Isha that would begin together with Fajr has no time of its own.
         val fajrs = events.filter { it.prayer == Prayer.FAJR }.map { it.at }.toSet()
-        val sorted = events.filter { it.prayer != Prayer.ISHA || it.at !in fajrs }.sortedBy { it.at }
+        val sorted = events.filter { (it.prayer != Prayer.MAGHRIB && it.prayer != Prayer.ISHA) || it.at !in fajrs }.sortedBy { it.at }
         val coming = sorted.firstOrNull { it.prayer != null && it.at > now }
         return PrayerNow(
             current = sorted.lastOrNull { it.at <= now }?.prayer,
@@ -913,6 +913,14 @@ private sealed class Altitude {
     class Shadow(val factor: Double) : Altitude()
 }
 
+/** Minutes the wave adds on a day, from the sun's longitude to about a hundredth of a degree. */
+private fun waveOn(day: Long, wave: Settings): Double {
+    val n = day + JULIAN_DAY_AT_UNIX_EPOCH - 2451545 + 0.2
+    val longitude = pyMod(280.46 + 0.9856474 * n + 1.915 * sin((357.528 + 0.9856003 * n) * D2R), 360.0)
+    if (longitude < wave.num("from") || longitude >= wave.num("to")) return 0.0
+    return wave.num("minutes") * cos(2 * (longitude - (wave.number("phase") ?: 0.0)) * D2R)
+}
+
 /** Solar transit, and the UT hours at which the sun reaches an altitude, for one day at one place. */
 private class Solver(
     private val day: Long,
@@ -926,6 +934,11 @@ private class Solver(
     private val latitudes = v.obj("latitudes").orEmpty()
     private val second = v.obj("second").orEmpty()
     private val asrShadow = "asrShadow" in v
+    private val asrHours = (v["asrHours"] as List<*>?)?.map { (it as Number).toDouble() }
+    private val waveAll = v.obj("noonWave")?.flag("all") == true
+
+    /** Hours added to Dhuhr, or to every prayer. */
+    val wave: Double = v.obj("noonWave")?.let { waveOn(day, it) / 60 } ?: 0.0
     private val daySun: SunFunction = if (atMidnight) fixedSunOn(day) else sunOn(day, "standard")
     private val noon = 12 - lng / 15
 
@@ -951,13 +964,17 @@ private class Solver(
 
     /** The hour angle, iterated: the UT hour at which the sun is at [altitude]. Null where it never is. */
     private fun iterate(altitude: Altitude, morning: Boolean, event: String?, lat: Double, tuned: Boolean): Double? {
-        val hour = if (tuned) hour(event) else null
+        val hours3 = if (tuned && event == "asr") asrHours else null
+        val hour = if (hours3 != null) hours3[1] else if (tuned) hour(event) else null
         val sun = if (tuned) sunFor(event) else daySun
         val added = (if (tuned) altitudes.number(event) ?: 0.0 else 0.0) * D2R
         var t = hour ?: transit
-        val noonDeclination = if (event == "asr" && asrShadow) sun(transit).first else null
+        val noonDeclination =
+            if (hours3 != null) sun(hours3[0]).first else if (event == "asr" && asrShadow) sun(transit).first else null
         val noonEquation =
-            if (tuned && sunAt.obj(event)?.text("equation") == "noon") sun(transit).second else null
+            if (hours3 != null) sun(hours3[2]).second
+            else if (tuned && sunAt.obj(event)?.text("equation") == "noon") sun(transit).second
+            else null
         var sinAltitude = if (altitude is Altitude.Degrees) sin(altitude.degrees * D2R + added) else 0.0
         repeat(if (atMidnight || hour != null) 1 else 4) {
             val (decl, eot) = sun(t)
@@ -978,9 +995,10 @@ private class Solver(
     /** One solution at [lat]. A tuned event's own hour and altitude are used only when they stay close to the plain one. */
     private fun at(altitude: Altitude, morning: Boolean, event: String?, lat: Double): Double? {
         val plain = iterate(altitude, morning, event, lat, tuned = false)
-        val hasTuning = (event != null && event in sunAt) || (altitudes.number(event)?.let { it != 0.0 } ?: false)
+        val hasTuning = event != null && (event in sunAt || (altitudes.number(event) ?: 0.0) != 0.0 ||
+            (event == "asr" && asrHours != null) || waveAll)
         if (plain == null || !hasTuning) return plain
-        val fitted = iterate(altitude, morning, event, lat, tuned = true)
+        val fitted = iterate(altitude, morning, event, lat, tuned = true)?.let { if (waveAll) it + wave else it }
         // Far from the authority's own country a fitted setting can move a time by hours: then it is left out.
         return if (fitted != null && abs(fitted - plain) * 60 <= 5) fitted else plain
     }
@@ -1032,6 +1050,7 @@ private fun seasonal(coefficients: List<Pair<Double, Double>>, lat: Double, day:
 
 /** Unrounded minutes after local midnight of each time of a day that exists. Empty on a polar day or night. */
 private fun compute(c: Calc, day: Long): Map<String, Double> {
+    c.v.obj("monthly")?.let { return monthlyTimes(c, it, day) }
     val times = computeOn(c, day)
     val year = c.v.number("year") ?: return times
     if (times.isEmpty()) return times
@@ -1041,6 +1060,41 @@ private fun compute(c: Calc, day: Long): Map<String, Double> {
     val tableDay = daysFromCivil(year.toInt(), date.month, 1) + date.day - 1
     val printed = computeOn(c, tableDay)
     return times.mapValues { (name, x) -> printed[name]?.takeIf { abs(it - x) <= 5 } ?: x }
+}
+
+/** The middle day of the lunar month a day is in, within a day of the calendar's. */
+private fun monthMiddle(day: Long): Long {
+    val month = floor((day - 7.9) / 29.530588861)
+    return ceil(7.9 + month * 29.530588861).toLong() + 14
+}
+
+/**
+ * The table of another town plus whole minutes, set once per lunar month: the difference between two latitudes on its
+ * middle day. Those minutes were printed, so of the caller's options only Asr's shadow has a part in them.
+ */
+private fun monthlyTimes(c: Calc, monthly: Settings, day: Long): Map<String, Double> {
+    fun at(v: Settings, lat: Double, lng: Double) =
+        Calc(v, lat, lng, c.offset, c.asr, c.ramadan, c.steps, c.elevation, c.height, c.imsakMinutes)
+    val lat = monthly.num("lat")
+    val lng = monthly.num("lng")
+    fun printed(v: Settings) = Calc(v, lat, lng, c.offset, c.asr, false, emptyList(), null, null, null)
+    val latitudes = monthly.obj("latitudes").orEmpty()
+    val minutes = monthly.obj("minutes").orEmpty()
+    val times = LinkedHashMap(compute(at(c.v - "monthly", lat, lng), day))
+    val plain = c.v.filterKeys { it in listOf("fajrAngle", "ishaAngle", "ishaMinutes") }
+    val middle = monthMiddle(day)
+    val there = computeOn(printed(plain), middle)
+    val here = computeOn(printed(plain + ("latitudes" to latitudes)), middle)
+    val ownDay = computeOn(at(plain, c.lat, c.lng), day)
+    if (listOf(times, there, here, ownDay).any { it.isEmpty() }) return emptyMap()
+    for ((name, x) in times.toList()) {
+        val own = if (name == "imsak" || name == "suhoorEnd") "fajr" else name
+        val a = here[own]
+        val b = there[own]
+        if (a == null || b == null) times.remove(name) else times[name] = x + floor(a - b + (minutes.number(own) ?: 0.0) + 0.5)
+    }
+    times["sunset"] = ownDay.getValue("sunset")
+    return times
 }
 
 private fun computeOn(c: Calc, day: Long): Map<String, Double> {
@@ -1064,8 +1118,8 @@ private fun computeOn(c: Calc, day: Long): Map<String, Double> {
         if (lower > 0 && solve(Altitude.Degrees(horizon + lower), true, "sunrise") != null &&
             solve(Altitude.Degrees(horizon + lower), false, "sunset") != null
         ) {
-            val ground = Calc(v, c.lat, c.lng, c.offset, c.asr, c.ramadan, c.steps, c.elevation, 0.0, c.imsakMinutes)
-            return computeOn(ground, day).filterKeys { it == "dhuhr" || it == "asr" }
+            val below = Calc(v, c.lat, c.lng, c.offset, c.asr, c.ramadan, c.steps, c.elevation, 0.0, c.imsakMinutes)
+            return computeOn(below, day).filterKeys { it == "dhuhr" || it == "asr" }
         }
         // No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
         val near = c.steps.firstOrNull { it.text("kind") == "nearest_latitude" }
@@ -1083,7 +1137,7 @@ private fun computeOn(c: Calc, day: Long): Map<String, Double> {
     val r = LinkedHashMap<String, Double>()
     r["sunrise"] = sunrise + (v.number("sunriseSafetyMinutes") ?: 0.0) - extra
     r["sunset"] = plain ?: sunset
-    r["dhuhr"] = (solver.transit + c.offset) * 60 + (v.number("dhuhrSafetyMinutes") ?: 0.0) + extra
+    r["dhuhr"] = (solver.transit + solver.wave + c.offset) * 60 + (v.number("dhuhrSafetyMinutes") ?: 0.0) + extra
     val shadow = Altitude.Shadow(if (c.asr == "hanafi") 2.0 else 1.0)
     val asr = solve(shadow, false, "asr")
     if (asr != null) r["asr"] = asr + (v.number("asrSafetyMinutes") ?: 0.0) + extra

@@ -308,16 +308,21 @@ function checkParameters(method: MethodParameters): void {
 		throw new RangeError('method needs an ishaAngle or ishaMinutes');
 }
 
+/** Abbreviations that browsers read as some zone, often not the one meant: "AST" is Alaska, not Arabia. No IANA names. */
+const ABBREVIATIONS = 'ACT AET AGT ART AST BET BST CAT CNT CST CTT EAT ECT IET IST JST MIT NET NST PLT PNT PRT PST SST VST'.split(' ');
+
 const OPTIONS = [
 	'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'match', 'elevation', 'height', 'imsakMinutes',
 	'ramadan', 'adjustments'
 ];
+/** Names other libraries use. Left unnoticed they would give another school's Asr, or unadjusted times. */
+const OTHER_NAMES: Record<string, string> = { madhab: 'asr', madhhab: 'asr', asrmethod: 'asr', adjustment: 'adjustments' };
 const plain = (name: string) => name.replace(/[-_]/g, '').toLowerCase();
 
 /** Other fields may be there, as in a stored place with a name, but not a misspelt option: it would be ignored silently. */
 function checkNames(o: object): void {
 	for (const name of Object.keys(o)) {
-		const meant = OPTIONS.includes(name) ? undefined : OPTIONS.find((option) => plain(option) === plain(name));
+		const meant = OPTIONS.includes(name) ? undefined : OPTIONS.find((option) => plain(option) === plain(name)) ?? (Object.hasOwn(OTHER_NAMES, plain(name)) ? OTHER_NAMES[plain(name)] : undefined);
 		if (meant) throw new RangeError(`unknown option '${name}': write ${meant}`);
 	}
 }
@@ -330,6 +335,8 @@ function checkOptions(o: PrayerTimesOptions): void {
 	// Without this, a missing zone would silently become the machine's own.
 	if (typeof o.timeZone !== 'string' || o.timeZone === '')
 		throw new RangeError("timeZone is required, for example 'Asia/Riyadh'");
+	if (ABBREVIATIONS.includes(o.timeZone.toUpperCase()))
+		throw new RangeError(`timeZone '${o.timeZone}' is an abbreviation: write a name such as 'Asia/Riyadh'`);
 	if (typeof o.method !== 'string') checkParameters(o.method);
 	if (o.asr !== undefined) checkOneOf('asr', o.asr, ['standard', 'hanafi']);
 	if (o.match !== undefined) checkOneOf('match', o.match, ['cautious', 'closest']);
@@ -487,6 +494,7 @@ export function prayerAt(
 	instant: Date = new Date()
 ): PrayerNow {
 	checkOptions(options);
+	if ('date' in options) throw new RangeError('prayerAt takes an instant, not a date');
 	checkInstant('instant', instant);
 	const today = dayNumber(localDate(instant, options.timeZone));
 	const events = [skipped(today - 1, options.timeZone) ? -2 : -1, 0, 1]
@@ -503,10 +511,10 @@ export function prayerAt(
 			];
 		})
 		.filter((e): e is { prayer: Prayer | null; at: Date } => e.at !== null)
-		// An Isha that would begin together with Fajr has no time of its own.
+		// A Maghrib or Isha that would begin together with Fajr has no time of its own.
 		.filter(
 			(e, _, all) =>
-				e.prayer !== 'isha' || !all.some((f) => f.prayer === 'fajr' && +f.at === +e.at)
+				(e.prayer !== 'maghrib' && e.prayer !== 'isha') || !all.some((f) => f.prayer === 'fajr' && +f.at === +e.at)
 		)
 		.sort((a, b) => a.at.getTime() - b.at.getTime());
 	const next = events.find((e) => e.prayer !== null && e.at > instant);

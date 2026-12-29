@@ -1,6 +1,6 @@
 <?php
 /*
- * Islamic prayer times in one file. PHP 7.4 or later, no dependencies beyond the always-enabled extensions and json.
+ * Islamic prayer times 0.1.1 in one file. PHP 7.4 or later, no dependencies beyond the always-enabled extensions and json.
  *
  * Copy this file into your project and load it with require_once:
  *
@@ -27,6 +27,9 @@
  */
 
 namespace QuranGallery;
+
+// Two plugins may each carry a copy: the first one loaded serves both.
+if (!class_exists(PrayerTimes::class, false)) {
 
 /**
  * Prayer times of one place: calculation, options and results. Every method is static; the class holds no state
@@ -745,7 +748,7 @@ final class PrayerTimes
                 $events[] = [$day * 86400000 + (3 - $o['lng'] / 15) * 3600000, null, count($events)];
             }
         }
-        // An Isha that would begin together with Fajr has no time of its own.
+        // A Maghrib or Isha that would begin together with Fajr has no time of its own.
         $fajrs = [];
         foreach ($events as $event) {
             if ($event[1] === 'fajr') {
@@ -753,7 +756,7 @@ final class PrayerTimes
             }
         }
         $events = array_filter($events, function ($event) use ($fajrs) {
-            return !($event[1] === 'isha' && isset($fajrs[$event[0]]));
+            return !(in_array($event[1], ['maghrib', 'isha'], true) && isset($fajrs[$event[0]]));
         });
         // Equal times keep their order of insertion, as a stable sort does.
         usort($events, function ($a, $b) {
@@ -1062,10 +1065,11 @@ final class PrayerTimes
     /** Days since 1970-01-01 of the date that an instant has in a zone. */
     private static function localDayOf(\DateTimeZone $zone, \DateTimeInterface $instant): int
     {
-        if ($instant->getTimestamp() < -62135596800 || $instant->getTimestamp() > 253402300799) {
+        $seconds = (int) $instant->format('U');
+        if ($seconds < -62135596800 || $seconds > 253402300799) {
             throw new \InvalidArgumentException('the instant is out of range: expected a year from 1 to 9999');
         }
-        return (int) floor(($instant->getTimestamp() + $zone->getOffset($instant)) / 86400);
+        return (int) floor(($seconds + $zone->getOffset($instant)) / 86400);
     }
 
     /** A place that moved across the date line skipped a day, as Samoa did on 30 December 2011. */
@@ -1077,8 +1081,8 @@ final class PrayerTimes
     /** Days since 1970-01-01 of a proleptic Gregorian date. */
     private static function dayOf(int $year, int $month, int $day): int
     {
-        $midnight = new \DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day), self::utc());
-        return intdiv($midnight->getTimestamp(), 86400);
+        // Not from text: a year after 9999, which the days after that date need, would be misread.
+        return intdiv((new \DateTimeImmutable('@0'))->setDate($year, $month, $day)->getTimestamp(), 86400);
     }
 
     /** The UTC midnight of a day number, for reading its calendar date. */
@@ -1087,10 +1091,13 @@ final class PrayerTimes
         return new \DateTimeImmutable('@' . ($day * 86400));
     }
 
-    /** Milliseconds since 1970, rounded down to the millisecond. */
+    /**
+     * Milliseconds since 1970, rounded down to the millisecond. In the hour that a clock change repeats, getTimestamp()
+     * of PHP 7.4 is an hour late; format('U') is right.
+     */
     private static function millis(\DateTimeInterface $instant): int
     {
-        return $instant->getTimestamp() * 1000 + intdiv((int) $instant->format('u'), 1000);
+        return (int) $instant->format('U') * 1000 + intdiv((int) $instant->format('u'), 1000);
     }
 
     /** An instant in milliseconds, as a DateTimeImmutable in the place's own zone. */
@@ -1320,6 +1327,9 @@ final class PrayerTimes
     /** Minutes after midnight, in local time, of each time that exists. Empty on a polar day or night. */
     private static function compute(array $v, int $day, array $place): array
     {
+        if (isset($v['monthly'])) {
+            return self::monthlyTimes($v, $v['monthly'], $day, $place);
+        }
         $times = self::computeOn($v, $day, $place);
         if (!isset($v['year']) || !$times) {
             return $times;
@@ -1334,6 +1344,43 @@ final class PrayerTimes
             $out[$name] = (isset($printed[$name]) && abs($printed[$name] - $x) <= 5) ? $printed[$name] : $x;
         }
         return $out;
+    }
+
+    /** The middle day of the lunar month a day is in, within a day of the calendar's. */
+    private static function monthMiddle(int $day): int
+    {
+        $month = floor(($day - 7.9) / 29.530588861);
+        return (int) ceil(7.9 + $month * 29.530588861) + 14;
+    }
+
+    /**
+     * The table of another town plus whole minutes, set once per lunar month: the difference between two latitudes on
+     * its middle day. Those minutes were printed, so of the caller's options only Asr's shadow has a part in them.
+     */
+    private static function monthlyTimes(array $v, array $monthly, int $day, array $place): array
+    {
+        $base = array_merge($place, ['lat' => (float) $monthly['lat'], 'lng' => (float) $monthly['lng']]);
+        $plain = array_intersect_key($v, ['fajrAngle' => 1, 'ishaAngle' => 1, 'ishaMinutes' => 1]);
+        unset($v['monthly']);
+        $times = self::compute($v, $day, $base);
+        $middle = self::monthMiddle($day);
+        $printed = array_merge($base, ['ramadan' => false, 'steps' => [], 'elevation' => null, 'height' => null, 'imsakMinutes' => null]);
+        $there = self::computeOn($plain, $middle, $printed);
+        $here = self::computeOn($plain + ['latitudes' => $monthly['latitudes']], $middle, $printed);
+        $ownDay = self::computeOn($plain, $day, $place);
+        if (!$times || !$there || !$here || !$ownDay) {
+            return [];
+        }
+        foreach ($times as $name => $x) {
+            $own = $name === 'imsak' || $name === 'suhoorEnd' ? 'fajr' : $name;
+            if (!isset($here[$own], $there[$own])) {
+                unset($times[$name]);
+                continue;
+            }
+            $times[$name] = $x + floor($here[$own] - $there[$own] + ($monthly['minutes'][$own] ?? 0) + 0.5);
+        }
+        $times['sunset'] = $ownDay['sunset'];
+        return $times;
     }
 
     /** The unrounded times of one solar day, in minutes after local midnight. */
@@ -1380,7 +1427,7 @@ final class PrayerTimes
         $r = [
             'sunrise' => $sunrise + ($v['sunriseSafetyMinutes'] ?? 0) - $extra,
             'sunset' => $plain === null ? $sunset : $plain,
-            'dhuhr' => ($solver['transit'] + $offset) * 60 + ($v['dhuhrSafetyMinutes'] ?? 0) + $extra,
+            'dhuhr' => ($solver['transit'] + $solver['wave'] + $offset) * 60 + ($v['dhuhrSafetyMinutes'] ?? 0) + $extra,
         ];
         $shadow = ['asr', $asr === 'hanafi' ? 2 : 1];
         $x = $solve($shadow, false, 'asr');
@@ -1564,6 +1611,9 @@ final class PrayerTimes
             'latitudes' => $v['latitudes'] ?? [],
             'second' => $v['second'] ?? [],
             'asrShadow' => isset($v['asrShadow']),
+            'asrHours' => $v['asrHours'] ?? null,
+            'wave' => isset($v['noonWave']) ? self::waveOn($day, $v['noonWave']) / 60 : 0.0,
+            'waveAll' => !empty($v['noonWave']['all']),
             'sun' => $sun,
             'noon' => 12 - $lng / 15,
         ];
@@ -1578,6 +1628,17 @@ final class PrayerTimes
             }
         }
         return $s;
+    }
+
+    /** Minutes the wave adds on a day, from the sun's longitude to about a hundredth of a degree. */
+    private static function waveOn(int $day, array $wave): float
+    {
+        $n = $day + 2440587.5 - 2451545 + 0.2;
+        $longitude = fmod(280.46 + 0.9856474 * $n + 1.915 * sin((357.528 + 0.9856003 * $n) * self::D2R), 360);
+        $longitude += $longitude < 0 ? 360 : 0;
+        return $longitude >= $wave['from'] && $longitude < $wave['to']
+            ? $wave['minutes'] * cos(2 * ($longitude - ($wave['phase'] ?? 0)) * self::D2R)
+            : 0.0;
     }
 
     /** The UT hour at which an event's sun is taken, or null. An empty event reads nothing. */
@@ -1603,7 +1664,8 @@ final class PrayerTimes
      */
     private static function iterate(array $s, $altitude, bool $morning, string $event, float $lat, bool $tuned): ?float
     {
-        $hour = $tuned ? self::sunHour($s, $event) : null;
+        $hours3 = $tuned && $event === 'asr' ? $s['asrHours'] : null;
+        $hour = $hours3 !== null ? $hours3[1] : ($tuned ? self::sunHour($s, $event) : null);
         $sun = $tuned ? self::sunFor($s, $event) : $s['sun'];
         $added = ($tuned ? ($s['altitudes'][$event] ?? 0) : 0) * self::D2R;
         $t = $hour === null ? $s['transit'] : $hour;
@@ -1611,6 +1673,10 @@ final class PrayerTimes
         $noonDecl = ($event === 'asr' && $s['asrShadow']) ? $sun($s['transit'])[0] : null;
         $equation = $tuned ? ($s['sunAt'][$event]['equation'] ?? null) : null;
         $noonEot = $equation === 'noon' ? $sun($s['transit'])[1] : null;
+        if ($hours3 !== null) {
+            $noonDecl = $sun($hours3[0])[0];
+            $noonEot = $sun($hours3[2])[1];
+        }
         $sinAlt = $shadow === null ? sin($altitude * self::D2R + $added) : 0.0;
         $rounds = ($s['atMidnight'] || $hour !== null) ? 1 : 4;
         for ($i = 0; $i < $rounds; $i++) {
@@ -1638,11 +1704,15 @@ final class PrayerTimes
     {
         $plain = self::iterate($s, $altitude, $morning, $event, $lat, false);
         $tilted = ($s['altitudes'][$event] ?? 0) != 0;
-        if ($plain === null || !(isset($s['sunAt'][$event]) || $tilted)) {
+        $fitted = isset($s['sunAt'][$event]) || $tilted || ($event === 'asr' && $s['asrHours'] !== null);
+        if ($plain === null || $event === '' || !($fitted || $s['waveAll'])) {
             return $plain;
         }
         // Far from the authority's own country a fitted setting can move a time by hours: then it is left out.
         $tuned = self::iterate($s, $altitude, $morning, $event, $lat, true);
+        if ($tuned !== null && $s['waveAll']) {
+            $tuned += $s['wave'];
+        }
         return ($tuned !== null && abs($tuned - $plain) * 60 <= 5) ? $tuned : $plain;
     }
 
@@ -1775,4 +1845,5 @@ final class PrayerTimes
         }
         return self::$rules;
     }
+}
 }

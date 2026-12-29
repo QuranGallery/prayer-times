@@ -27,7 +27,7 @@ function sameInstant(?DateTimeInterface $a, ?DateTimeInterface $b): bool
     if ($a === null || $b === null) {
         return $a === $b;
     }
-    return $a->getTimestamp() === $b->getTimestamp() && $a->format('u') === $b->format('u');
+    return (int) $a->format('U') === (int) $b->format('U') && $a->format('u') === $b->format('u');
 }
 
 foreach ($cases['times'] as [$options, $expected]) {
@@ -38,7 +38,7 @@ foreach ($cases['times'] as [$options, $expected]) {
         $midnight = (new DateTimeImmutable($t['date'] . ' 00:00:00', $utc))->getTimestamp();
         foreach ($expected as $name => $minutes) {
             $at = $t[$name];
-            $got = $at === null ? null : ($at->getTimestamp() - $midnight + (int) $at->format('u') / 1e6) / 60;
+            $got = $at === null ? null : ((int) $at->format('U') - $midnight + (int) $at->format('u') / 1e6) / 60;
             if (($got === null) !== ($minutes === null) || ($got !== null && abs($got - $minutes) > 1e-4)) {
                 $failures[] = json_encode($options) . " $name: expected " . json_encode($minutes)
                     . ', got ' . json_encode($got);
@@ -70,7 +70,7 @@ foreach ($cases['night'] as [$options, $middle, $last]) {
         $parts = PrayerTimes::nightParts($options);
         $midnight = (new DateTimeImmutable($options['date'] . ' 00:00:00', $utc))->getTimestamp();
         foreach (['midnight' => $middle, 'lastThird' => $last] as $name => $minutes) {
-            $got = $parts[$name] === null ? null : ($parts[$name]->getTimestamp() - $midnight) / 60;
+            $got = $parts[$name] === null ? null : ((int) $parts[$name]->format('U') - $midnight) / 60;
             if ($got != $minutes || ($got === null) !== ($minutes === null)) {
                 $failures[] = 'night ' . json_encode($options) . " $name: expected " . json_encode($minutes) . ', got ' . json_encode($got);
             }
@@ -92,6 +92,8 @@ foreach ($cases['qibla'] as [$lat, $lng, $degrees]) {
     }
 }
 
+// Only PHP and JavaScript take options by name without a check of the language itself.
+$cases['invalid'][] = ['adjustment' => ['dhuhr' => 2]];
 foreach ($cases['invalid'] as $bad) {
     $total++;
     try {

@@ -1,4 +1,4 @@
-"""Islamic prayer times in one file. Python 3.9 or later, no dependencies.
+"""Islamic prayer times 0.1.1 in one file. Python 3.9 or later, no dependencies.
 
 Copy this file into your project:
 
@@ -17,6 +17,8 @@ substantial portions of the software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT 
 
 Calculation settings are generated from the project's source. Do not edit between BEGIN DATA and END DATA.
 """
+# The options are checked when the program runs, and the settings are JSON.
+# mypy: allow-untyped-defs, allow-untyped-calls, allow-incomplete-defs, no-warn-return-any
 from __future__ import annotations
 
 import json
@@ -108,8 +110,8 @@ def prayer_times(
     try:
         day = _local_day(o, date)
         if date is not None and not isinstance(date, datetime) and _skipped(day, o.zone):
-            return _result(o, {'date': _civil(day).isoformat()})
-        return _result(o, _times_on(o, day))
+            return _result(o, day, {})
+        return _result(o, day, _times_on(o, day))
     except OverflowError as e:
         raise ValueError(f'date {date!r} is at the edge of what Python can represent') from e
 
@@ -167,9 +169,9 @@ def _prayer_at(o: _Options, instant: datetime) -> PrayerNow:
         else:
             # A day with no times at all ends the evening before it, 3 hours after midnight by the sun.
             events.append((day * 86_400_000 + (3 - o.lng / 15) * 3_600_000, None))
-    # An Isha that would begin together with Fajr has no time of its own.
+    # A Maghrib or Isha that would begin together with Fajr has no time of its own.
     fajrs = {at for at, prayer in events if prayer == 'fajr'}
-    events = sorted((e for e in events if e[1] != 'isha' or e[0] not in fajrs), key=lambda e: e[0])
+    events = sorted((e for e in events if e[1] not in ('maghrib', 'isha') or e[0] not in fajrs), key=lambda e: e[0])
     current = next((prayer for at, prayer in reversed(events) if at <= now), None)
     coming = next(((at, prayer) for at, prayer in events if prayer and at > now), None)
     return PrayerNow(current, coming and coming[1], coming and o.at(coming[0]))
@@ -333,7 +335,10 @@ def _local_day(o: _Options, date: Any) -> int:
     elif isinstance(date, str):
         if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', date):
             raise ValueError(f'invalid date {date!r}: expected YYYY-MM-DD')
-        date = Date(int(date[:4]), int(date[5:7]), int(date[8:]))
+        try:
+            date = Date(int(date[:4]), int(date[5:7]), int(date[8:]))
+        except ValueError as e:
+            raise ValueError(f'invalid date {date!r}: {e}') from None
     elif not isinstance(date, Date):
         raise ValueError(f'invalid date {date!r}')
     return date.toordinal() - _EPOCH_ORDINAL
@@ -345,16 +350,18 @@ def _civil(day: int) -> Date:
     return Date.fromordinal(day + _EPOCH_ORDINAL)
 
 
-def _result(o: _Options, times: Dict[str, float]) -> PrayerTimes:
+def _result(o: _Options, day: int, times: Dict[str, int]) -> PrayerTimes:
     at = lambda name: o.at(times[name]) if name in times else None
-    return PrayerTimes(times['date'], at('imsak'), at('suhoorEnd'), at('fajr'), at('sunrise'), at('dhuhr'), at('asr'),
+    return PrayerTimes(_civil(day).isoformat(), at('imsak'), at('suhoorEnd'), at('fajr'), at('sunrise'), at('dhuhr'), at('asr'),
                        at('sunset'), at('maghrib'), at('isha'))
 
 
 def _utc_offset(day: int, zone: tzinfo) -> float:
     """UTC offset in hours at 12:00 local time."""
     def at(hours: float) -> float:
-        return (_EPOCH + timedelta(days=day, hours=12 + hours)).astimezone(zone).utcoffset() / timedelta(hours=1)
+        offset = (_EPOCH + timedelta(days=day, hours=12 + hours)).astimezone(zone).utcoffset()
+        assert offset is not None  # the zone was checked
+        return offset / timedelta(hours=1)
 
     before, after = at(-16), at(14)  # before and after local noon in every zone
     # On a day the clocks change, the new offset applies only when noon is unambiguously after the change.
@@ -400,8 +407,8 @@ def _steps(o: _Options, v: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [] if rule == 'none' or 'seasonalRule' in v else _RULES['highLatitudeRules'][rule]
 
 
-def _times_on(o: _Options, day: int) -> Dict[str, Any]:
-    """Milliseconds since 1970 of each time that exists, and the date."""
+def _times_on(o: _Options, day: int) -> Dict[str, int]:
+    """Milliseconds since 1970 of each time that exists."""
     times = _uncapped(o, day)
     dhuhr, isha = times.get('dhuhr'), times.get('isha')
     # On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
@@ -444,11 +451,10 @@ def _uncapped(o: _Options, day: int) -> Dict[str, Any]:
             del t['isha']
 
     midnight = solar_day * 86_400_000 - offset * 3_600_000
-    out: Dict[str, Any] = {n: floor(midnight + (x + o.adjustments.get('fajr' if n == 'imsak' else n, 0)) * 60_000 + 0.5) for n, x in t.items()}
+    out = {n: floor(midnight + (x + o.adjustments.get('fajr' if n == 'imsak' else n, 0)) * 60_000 + 0.5) for n, x in t.items()}
     for name in ('imsak', 'suhoorEnd'):
         if name in out:
             out[name] = min(out[name], out['fajr'])
-    out['date'] = _civil(day).isoformat()
     return out
 
 
@@ -545,6 +551,13 @@ def _sun_on(day: int, formula: str) -> Callable[[float], _Pair]:
     return at
 
 
+def _wave_on(day: int, minutes: float, to: float, phase: float = 0, all: bool = False, **start: float) -> float:
+    """Minutes the wave adds on a day, from the sun's longitude to about a hundredth of a degree."""
+    n = day + 2440587.5 - 2451545 + 0.2
+    longitude = (280.46 + 0.9856474 * n + 1.915 * sin((357.528 + 0.9856003 * n) * _D2R)) % 360
+    return minutes * cos(2 * (longitude - phase) * _D2R) if start['from'] <= longitude < to else 0.0
+
+
 class _Solver:
     """Solar transit and the hours (UT) at which the sun reaches an altitude, for one day at one place."""
 
@@ -552,7 +565,9 @@ class _Solver:
         self.day, self.lat, self.lng, self.at_midnight = day, lat, lng, at_midnight
         self.sun_at, self.altitudes = v.get('sunAt', {}), v.get('altitudes', {})
         self.latitudes, self.second = v.get('latitudes', {}), v.get('second', {})
-        self.asr_shadow = 'asrShadow' in v
+        self.asr_shadow, self.asr_hours = 'asrShadow' in v, v.get('asrHours')
+        self.wave = _wave_on(day, **v['noonWave']) / 60 if 'noonWave' in v else 0.0
+        self.wave_all = v.get('noonWave', {}).get('all', False)
         if at_midnight:
             fixed = _standard_sun(day + 2440587.5)
             self.sun = lambda ut: fixed
@@ -579,14 +594,18 @@ class _Solver:
 
     def _iterate(self, altitude, morning: bool, event: Optional[str], lat: float, tuned: bool) -> Optional[float]:
         """`altitude` is degrees, or the length of the Asr shadow as ('asr', factor)."""
-        hour = self._hour(event) if tuned else None
+        hours3 = self.asr_hours if tuned and event == 'asr' else None
+        hour = hours3[1] if hours3 else self._hour(event) if tuned else None
         sun = self._sun(event) if tuned else self.sun
         added = (self.altitudes.get(event, 0) if tuned else 0) * _D2R
         t = self.transit if hour is None else hour
         shadow = altitude[1] if isinstance(altitude, tuple) else None
+        angle = 0.0 if isinstance(altitude, tuple) else altitude
         noon_decl = sun(self.transit)[0] if event == 'asr' and self.asr_shadow else None
         noon_eot = sun(self.transit)[1] if tuned and self.sun_at.get(event, {}).get('equation') == 'noon' else None
-        sin_alt = sin(altitude * _D2R + added) if shadow is None else 0.0
+        if hours3:
+            noon_decl, noon_eot = sun(hours3[0])[0], sun(hours3[2])[1]
+        sin_alt = sin(angle * _D2R + added) if shadow is None else 0.0
         for _ in range(1 if self.at_midnight or hour is not None else 4):
             decl, eot = sun(t)
             if shadow is not None:
@@ -603,9 +622,12 @@ class _Solver:
 
     def _at(self, altitude, morning: bool, event: Optional[str], lat: float) -> Optional[float]:
         plain = self._iterate(altitude, morning, event, lat, False)
-        if plain is None or not (event in self.sun_at or self.altitudes.get(event)):
+        fitted = event in self.sun_at or self.altitudes.get(event) or (event == 'asr' and self.asr_hours)
+        if plain is None or event is None or not (fitted or self.wave_all):
             return plain
         tuned = self._iterate(altitude, morning, event, lat, True)
+        if tuned is not None and self.wave_all:
+            tuned += self.wave
         # Far from the authority's own country a fitted setting can move a time by hours: then it is left out.
         return tuned if tuned is not None and abs(tuned - plain) * 60 <= 5 else plain
 
@@ -644,6 +666,8 @@ def _seasonal(coefficients, lat: float, day: int) -> float:
 
 def _compute(v, day, *place) -> Dict[str, float]:
     """Unrounded minutes after local midnight. Empty on a polar day or night."""
+    if 'monthly' in v:
+        return _monthly_times(v, v['monthly'], day, *place)
     times = _compute_on(v, day, *place)
     if 'year' not in v or not times:
         return times
@@ -653,6 +677,35 @@ def _compute(v, day, *place) -> Dict[str, float]:
     table_day = Date(v['year'], date.month, 1).toordinal() + date.day - 1 - _EPOCH_ORDINAL
     printed = _compute_on(v, table_day, *place)
     return {n: printed[n] if n in printed and abs(printed[n] - x) <= 5 else x for n, x in times.items()}
+
+
+def _month_middle(day: int) -> int:
+    """The middle day of the lunar month a day is in, within a day of the calendar's."""
+    month = floor((day - 7.9) / 29.530588861)
+    return ceil(7.9 + month * 29.530588861) + 14
+
+
+def _monthly_times(v, monthly, day, lat, lng, *rest) -> Dict[str, float]:
+    """The table of another town plus whole minutes, set once per lunar month: the difference between two latitudes on its
+    middle day. Those minutes were printed, so of the caller's options only Asr's shadow has a part in them."""
+    base = monthly['lat'], monthly['lng']
+    times = _compute({k: x for k, x in v.items() if k != 'monthly'}, day, *base, *rest)
+    plain = {k: v[k] for k in ('fajrAngle', 'ishaAngle', 'ishaMinutes') if k in v}
+    middle = _month_middle(day)
+    printed: Tuple[Any, ...] = (*rest[:2], False, [], None, None, None)
+    there = _compute_on(plain, middle, *base, *printed)
+    here = _compute_on({**plain, 'latitudes': monthly['latitudes']}, middle, *base, *printed)
+    own_day = _compute_on(plain, day, lat, lng, *rest)
+    if not (times and there and here and own_day):
+        return {}
+    for name in list(times):
+        own = 'fajr' if name in ('imsak', 'suhoorEnd') else name
+        if own not in here or own not in there:
+            del times[name]
+            continue
+        times[name] += floor(here[own] - there[own] + monthly['minutes'].get(own, 0) + 0.5)
+    times['sunset'] = own_day['sunset']
+    return times
 
 
 def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height, imsak_minutes) -> Dict[str, float]:
@@ -686,7 +739,7 @@ def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height
     r = {
         'sunrise': sunrise + v.get('sunriseSafetyMinutes', 0) - extra,
         'sunset': sunset if plain is None else plain,
-        'dhuhr': (solver.transit + offset) * 60 + v.get('dhuhrSafetyMinutes', 0) + extra,
+        'dhuhr': (solver.transit + solver.wave + offset) * 60 + v.get('dhuhrSafetyMinutes', 0) + extra,
     }
     shadow = ('asr', 2 if asr == 'hanafi' else 1)
     x = solve(shadow, False, 'asr')
@@ -758,13 +811,13 @@ def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height
         if step.get('night') == 'coming':
             following = local(_Solver(day + 1, lat, lng, at_midnight, v).solve(horizon, True, 'sunrise'))
         night_length = (sunrise if following is None else following) + 1440 - sunset
-        share = lambda angle: (angle / 60 if step['kind'] == 'angle_based' else step['fraction']) * night_length
+        portion = lambda angle: (angle / 60 if step['kind'] == 'angle_based' else step['fraction']) * night_length
         if for_fajr and (step['kind'] != 'angle_based' or 'fajrAngle' in v):
-            part = share(v.get('fajrAngle'))
+            part = portion(v.get('fajrAngle'))
             if fajr is None or sunrise - fajr > part:
                 fajr = sunrise - part
         if for_isha and 'ishaAngle' in v:
-            part = share(v['ishaAngle'])
+            part = portion(v['ishaAngle'])
             if isha is None or isha - sunset > part:
                 isha = sunset + part
 

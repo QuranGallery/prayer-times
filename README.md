@@ -35,6 +35,8 @@ Flutter, Swift, Kotlin, and an HTML tag for any website. One file each, no serve
 npm install github:QuranGallery/prayer-times
 ```
 
+From npm 12, add `--allow-git=all`: it refuses packages from a repository otherwise.
+
 ## Use
 
 ```ts
@@ -71,7 +73,8 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 | `ramadan` | Override Ramadan detection (Umm al-Qura calendar, 1883 to 2174; needed outside those years); changes only `umm-al-qura` and, with `match: 'closest'`, Maghrib of `muis` |
 | `adjustments` | Minutes to add per time, for example `{ dhuhr: 2 }` |
 
-A wrong value or a misspelt option throws a `RangeError` that names it. A date the place skipped has only `null` times: Samoa
+A wrong value throws a `RangeError` that names it. So does an option in other letters, such as `timezone`, and `madhab` for `asr`.
+Other unknown fields are ignored in JavaScript, so a stored place can have a name; TypeScript reports them. A date the place skipped has only `null` times: Samoa
 had no 30 December 2011.
 
 The result has `date`, `imsak`, `suhoorEnd`, `fajr`, `sunrise`, `dhuhr`, `asr`, `sunset`, `maghrib` and `isha`.
@@ -146,7 +149,8 @@ The confidence shown is that of the current version; older versions are often le
 | `wifaq-ul-ulama` | Wifaq ul Ulama | GB | low |
 | `yemen-awqaf` | General Authority for Awqaf and Guidance (Yemen) | YE | low |
 
-The exported `methods` object gives each version's dates, document, issuer and confidence.
+In JavaScript, the exported `methods` object gives each version's dates, document, issuer and confidence. The other languages
+give each method's name and country.
 
 **What confidence means.** Many authorities publish timetables but not the rule behind them. For those, the margins, and
 sometimes the angles, were worked out from the published times. It is our own judgement: `high` where the rule

@@ -1,4 +1,4 @@
-// Islamic prayer times in one file. Swift 5.9 or later, Foundation only.
+// Islamic prayer times 0.1.1 in one file. Swift 5.9 or later, Foundation only.
 //
 // Copy this file into your project:
 //
@@ -15,6 +15,9 @@
 //     clock.dateFormat = "HH:mm"
 //     let fajr = today.fajr.map(clock.string(from:))
 //
+// Any thread may call it. In an app whose default actor isolation is MainActor, as new Xcode projects set it, call it from the
+// main actor (a day takes well under a millisecond) or with await.
+//
 // Everything else is inside PrayerCalculator, so the names it adds to your project are PrayerCalculator, PrayerOptions,
 // PrayerMethod, PrayerDate, PrayerNow and PrayerError.
 //
@@ -26,7 +29,11 @@
 //
 // Calculation settings are generated from the project's source. Do not edit between BEGIN DATA and END DATA.
 
-import Foundation
+#if compiler(>=6.0)
+  public import Foundation
+#else
+  import Foundation
+#endif
 
 /// A wrong option, or data the calculation cannot use. The message names the option.
 public struct PrayerError: Error, LocalizedError, Sendable {
@@ -133,7 +140,8 @@ public enum PrayerCalculator {
     }
     let request = try Request(options)
     let today = try localDay(request, .instant(instant))
-    let now = instant.timeIntervalSince1970 * 1000
+    // A Date holds seconds: without rounding, the instant of a prayer could fall just before it.
+    let now = (instant.timeIntervalSince1970 * 1000).rounded()
     var events: [(at: Double, moment: Moment)] = []
     for day in [skipped(today - 1, zone: request.zone) ? today - 2 : today - 1, today, today + 1] {
       let times = try timesOn(request, day)
@@ -147,10 +155,10 @@ public enum PrayerCalculator {
         events.append((times[.dhuhr].map { $0 - 43_200_000 } ?? evening, .sunrise))
       }
     }
-    // An Isha that would begin together with Fajr has no time of its own.
+    // A Maghrib or Isha that would begin together with Fajr has no time of its own.
     let fajrs = Set(events.filter { $0.moment == .fajr }.map(\.at))
     let ordered = events.enumerated()
-      .filter { $0.element.moment != .isha || !fajrs.contains($0.element.at) }
+      .filter { ($0.element.moment != .maghrib && $0.element.moment != .isha) || !fajrs.contains($0.element.at) }
       .sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }
       .map(\.element)
     let current = ordered.last { $0.at <= now }
@@ -269,6 +277,9 @@ public enum PrayerCalculator {
     fileprivate var second: [String: Second]?
     fileprivate var year: Int?
     fileprivate var asrShadow: String?
+    fileprivate var asrHours: [Double]?
+    fileprivate var noonWave: NoonWave?
+    fileprivate var monthly: Monthly?
     fileprivate var north: North?
     fileprivate var towns: [Town]?
     fileprivate var atTown: Bool?
@@ -407,7 +418,11 @@ extension TimeZone {
     let isForeignOffset =
       (name.hasPrefix("GMT+") || name.hasPrefix("GMT-") || name.hasPrefix("UTC+")
         || name.hasPrefix("UTC-")) && name != "GMT+0" && name != "GMT-0"
-    if !isForeignOffset, name != "Factory", let zone = TimeZone(identifier: name) {
+    // It also reads abbreviations, often as another zone than the one meant: "AST" or "BST". EST, MST and HST are IANA names.
+    let isAbbreviation =
+      TimeZone.abbreviationDictionary[name] != nil && !["GMT", "UTC", "EST", "MST", "HST", "WET", "EET", "CET", "MET"].contains(name)
+      || PrayerCalculator.foreignAbbreviations.contains(name)
+    if !isForeignOffset, !isAbbreviation, name != "Factory", let zone = TimeZone(identifier: name) {
       return zone
     }
     throw PrayerError(
@@ -448,6 +463,9 @@ extension PrayerCalculator.MethodParameters {
     out.second = t.second ?? second
     out.year = t.year ?? year
     out.asrShadow = t.asrShadow ?? asrShadow
+    out.asrHours = t.asrHours ?? asrHours
+    out.noonWave = t.noonWave ?? noonWave
+    out.monthly = t.monthly ?? monthly
     out.north = t.north ?? north
     return out
   }
@@ -656,6 +674,10 @@ extension PrayerCalculator {
     }
   }
 
+  fileprivate static let foreignAbbreviations = Set(
+    "ACT AET AGT ART AST BET BST CAT CNT CST CTT EAT ECT IET IST JST MIT NET NST PLT PNT PRT PST SST VST"
+      .split(separator: " ").map(String.init))
+
   /// A place that moved across the date line skipped a day, as Samoa did on 30 December 2011.
   fileprivate static func skipped(_ day: Int, zone: TimeZone) -> Bool {
     utcOffset(day: day + 1, zone: zone) - utcOffset(day: day, zone: zone) >= 24
@@ -666,8 +688,9 @@ extension PrayerCalculator {
     guard (-62_135_596_800...253_402_300_799).contains(instant.timeIntervalSince1970) else {
       throw PrayerError("date is out of range: expected a year from 1 to 9999")
     }
-    let local = Int(floor(instant.timeIntervalSince1970)) + zone.secondsFromGMT(for: instant)
-    return floorDiv(local, 86_400)
+    // In Double: seconds after 2038 do not fit the 32-bit Int of older watches.
+    let local = floor(instant.timeIntervalSince1970) + Double(zone.secondsFromGMT(for: instant))
+    return Int(floor(local / 86_400))
   }
 
   fileprivate static func parseLocalDate(_ text: String) throws -> Int {
@@ -898,6 +921,15 @@ extension PrayerCalculator {
     case shadow(Double)
   }
 
+  /// Minutes the wave adds on a day, from the sun's longitude to about a hundredth of a degree.
+  fileprivate static func waveOn(_ day: Int, _ wave: NoonWave) -> Double {
+    let n = Double(day) + 2440587.5 - 2451545 + 0.2
+    let sum = 280.46 + 0.9856474 * n + 1.915 * sin((357.528 + 0.9856003 * n) * d2r)
+    let longitude = sum - 360 * floor(sum / 360)
+    guard longitude >= wave.from && longitude < wave.to else { return 0 }
+    return wave.minutes * cos(2 * (longitude - (wave.phase ?? 0)) * d2r)
+  }
+
   /// Solar transit and the hours (UT) at which the sun reaches an altitude, for one day at one place.
   fileprivate struct Solver {
     let day: Int
@@ -909,6 +941,10 @@ extension PrayerCalculator {
     let latitudes: [String: Double]
     let second: [String: Second]
     let asrShadow: Bool
+    let asrHours: [Double]?
+    /// Hours added to Dhuhr, or to every prayer.
+    let wave: Double
+    let waveAll: Bool
     /// The standard sun, for the whole day.
     let base: SunFunction
     let noon: Double
@@ -924,6 +960,9 @@ extension PrayerCalculator {
       latitudes = settings.latitudes ?? [:]
       second = settings.second ?? [:]
       asrShadow = settings.asrShadow != nil
+      asrHours = settings.asrHours
+      wave = settings.noonWave.map { waveOn(day, $0) / 60 } ?? 0
+      waveAll = settings.noonWave?.all == true
       if atMidnight {
         let fixed = standardSun(Double(day) + 2440587.5)
         base = { _ in fixed }
@@ -963,15 +1002,20 @@ extension PrayerCalculator {
     func iterate(_ altitude: Altitude, morning: Bool, event: String?, lat: Double, tuned: Bool)
       -> Double?
     {
-      let tunedHour = tuned ? hour(for: event) : nil
+      let hours3 = tuned && event == "asr" ? asrHours : nil
+      let tunedHour = hours3.map { $0[1] } ?? (tuned ? hour(for: event) : nil)
       let sun = tuned ? self.sun(for: event) : base
       let added = (tuned ? lookup(altitudes, event) ?? 0 : 0) * d2r
       var t = tunedHour ?? transit
       var shadow: Double?
       if case .shadow(let factor) = altitude { shadow = factor }
-      let noonDeclination: Double? = event == "asr" && asrShadow ? sun(transit).declination : nil
-      let noonEquation: Double? =
+      var noonDeclination: Double? = event == "asr" && asrShadow ? sun(transit).declination : nil
+      var noonEquation: Double? =
         tuned && lookup(sunAt, event)?.equation == "noon" ? sun(transit).equation : nil
+      if let hours3 {
+        noonDeclination = sun(hours3[0]).declination
+        noonEquation = sun(hours3[2]).equation
+      }
       var sinAlt = 0.0
       if case .degrees(let degrees) = altitude { sinAlt = sin(degrees * d2r + added) }
       let passes = atMidnight || tunedHour != nil ? 1 : 4
@@ -996,13 +1040,16 @@ extension PrayerCalculator {
     /// The event solved with its own data where that moves it by 5 minutes or less.
     func at(_ altitude: Altitude, morning: Bool, event: String?, lat: Double) -> Double? {
       let plain = iterate(altitude, morning: morning, event: event, lat: lat, tuned: false)
-      let tunable = lookup(sunAt, event) != nil || (lookup(altitudes, event) ?? 0) != 0
+      let tunable =
+        lookup(sunAt, event) != nil || (lookup(altitudes, event) ?? 0) != 0
+        || (event == "asr" && asrHours != nil) || (event != nil && waveAll)
       guard let plain, tunable else { return plain }
       // Far from the authority's own country a fitted setting can move a time by hours: then it is left out.
-      guard let tuned = iterate(altitude, morning: morning, event: event, lat: lat, tuned: true)
+      guard var tuned = iterate(altitude, morning: morning, event: event, lat: lat, tuned: true)
       else {
         return plain
       }
+      if waveAll { tuned += wave }
       return abs(tuned - plain) * 60 <= 5 ? tuned : plain
     }
 
@@ -1066,6 +1113,7 @@ extension PrayerCalculator {
 
   /// Unrounded minutes after local midnight, one per time that exists. Empty on a polar day or night.
   fileprivate static func compute(_ v: MethodParameters, _ day: Int, _ place: Place) -> [Moment: Double] {
+    if let monthly = v.monthly { return monthlyTimes(v, monthly, day, place) }
     let times = computeOn(v, day, place)
     guard let year = v.year, !times.isEmpty else { return times }
     // The authority prints the table of one year every year. Another year's sun may only move a time a little; where it
@@ -1082,6 +1130,49 @@ extension PrayerCalculator {
       }
     }
     return out
+  }
+
+  /// The middle day of the lunar month a day is in, within a day of the calendar's.
+  fileprivate static func monthMiddle(_ day: Int) -> Int {
+    let month = floor((Double(day) - 7.9) / 29.530588861)
+    return Int(ceil(7.9 + month * 29.530588861)) + 14
+  }
+
+  /// The table of another town plus whole minutes, set once per lunar month: the difference between two latitudes on its
+  /// middle day. Those minutes were printed, so of the caller's options only Asr's shadow has a part in them.
+  fileprivate static func monthlyTimes(
+    _ v: MethodParameters, _ monthly: Monthly, _ day: Int, _ place: Place
+  ) -> [Moment: Double] {
+    let base = Place(
+      lat: monthly.lat, lng: monthly.lng, offset: place.offset, asr: place.asr, ramadan: place.ramadan,
+      steps: place.steps, elevation: place.elevation, height: place.height, imsakMinutes: place.imsakMinutes)
+    var settings = v
+    settings.monthly = nil
+    var times = compute(settings, day, base)
+    var plain = MethodParameters()
+    plain.fajrAngle = v.fajrAngle
+    plain.ishaAngle = v.ishaAngle
+    plain.ishaMinutes = v.ishaMinutes
+    let middle = monthMiddle(day)
+    let printed = Place(
+      lat: monthly.lat, lng: monthly.lng, offset: place.offset, asr: place.asr, ramadan: false, steps: [],
+      elevation: nil, height: nil, imsakMinutes: nil)
+    let there = computeOn(plain, middle, printed)
+    var moved = plain
+    moved.latitudes = monthly.latitudes
+    let here = computeOn(moved, middle, printed)
+    let ownDay = computeOn(plain, day, place)
+    if times.isEmpty || there.isEmpty || here.isEmpty || ownDay.isEmpty { return [:] }
+    for (moment, x) in times {
+      let own = moment == .imsak || moment == .suhoorEnd ? Moment.fajr : moment
+      guard let a = here[own], let b = there[own] else {
+        times[moment] = nil
+        continue
+      }
+      times[moment] = x + floor(a - b + (monthly.minutes[own.rawValue] ?? 0) + 0.5)
+    }
+    times[.sunset] = ownDay[.sunset]
+    return times
   }
 
   fileprivate static func computeOn(_ v: MethodParameters, _ day: Int, _ place: Place) -> [Moment: Double] {
@@ -1135,7 +1226,7 @@ extension PrayerCalculator {
     var r: [Moment: Double] = [
       .sunrise: sunrise + (v.sunriseSafetyMinutes ?? 0) - extra,
       .sunset: plain ?? sunset,
-      .dhuhr: (solver.transit + place.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra,
+      .dhuhr: (solver.transit + solver.wave + place.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra,
     ]
     let shadow = Altitude.shadow(place.asr == "hanafi" ? 2 : 1)
     if let asr = solveLocal(shadow, morning: false, event: "asr") {
@@ -1431,11 +1522,31 @@ extension PrayerCalculator {
       out.second = try read("second")
       out.year = try read("year")
       out.asrShadow = try read("asrShadow")
+      out.asrHours = try read("asrHours")
+      out.noonWave = try read("noonWave")
+      out.monthly = try read("monthly")
       out.north = try read("north")
       out.towns = try read("towns")
       out.atTown = try read("atTown")
       parameters = out
     }
+  }
+
+  /// A slip in a program's solar noon, while the sun's longitude is between two values.
+  fileprivate struct NoonWave: Sendable, Decodable {
+    let minutes: Double
+    let from: Double
+    let to: Double
+    let phase: Double?
+    let all: Bool?
+  }
+
+  /// A table made from another town's, with whole minutes added that change once per lunar month.
+  fileprivate struct Monthly: Sendable, Decodable {
+    let lat: Double
+    let lng: Double
+    let latitudes: [String: Double]
+    let minutes: [String: Double]
   }
 
   /// A town with settings of its own, laid over the method's settings when it is the nearest.

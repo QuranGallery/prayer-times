@@ -302,6 +302,13 @@ test("'closest' leaves sunset as it is where no margin was fitted for it", () =>
 	assert.deepEqual(prayerTimes({ ...day, match: 'closest' }).sunset, prayerTimes(day).sunset);
 });
 
+test('names that would be passed over in silence are refused', () => {
+	for (const bad of [{ madhab: 'hanafi' }, { asrMethod: 'hanafi' }, { adjustment: { dhuhr: 2 } }, { timezone: 'UTC' }])
+		assert.throws(() => prayerTimes({ ...makkah, ...bad }), RangeError);
+	assert.throws(() => prayerAt({ ...makkah, date: '2026-01-01' }), RangeError);
+	assert.ok(prayerTimes({ ...makkah, name: 'Home', constructor: 'x' }));
+});
+
 test('the next prayer is never an Isha that begins together with Fajr', () => {
 	const place = { lat: 58, lng: 0, timeZone: 'UTC', method: 'libya-awqaf', highLatitude: 'middle-of-night' };
 	const now = prayerAt(place, new Date('2026-08-10T23:00:00Z'));

@@ -201,6 +201,11 @@ export function makeCases(engine, data) {
 		for (const day of days)
 			for (const method of ['mwl', 'umm-al-qura', 'moonsighting-committee']) add({ lat, lng, timeZone, method, date: day });
 
+	// Asr with Dhuhr in the last light before the polar night, and the first and last years.
+	add({ lat: 89.5, lng: 0, timeZone: '+00:00', method: 'diyanet', date: '2025-09-24', height: 100 });
+	add({ lat: 49.6, lng: -41.8, timeZone: '-18:00', method: 'moonsighting-committee', date: '9999-12-29' });
+	add({ lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'mwl', date: '0001-01-02' });
+
 	// Imsak is counted from the Fajr that is shown, whatever was added to it.
 	for (const fajr of [30, -30]) add({ lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'mwl', date: '2026-06-01', imsakMinutes: 10, adjustments: { fajr } });
 
@@ -216,6 +221,20 @@ export function makeCases(engine, data) {
 		const instant = new Date(Math.floor(between(Date.UTC(2027, 0, 1), Date.UTC(2040, 0, 1)) / 1000) * 1000);
 		const r = engine.prayerAt(options, instant);
 		now.push([options, instant.toISOString(), r.current, r.next, r.nextAt?.toISOString() ?? null]);
+	}
+
+	// An Isha that would begin together with Fajr is never the next prayer or the current one.
+	for (const at of ['2026-08-10T23:00:00Z', '2026-08-11T01:00:00Z', '2026-08-11T03:00:00Z']) {
+		const options = { lat: 58, lng: 0, timeZone: '+00:00', method: 'libya-awqaf', highLatitude: 'middle-of-night' };
+		const r = engine.prayerAt(options, new Date(at));
+		now.push([options, new Date(at).toISOString(), r.current, r.next, r.nextAt.toISOString()]);
+	}
+
+	// The same for a Maghrib, which an estimated Fajr can meet.
+	for (const at of ['2026-06-09T00:19:00Z', '2026-06-09T00:20:00Z']) {
+		const options = { lat: 65.5, lng: -20, timeZone: '+00:00', method: 'tatarstan' };
+		const r = engine.prayerAt(options, new Date(at));
+		now.push([options, new Date(at).toISOString(), r.current, r.next, r.nextAt.toISOString()]);
 	}
 
 	// The hours around the day that Samoa skipped: Isha of the 29th lasts until Fajr of the 31st.
@@ -270,7 +289,7 @@ export function makeCases(engine, data) {
 	const valid = { lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'umm-al-qura', date: '2026-12-29' };
 	const invalid = [
 		{ lat: 91 }, { lng: -181 }, { date: '2026-02-30' }, { date: '29/12/2026' }, { date: '2026-1-2' }, { date: '0000-01-01' }, { method: 'nope' },
-		{ timeZone: 'Mars/Base' }, { timeZone: 'Factory' }, { timeZone: 'posixrules' }, { timeZone: '' }, { asr: 'other' }, { highLatitude: 'nope' }, { match: 'nope' },
+		{ timeZone: 'Mars/Base' }, { timeZone: 'Factory' }, { timeZone: 'AST' }, { timeZone: 'BST' }, { timeZone: 'IST' }, { timeZone: 'PST' }, { timeZone: 'posixrules' }, { timeZone: '' }, { asr: 'other' }, { highLatitude: 'nope' }, { match: 'nope' },
 		{ elevation: 1e9 }, { height: -1 }, { height: 1e9 }, { imsakMinutes: -1 }, { imsakMinutes: 121 }, { adjustments: { zuhr: 5 } },
 		{ adjustments: { fajr: 1e300 } }, { method: {} }, { method: { fajrAngle: 18 } }, { method: { ishaAngle: 18 } },
 		{ method: { fajrangle: 18, ishaAngle: 17 } }, { method: { fajrAngle: 95, ishaAngle: 17 } },

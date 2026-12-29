@@ -37,7 +37,7 @@ const calls = (from) => `  ${from}
 
 // --- JavaScript ---------------------------------------------------------------------------------------------------
 
-const common = { absWorkingDir: root, bundle: true, minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none' };
+const common = { absWorkingDir: root, bundle: true, minify: true, target: 'es2020', charset: 'ascii', legalComments: 'none' };
 await build({ ...common, entryPoints: ['src/index.ts'], format: 'esm', outfile: 'drop-in/prayer-times.mjs', banner: { js: banner(calls("import { prayerTimes, prayerAt, nightParts, qibla, methods } from './prayer-times.mjs';")) } });
 await build({
 	...common,
@@ -48,11 +48,16 @@ await build({
 	footer: { js: 'if(typeof module==="object"&&module.exports)module.exports=PrayerTimes;' },
 	outfile: 'drop-in/prayer-times.js'
 });
-await build({ ...common, entryPoints: ['src/element.ts'], format: 'iife', outfile: 'drop-in/prayer-times-element.js', banner: { js: banner(`  <script src="/prayer-times-element.js" async></script>
+await build({ ...common, entryPoints: ['src/element.ts'], format: 'iife', outfile: 'drop-in/prayer-times-element.js', banner: { js: banner(`  Load it on the page with a script tag (src="/prayer-times-element.js" async), or paste it into one. Then write:
+
   <prayer-times place="Makkah" lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 
   Other attributes: locate, lang, labels, clock, asr, match, high-latitude, elevation, adjustments.
   Accent colour, from your CSS: prayer-times { --prayer-times-accent: #0a7d4f }`) } });
+
+// The files may also be pasted into a page, where these would end the script.
+for (const file of ['prayer-times.js', 'prayer-times.mjs', 'prayer-times-element.js'])
+	if (/<\/script|<!--/i.test(readFileSync(join(root, 'drop-in', file), 'utf8'))) throw new Error(`${file} cannot be pasted into a page`);
 
 // --- Data for the other languages ---------------------------------------------------------------------------------
 
@@ -126,13 +131,15 @@ const ramadan = engine.RAMADAN_STARTS.map((first, i) => [first, engine.RAMADAN_L
 
 // A setting the other languages do not know would be passed over in silence, and their times would be wrong.
 const KNOWN = {
-	settings: `altitudes asrSafetyMinutes asrShadow atTown dhuhrSafetyMinutes elevationCorrection fajrAngle fajrSafetyMinutes
+	settings: `altitudes asrHours asrSafetyMinutes asrShadow atTown dhuhrSafetyMinutes elevationCorrection fajrAngle fajrSafetyMinutes
 		ishaAngle ishaMinutes ishaRamadanMinutes ishaSafetyMinutes lat latitudes lng maghribAngle maghribMinutes
-		maghribRamadanMinutes maghribSafetyMinutes north rounding roundings seasonalRule second shafaq steps sunAt sunPosition
+		maghribRamadanMinutes maghribSafetyMinutes monthly noonWave north rounding roundings seasonalRule second shafaq steps sunAt sunPosition
 		sunriseAltitude sunriseSafetyMinutes towns year`,
 	sunAt: 'utc local formula equation',
 	second: 'latitude minutes keep',
 	north: 'latitude minutes',
+	noonWave: 'minutes from to phase all',
+	monthly: 'lat lng latitudes minutes',
 	steps: 'kind fraction anchor minutes night triggerAngle latitude prayers appliesFrom appliesUntil'
 };
 const checkKeys = (kind, object) => {
@@ -144,7 +151,7 @@ const checkKeys = (kind, object) => {
 const checkSettings = (settings) => {
 	checkKeys('settings', settings);
 	for (const kind of ['sunAt', 'second']) for (const x of Object.values(settings[kind] ?? {})) checkKeys(kind, x);
-	if (settings.north) checkKeys('north', settings.north);
+	for (const kind of ['north', 'noonWave', 'monthly']) if (settings[kind]) checkKeys(kind, settings[kind]);
 	for (const step of settings.steps ?? []) checkKeys('steps', step);
 	for (const town of settings.towns ?? []) checkSettings(town);
 };
@@ -221,6 +228,8 @@ for (const [file, region] of Object.entries(LANGUAGES)) {
 		process.exitCode = 1;
 		continue;
 	}
-	const filled = parts[1] + region() + parts[2];
+	const head = parts[1].replace(/Islamic prayer times (?:\d\S* )?in one file/, `Islamic prayer times ${pkg.version} in one file`);
+	if (!head.includes(`Islamic prayer times ${pkg.version} in one file`)) throw new Error(`${file} does not begin with its version`);
+	const filled = head + region() + parts[2];
 	if (filled !== source) writeFileSync(path, filled);
 }

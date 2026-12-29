@@ -11,6 +11,7 @@
 		"url": "git+https://github.com/QuranGallery/prayer-times.git"
 	},
 	"type": "module",
+	"types": "./dist/index.d.ts",
 	"sideEffects": ["./dist/element.js"],
 	"exports": {
 		".": {

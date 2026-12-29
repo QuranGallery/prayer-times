@@ -6,7 +6,7 @@
 //
 // Calculation settings are generated from the project's source. Do not edit the generated data block.
 
-/// Islamic prayer times in one file. Dart 3.0 or later, no dependencies beyond the SDK.
+/// Islamic prayer times 0.1.1 in one file. Dart 3.0 or later, no dependencies beyond the SDK.
 ///
 /// Copy this file into your project. Results are UTC instants. Dart has no time zone database, so give each place
 /// its zone with one of the three constructors of [PlaceZone]:
@@ -378,14 +378,14 @@ PrayerNow prayerAt(PrayerOptions options, [DateTime? instant]) {
         (dhuhr != null ? dhuhr - 12 * _msPerHour : day * _msPerDay + (3 - options.lng / 15) * _msPerHour);
     events.add((at: sunrise, prayer: null));
   }
-  // An Isha that would begin together with Fajr has no time of its own.
+  // A Maghrib or Isha that would begin together with Fajr has no time of its own.
   final fajrs = {
     for (final e in events)
       if (e.prayer == 'fajr') e.at,
   };
   final kept = [
     for (final e in events)
-      if (e.prayer != 'isha' || !fajrs.contains(e.at)) e,
+      if ((e.prayer != 'maghrib' && e.prayer != 'isha') || !fajrs.contains(e.at)) e,
   ];
   // Dart's sort is not stable, so ties are broken by their order here, as Python's stable sort keeps them.
   final sorted = kept.indexed.toList()
@@ -902,6 +902,14 @@ _Sun _sunOn(int day, String formula) {
   return at;
 }
 
+/// Minutes the wave adds on a day, from the sun's longitude to about a hundredth of a degree.
+double _waveOn(int day, Map<String, dynamic> wave) {
+  final n = day + 2440587.5 - 2451545 + 0.2;
+  final longitude = (280.46 + 0.9856474 * n + 1.915 * sin((357.528 + 0.9856003 * n) * _degToRad)) % 360;
+  if (longitude < (wave['from'] as num) || longitude >= (wave['to'] as num)) return 0;
+  return _num(wave, 'minutes') * cos(2 * (longitude - _num(wave, 'phase')) * _degToRad);
+}
+
 /// The solar transit, and the hours (UT) at which the sun reaches an altitude, for one day at one place.
 final class _Solver {
   _Solver(this.day, this.lat, this.lng, this.atMidnight, Map<String, dynamic> v)
@@ -909,7 +917,10 @@ final class _Solver {
       _altitudes = (v['altitudes'] as Map<String, dynamic>?) ?? const {},
       _latitudes = (v['latitudes'] as Map<String, dynamic>?) ?? const {},
       _second = (v['second'] as Map<String, dynamic>?) ?? const {},
-      asrShadow = v.containsKey('asrShadow') {
+      asrShadow = v.containsKey('asrShadow'),
+      _asrHours = (v['asrHours'] as List<dynamic>?)?.map((x) => (x as num).toDouble()).toList(),
+      wave = v.containsKey('noonWave') ? _waveOn(day, v['noonWave'] as Map<String, dynamic>) / 60 : 0,
+      _waveAll = (v['noonWave'] as Map<String, dynamic>?)?['all'] == true {
     if (atMidnight) {
       final fixed = _standardSun(day + 2440587.5);
       sun = (_) => fixed;
@@ -939,6 +950,11 @@ final class _Solver {
   final Map<String, dynamic> _latitudes;
   final Map<String, dynamic> _second;
   final bool asrShadow;
+  final List<double>? _asrHours;
+
+  /// Hours added to Dhuhr, or to every prayer.
+  final double wave;
+  final bool _waveAll;
   late final _Sun sun;
   late final double noon;
   late final double transit;
@@ -959,17 +975,26 @@ final class _Solver {
   }
 
   bool _tunable(String? event) =>
-      event != null && (_sunAt.containsKey(event) || ((_altitudes[event] as num?) ?? 0) != 0);
+      event != null &&
+      (_sunAt.containsKey(event) ||
+          ((_altitudes[event] as num?) ?? 0) != 0 ||
+          (event == 'asr' && _asrHours != null) ||
+          _waveAll);
 
   /// The hour (UT) at which the sun reaches [target] on this day, or null if it never does. The event's own tuning
   /// (`sunAt`, `altitudes`) applies only when [tuned].
   double? _iterate(_Target target, bool morning, String? event, double lat, {required bool tuned}) {
-    final hour = tuned ? _hour(event) : null;
+    final hours3 = tuned && event == 'asr' ? _asrHours : null;
+    final hour = hours3 != null ? hours3[1] : (tuned ? _hour(event) : null);
     final sunOf = tuned ? _sunFor(event) : sun;
     final added = (tuned ? ((_altitudes[event] as num?) ?? 0) : 0) * _degToRad;
     var t = hour ?? transit;
-    final noonDecl = event == 'asr' && asrShadow ? sunOf(transit).$1 : null;
-    final noonEot = tuned && _entry(event)['equation'] == 'noon' ? sunOf(transit).$2 : null;
+    var noonDecl = event == 'asr' && asrShadow ? sunOf(transit).$1 : null;
+    var noonEot = tuned && _entry(event)['equation'] == 'noon' ? sunOf(transit).$2 : null;
+    if (hours3 != null) {
+      noonDecl = sunOf(hours3[0]).$1;
+      noonEot = sunOf(hours3[2]).$2;
+    }
     var sinAlt = switch (target) {
       _Altitude(:final degrees) => sin(degrees * _degToRad + added),
       _Shadow() => 0.0,
@@ -995,7 +1020,8 @@ final class _Solver {
   double? _at(_Target target, bool morning, String? event, double lat) {
     final plain = _iterate(target, morning, event, lat, tuned: false);
     if (plain == null || !_tunable(event)) return plain;
-    final tuned = _iterate(target, morning, event, lat, tuned: true);
+    var tuned = _iterate(target, morning, event, lat, tuned: true);
+    if (tuned != null && _waveAll) tuned += wave;
     // Far from the authority's own country a fitted setting can move a time by hours: then it is left out.
     return tuned != null && (tuned - plain).abs() * 60 <= 5 ? tuned : plain;
   }
@@ -1043,6 +1069,7 @@ double _seasonal(List<(double, double)> coefficients, double lat, int day) {
 
 /// Unrounded minutes after local midnight; empty on a polar day or night.
 Map<String, double> _compute(Map<String, dynamic> v, int day, _Sky sky) {
+  if (v.containsKey('monthly')) return _monthlyTimes(v, v['monthly'] as Map<String, dynamic>, day, sky);
   final times = _computeOn(v, day, sky);
   if (!v.containsKey('year') || times.isEmpty) return times;
   // The authority prints the table of one year every year. Another year's sun may only move a time a little; where it
@@ -1054,6 +1081,57 @@ Map<String, double> _compute(Map<String, dynamic> v, int day, _Sky sky) {
     for (final e in times.entries)
       e.key: printed[e.key] != null && (printed[e.key]! - e.value).abs() <= 5 ? printed[e.key]! : e.value,
   };
+}
+
+/// The middle day of the lunar month a day is in, within a day of the calendar's.
+int _monthMiddle(int day) {
+  final month = ((day - 7.9) / 29.530588861).floor();
+  return (7.9 + month * 29.530588861).ceil() + 14;
+}
+
+/// The table of another town plus whole minutes, set once per lunar month: the difference between two latitudes on its
+/// middle day. Those minutes were printed, so of the caller's options only Asr's shadow has a part in them.
+Map<String, double> _monthlyTimes(Map<String, dynamic> v, Map<String, dynamic> monthly, int day, _Sky sky) {
+  final base = (
+    lat: _num(monthly, 'lat'),
+    lng: _num(monthly, 'lng'),
+    offset: sky.offset,
+    hanafi: sky.hanafi,
+    ramadan: sky.ramadan,
+    steps: sky.steps,
+    elevation: sky.elevation,
+    height: sky.height,
+    imsakMinutes: sky.imsakMinutes,
+  );
+  final plain = <String, dynamic>{
+    for (final name in ['fajrAngle', 'ishaAngle', 'ishaMinutes'])
+      if (v.containsKey(name)) name: v[name],
+  };
+  final minutes = monthly['minutes'] as Map<String, dynamic>;
+  final middle = _monthMiddle(day);
+  final printed = (
+    lat: base.lat,
+    lng: base.lng,
+    offset: sky.offset,
+    hanafi: sky.hanafi,
+    ramadan: false,
+    steps: const <Map<String, dynamic>>[],
+    elevation: null,
+    height: null,
+    imsakMinutes: null,
+  );
+  final there = _computeOn(plain, middle, printed);
+  final here = _computeOn({...plain, 'latitudes': monthly['latitudes']}, middle, printed);
+  final times = _compute({...v}..remove('monthly'), day, base);
+  final ownDay = _computeOn(plain, day, sky);
+  if ([times, there, here, ownDay].any((x) => x.isEmpty)) return {};
+  final out = <String, double>{};
+  times.forEach((name, x) {
+    final own = name == 'imsak' || name == 'suhoorEnd' ? 'fajr' : name;
+    final (a, b) = (here[own], there[own]);
+    if (a != null && b != null) out[name] = x + (a - b + _num(minutes, own) + 0.5).floorToDouble();
+  });
+  return out..['sunset'] = ownDay['sunset']!;
 }
 
 Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
@@ -1103,7 +1181,7 @@ Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
   final r = <String, double>{
     'sunrise': sunrise + _num(v, 'sunriseSafetyMinutes') - extra,
     'sunset': plain ?? sunset,
-    'dhuhr': (solver.transit + sky.offset) * 60 + _num(v, 'dhuhrSafetyMinutes') + extra,
+    'dhuhr': (solver.transit + solver.wave + sky.offset) * 60 + _num(v, 'dhuhrSafetyMinutes') + extra,
   };
   final shadow = _Shadow(sky.hanafi ? 2 : 1);
   final asr = solve(shadow, false, 'asr');

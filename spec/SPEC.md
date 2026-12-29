@@ -30,12 +30,13 @@ An implementation is correct when every case passes. Do not loosen the compariso
 `asr` (`standard`, `hanafi`), `highLatitude` (`none` or a key of `highLatitudeRules`), `match` (`cautious` default, `closest`),
 `elevation`, `height`, `imsakMinutes`, `ramadan`, `adjustments` (`fajr sunrise dhuhr asr maghrib isha`) are optional.
 
-`timeZone` is an IANA name (write it exactly: some platforms refuse `asia/riyadh`), or an offset `±HH:MM` (beyond ±18:00 a
+`timeZone` is an IANA name (write it exactly: some platforms refuse `asia/riyadh`; refuse abbreviations such as `AST`, which some platforms
+read as another zone), or an offset `±HH:MM` (beyond ±18:00 a
 platform may refuse it; no place needs it). In a language without a time zone database, accept the offset, and a function that gives
 the offset at an instant. Before about 1900 platforms differ on a place's own offset, so times for a zone name can differ there; with
 a `±HH:MM` offset they do not.
 
-Ranges: years 1 to 9999; lat ±90; lng ±180; elevation -1000 to 100000; height 0 to 100000; imsakMinutes 0 to 120; adjustments ±1440.
+Ranges: years 1 to 9999 (Python cannot represent the neighbours of the first day and the last two, and refuses them); lat ±90; lng ±180; elevation -1000 to 100000; height 0 to 100000; imsakMinutes 0 to 120; adjustments ±1440.
 
 `method` is an id, or the caller's own parameters: `fajrAngle ishaAngle maghribAngle` (0 to 90), `sunriseAltitude` (±90),
 `ishaMinutes ishaRamadanMinutes maghribMinutes` (0 to 1440), `{fajr,sunrise,dhuhr,asr,maghrib,isha}SafetyMinutes` (±1440),
@@ -98,10 +99,14 @@ The parameters above, and these, worked out from published timetables:
 | `second[event]` | Also solve at `latitude`, add `minutes`, keep the `later` or `earlier` |
 | `year` | Use this year's sun for the same month and day, where it moves a time by 5 minutes or less |
 | `asrShadow: "noon"` | Asr's shadow uses the sun's declination at noon |
+| `asrHours` | `[a, b, c]`, hours UT: Asr's shadow uses the declination at `a`, its hour angle the declination at `b`, its equation of time the one at `c` |
+| `noonWave` | Add `minutes` × cos 2(L − `phase`) to Dhuhr, or to every prayer and sunrise with `all`, while the sun's longitude L is from `from` up to `to` (`_wave_on`) |
+| `monthly` | Calculate the town at `lat`, `lng` instead, then add whole minutes set once per lunar month: on its middle day (`_month_middle`), the time at `latitudes[event]` less the time at the town, plus `minutes[event]`, rounded. Both by the plain angles, and with no other option than `asr`. Sunset is the place's own (`_monthly_times`) |
 | `north` | From `latitude` northwards: `minutes` off sunrise, onto Dhuhr, Asr and Maghrib |
 | `maghribRamadanMinutes` | Added to Maghrib in Ramadan |
 
-`sunAt` and `altitudes` apply only where they move a time by 5 minutes or less; otherwise the event is solved without them.
+`sunAt`, `altitudes`, `asrHours` and a `noonWave` with `all` apply only where together they move a time by 5 minutes or less; otherwise the event is solved without them.
+The wave on Dhuhr has no such limit.
 
 ## Prayer now
 

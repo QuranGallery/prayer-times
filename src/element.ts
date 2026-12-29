@@ -30,12 +30,23 @@ function language(tag: string): string {
 		return 'en';
 	}
 }
+/** The language of the nearest element that states one, outside the shadow roots around this one too. */
+function languageAround(from: Element): string {
+	for (let at: Element | undefined = from; at; at = (at.getRootNode() as ShadowRoot).host) {
+		const lang = at.closest('[lang]')?.getAttribute('lang');
+		if (lang) return lang;
+	}
+	return navigator.language;
+}
 const RTL = /^(ar|ur|fa|he|ps|sd|ug|ckb)\b/;
 
+// Size containment leaves the element no width of its own: without the next two rules, flex rows, grids, floats and tables
+// would shrink it to nothing.
 const STYLE = `
-:host { display: block; container-type: inline-size; color: inherit; font: inherit; line-height: 1.4; --accent: var(--prayer-times-accent, currentColor) }
+:host { display: block; container-type: inline-size; contain-intrinsic-inline-size: 20em; min-width: 0; max-width: 100%; box-sizing: border-box; color: inherit; font: inherit; line-height: 1.4; --accent: var(--prayer-times-accent, currentColor) }
+@supports not (contain-intrinsic-inline-size: 1em) { :host { min-width: 12em } }
 :host([hidden]) { display: none }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5em; padding-bottom: .6em }
+[part=header] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5em; padding-bottom: .6em }
 .place { font-weight: 600; overflow-wrap: anywhere }
 .date, .next { opacity: .75 }
 .next { width: 100% }
@@ -49,17 +60,25 @@ button:hover { background: color-mix(in srgb, currentColor 8%, transparent) }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
 p { margin: 0 }
 button + p { margin-top: .6em }
-@container (min-width: 36em) {
-	dl { display: grid; grid-template-columns: repeat(6, 1fr) }
+dt { overflow-wrap: anywhere }
+[tabindex] { outline: none }
+@container (min-width: 42em) {
+	dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) }
 	dl > div { flex-direction: column; gap: 0; padding: .7em .6em }
 	dd { font-size: 1.2em }
 }`;
 
-/** A style sheet object, because a strict Content-Security-Policy refuses a <style> element. */
-let sheet: CSSStyleSheet | undefined;
+/** A style sheet object, because a strict Content-Security-Policy refuses a <style> element. It serves one document. */
+const sheets = new WeakMap<Document, CSSStyleSheet>();
 function dress(root: ShadowRoot): void {
-	if ('adoptedStyleSheets' in root && 'replaceSync' in CSSStyleSheet.prototype) {
-		if (!sheet) (sheet = new CSSStyleSheet()).replaceSync(STYLE);
+	const page = root.ownerDocument;
+	const Sheet = (page.defaultView ?? window).CSSStyleSheet;
+	if ('adoptedStyleSheets' in root && 'replaceSync' in Sheet.prototype) {
+		let sheet = sheets.get(page);
+		if (!sheet) {
+			sheets.set(page, (sheet = new Sheet()));
+			sheet.replaceSync(STYLE);
+		}
 		root.adoptedStyleSheets = [sheet];
 	} else (root as ShadowRoot).append(el('style', {}, STYLE));
 }
@@ -112,6 +131,11 @@ function define(): void {
 			this.#render();
 		}
 
+		/** Moved to another document, such as a frame's, which refuses this one's style sheet. */
+		adoptedCallback(): void {
+			if (this.#box) dress(this.#root);
+		}
+
 		disconnectedCallback(): void {
 			document.removeEventListener('visibilitychange', this.#wake);
 			clearTimeout(this.#timer);
@@ -123,7 +147,7 @@ function define(): void {
 
 		#render(): void {
 			clearTimeout(this.#timer);
-			const lang = language(this.lang || this.closest('[lang]')?.getAttribute('lang') || navigator.language);
+			const lang = language(languageAround(this));
 			let content: Node[];
 			try {
 				const labels = { ...(LABELS[lang.toLowerCase().split('-')[0]!] ?? ENGLISH), ...this.#labels() };
@@ -135,7 +159,7 @@ function define(): void {
 				// Shown on the page: whoever embeds the element needs to see what to correct.
 				content = [el('p', { role: 'alert' }, `prayer-times: ${e instanceof Error ? e.message : String(e)}`)];
 			}
-			const box = el('div', { part: 'box', dir: RTL.test(lang) ? 'rtl' : 'ltr', lang }, ...content);
+			const box = el('div', { part: 'box', dir: RTL.test(lang) ? 'rtl' : 'ltr', lang, ...(this.#found && { tabindex: '-1' }) }, ...content);
 			if (this.#box) {
 				this.#box = update(this.#box, box);
 				return;
@@ -170,23 +194,31 @@ function define(): void {
 		}
 
 		#ask(labels: Record<Label, string>): Node[] {
+			// A mistake in the other attributes shows before the visitor is asked for a location.
+			prayerTimes(this.#options());
 			const button = el('button', { type: 'button', part: 'button' }, labels.locate);
 			button.addEventListener('click', () =>
 				navigator.geolocation.getCurrentPosition(
 					({ coords }) => {
 						const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
 						this.#found = { lat: coords.latitude, lng: coords.longitude, timeZone };
-						if (this.isConnected) this.#render();
+						this.#answer();
 					},
 					() => {
 						this.#denied = true;
-						if (!this.isConnected) return;
-						this.#render();
-						this.#root.querySelector('button')?.focus();
+						this.#answer();
 					}
 				)
 			);
 			return this.#denied ? [button, el('p', { role: 'alert' }, labels.denied)] : [button];
+		}
+
+		/** The answer can come late: focus stays with the visitor, unless it was on the button that is now replaced. */
+		#answer(): void {
+			if (!this.isConnected) return;
+			const focused = this.#root.activeElement !== null;
+			this.#render();
+			if (focused) this.#root.querySelector<HTMLElement>('button, [tabindex]')?.focus();
 		}
 
 		#options(): Omit<PrayerTimesOptions, 'date'> {
@@ -197,7 +229,7 @@ function define(): void {
 			};
 			const given = { lat: number('lat'), lng: number('lng'), timeZone: text('time-zone') };
 			const options = {
-				...((this.#locates() && this.#found) || given),
+				...(this.#locates() ? (this.#found ?? { lat: 0, lng: 0, timeZone: 'UTC' }) : given),
 				method: text('method'),
 				asr: text('asr'),
 				match: text('match'),
@@ -207,7 +239,9 @@ function define(): void {
 			};
 			for (const [name, value] of [['lat', options.lat], ['lng', options.lng], ['time-zone', options.timeZone], ['method', options.method]])
 				if (value === undefined) throw new Error(`the ${name} attribute is missing`);
-			// prayerTimes checks every value itself.
+			const clock = text('clock');
+			if (clock && clock !== '12' && clock !== '24') throw new Error(`clock must be 12 or 24, got ${clock}`);
+			// prayerTimes checks every other value itself.
 			return options as Omit<PrayerTimesOptions, 'date'>;
 		}
 
@@ -219,13 +253,12 @@ function define(): void {
 			const yesterday = new Date(Date.parse(today.date) - 86_400_000).toISOString().slice(0, 10);
 			const { current, next, nextAt } = prayerAt(options, now);
 			const clock = this.getAttribute('clock');
-			if (clock && clock !== '12' && clock !== '24') throw new Error(`clock must be 12 or 24, got ${clock}`);
 			const time = new Intl.DateTimeFormat(lang, {
 				timeZone, hour: 'numeric', minute: '2-digit',
 				...(clock && { hourCycle: clock === '24' ? 'h23' : 'h12' })
 			});
 
-			const head = el('header', { part: 'header' });
+			const head = el('div', { part: 'header' });
 			const place = this.getAttribute('place');
 			if (place) head.append(el('span', { class: 'place', part: 'place' }, place));
 			const date = new Intl.DateTimeFormat(lang, { timeZone, dateStyle: 'full' });
