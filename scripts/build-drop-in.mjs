@@ -212,6 +212,10 @@ for (const file of item.files) file.content = readFileSync(join(root, file.path)
 mkdirSync(join(root, 'registry'), { recursive: true });
 writeFileSync(join(root, 'registry/prayer-times.json'), JSON.stringify({ $schema: 'https://ui.shadcn.com/schema/registry-item.json', ...item }) + '\n');
 
+// pub.dev's description of the Dart package. A +1 after the version, for a new upload of the same code, stays.
+const pubspec = readFileSync(join(root, 'scripts/pubspec.yaml'), 'utf8');
+writeFileSync(join(root, 'scripts/pubspec.yaml'), pubspec.replace(/^version: (.+)$/m, (line, version) => (version.split('+')[0] === pkg.version ? line : `version: ${pkg.version}`)));
+
 // --- Data regions -------------------------------------------------------------------------------------------------
 
 // Each file holds one text of JSON per method, and what 'closest' changes in it apart, so that a program decodes only what

@@ -1,0 +1,9 @@
+name: qurangallery_prayer_times
+description: "Islamic prayer times (salah, namaz, adhan) for Flutter and Dart: offline, no API, 37 calculation methods by country."
+version: 0.1.4+1
+homepage: https://qurangallery.com/prayer
+repository: https://github.com/QuranGallery/prayer-times
+issue_tracker: https://github.com/QuranGallery/prayer-times/issues
+topics: [prayer-times, salah, adhan, qibla, islam]
+environment:
+  sdk: ^3.0.0
