@@ -61,17 +61,15 @@ npx shadcn@latest add https://raw.githubusercontent.com/QuranGallery/prayer-time
 
 </div>
 
-**حزمة جافاسكربت.** ليست على npm بعد، فركّبها من هذا المستودع:
+**حزمة جافاسكربت.** ركّبها من npm:
 
 <div dir="ltr">
 
 ```sh
-npm install github:QuranGallery/prayer-times
+npm install @qurangallery/prayer-times
 ```
 
 </div>
-
-ومن npm 12 أضف <span dir="ltr">`--allow-git=all`</span>، لأنه يرفض الحزم الآتية من مستودع ما لم تضفها.
 
 ### النسخة الخفيفة
 
@@ -455,7 +453,7 @@ times.fajr // a java.util.Date, or null
 | حيث تنعدم علامة الفجر أو العشاء | قاعدة الجهة نفسها إن كانت لها قاعدة، وإلا `null` حتى تختار | الحدّ منتصف الليل ما لم تختر قاعدة أخرى |
 | وسم جاهز لصفحة الويب | نعم | لا |
 | اللغات | JavaScript وPython وPHP وDart وSwift وKotlin | JavaScript، وينشر أصحابها مكتبات بلغات أخرى على حدة |
-| التركيب | نسخ ملف، أو من هذا المستودع | npm، أو ملف من خادم CDN |
+| التركيب | نسخ ملف، أو npm | npm، أو ملف من خادم CDN |
 
 اختر adhan إن احتجت إلى طريقة طهران فيها، وليست في هذه المكتبة، أو إلى حزمة منشورة على npm منذ سنوات.
 

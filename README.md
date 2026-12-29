@@ -39,13 +39,11 @@ no server; it works offline. Free and open source, by [Quran Gallery](https://qu
 **With the shadcn tool,** in any JavaScript project:
 `npx shadcn@latest add https://raw.githubusercontent.com/QuranGallery/prayer-times/main/registry/prayer-times.json`.
 
-**JavaScript package.** It is not on npm yet. Install it from this repository:
+**JavaScript package.** Install it from npm:
 
 ```sh
-npm install github:QuranGallery/prayer-times
+npm install @qurangallery/prayer-times
 ```
-
-From npm 12, add `--allow-git=all`: it refuses packages from a repository otherwise.
 
 ### The light build
 
@@ -350,7 +348,7 @@ Read it with these limits:
 | Where Fajr or Isha never comes | The authority's own rule if it has one; otherwise `null` until you choose | Limited by the middle of the night, unless you choose another rule |
 | Ready tag for a web page | Yes | No |
 | Languages | JavaScript, Python, PHP, Dart, Swift, Kotlin | JavaScript; its authors publish others separately |
-| Install | Copy a file, or from this repository | npm, or a script from a CDN |
+| Install | Copy a file, or npm | npm, or a script from a CDN |
 
 Choose adhan if you need its Tehran method, which this library does not have, or a package that has been on npm for years.
 
