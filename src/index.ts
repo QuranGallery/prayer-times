@@ -1,9 +1,9 @@
-import { CLOSEST } from './closest.js';
 import {
 	NO_SUNRISE,
 	compute,
 	roundMin,
 	utcOffset,
+	wallClock,
 	type HighLatitudeStep,
 	type MethodParameters,
 	type MethodVersion,
@@ -13,8 +13,12 @@ import {
 	type Tuning,
 	type Rounding
 } from './engine.js';
-import { RAMADAN_LENGTHS, RAMADAN_STARTS } from './ramadan.js';
-import { HIGH_LATITUDE_RULES, METHODS } from './rules.js';
+import { inRamadan } from './ramadan.js';
+import type { HIGH_LATITUDE_RULES, METHODS } from './rules.js';
+import { closestOf, ruleIds, stepsOf, versionsOf } from './unpack.js';
+
+/** See unpack.ts. */
+const FITTED = true;
 
 export { methods } from './sources.js';
 export type { MethodParameters } from './engine.js';
@@ -127,32 +131,13 @@ const isoDate = (day: number) => new Date(Math.min(day, LAST_DAY) * DAY_MS).toIS
 /** Also a date made in another window or frame. */
 const isDate = (value: unknown): value is Date => Object.prototype.toString.call(value) === '[object Date]';
 
-const dateFormats = new Map<string, Intl.DateTimeFormat>();
-
-function localDate(at: Date, timeZone: string): string {
-	let format = dateFormats.get(timeZone);
-	if (!format) {
-		format = new Intl.DateTimeFormat('en-US', {
-			timeZone,
-			calendar: 'gregory',
-			numberingSystem: 'latn',
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit'
-		});
-		if (dateFormats.size >= 64) dateFormats.clear();
-		dateFormats.set(timeZone, format);
-	}
-	const p = Object.fromEntries(format.formatToParts(at).map((x) => [x.type, x.value]));
-	return `${p.year!.padStart(4, '0')}-${p.month}-${p.day}`;
-}
+/** The place's date at an instant, in days since 1970-01-01. */
+const localDay = (at: Date, timeZone: string) => Math.floor(wallClock(timeZone, +at) / DAY_MS);
 
 function isRamadan(day: number): boolean {
-	const i = RAMADAN_STARTS.findLastIndex((start) => start <= day);
-	const since = day - (RAMADAN_STARTS[i] ?? NaN);
-	const beyond = i === RAMADAN_STARTS.length - 1 && since >= 30;
-	if (Number.isNaN(since) || beyond) throw new RangeError('no Ramadan dates are known for that year: pass the `ramadan` option');
-	return since < (RAMADAN_LENGTHS[i] === '0' ? 30 : 29);
+	const found = inRamadan(day);
+	if (found === undefined) throw new RangeError('no Ramadan dates are known for that year: pass the `ramadan` option');
+	return found;
 }
 
 /** Each fitted setting joined with its version, for a method as a whole or for one town. */
@@ -204,26 +189,29 @@ interface Applied {
 }
 
 function versionOn(options: PrayerTimesOptions, method: string, date: string): Applied {
-	if (!Object.hasOwn(METHODS, method)) throw new RangeError(`unknown method '${method}'`);
-	const versions: MethodVersion[] = METHODS[method as MethodId];
+	const versions = versionsOf(method);
+	if (!versions) throw new RangeError(`unknown method '${method}'`);
 	const i = versions.findLastIndex(
 		(v) => (v.from ?? '') <= date && (v.until === undefined || date < v.until)
 	);
 	const version = versions[i];
 	if (!version) throw new RangeError(`method '${method}' has no version in force on ${date}`);
-	const general = options.match === 'closest' ? CLOSEST[method]?.[i] : undefined;
-	if (!general) {
-		const wider = options.match === 'closest' || version.until ? undefined : WIDER[method];
-		if (!wider) return { version };
-		const { towns, ...margins } = wider;
-		const place = townNear(towns, options.lat, options.lng);
-		let cautious = widened.get(place ?? version);
-		if (!cautious) {
-			const { lat: _lat, lng: _lng, ...own } = place ?? { lat: 0, lng: 0 };
-			widened.set(place ?? version, (cautious = { ...version, ...margins, ...own }));
-		}
-		return { version: cautious };
+	const general = FITTED && options.match === 'closest' ? closestOf(method)?.[i] : undefined;
+	if (FITTED && general) return fittedOn(options, version, general);
+	const wider = options.match === 'closest' || version.until ? undefined : WIDER[method];
+	if (!wider) return { version };
+	const { towns, ...margins } = wider;
+	const place = townNear(towns, options.lat, options.lng);
+	let cautious = widened.get(place ?? version);
+	if (!cautious) {
+		const { lat: _lat, lng: _lng, ...own } = place ?? { lat: 0, lng: 0 };
+		widened.set(place ?? version, (cautious = { ...version, ...margins, ...own }));
 	}
+	return { version: cautious };
+}
+
+/** A version joined with what matches its published times most closely at the place. */
+function fittedOn(options: PrayerTimesOptions, version: MethodVersion, general: Tuning & { towns?: Town[] }): Applied {
 	const town = townNear(general.towns, options.lat, options.lng);
 	const key = town ?? general;
 	let fitted = closest.get(key);
@@ -242,7 +230,7 @@ function versionOn(options: PrayerTimesOptions, method: string, date: string): A
 
 function roundingOf(version: MethodParameters, name: TimeName): Rounding | undefined {
 	if (name === 'suhoorEnd') return 'down';
-	const own = unfitted.get(version);
+	const own = FITTED ? unfitted.get(version) : undefined;
 	return own?.names.includes(name === 'imsak' ? 'fajr' : name) ? own.rounding : version.rounding;
 }
 
@@ -365,9 +353,9 @@ function checkOptions(o: PrayerTimesOptions): void {
 		throw new RangeError(`timeZone '${o.timeZone}' is an abbreviation: write a name such as 'Asia/Riyadh'`);
 	if (typeof o.method !== 'string') checkParameters(o.method);
 	if (o.asr !== undefined) checkOneOf('asr', o.asr, ['standard', 'hanafi']);
-	if (o.match !== undefined) checkOneOf('match', o.match, ['cautious', 'closest']);
+	if (o.match !== undefined) checkOneOf('match', o.match, FITTED ? ['cautious', 'closest'] : ['cautious']);
 	if (o.highLatitude !== undefined)
-		checkOneOf('highLatitude', o.highLatitude, ['none', ...Object.keys(HIGH_LATITUDE_RULES)]);
+		checkOneOf('highLatitude', o.highLatitude, ['none', ...ruleIds()]);
 	if (o.ishaRoom !== undefined) checkNumber('ishaRoom', o.ishaRoom, 0, 120);
 	if (o.elevation !== undefined) checkNumber('elevation', o.elevation, -1000, 100_000);
 	if (o.height !== undefined) checkNumber('height', o.height, 0, 100_000);
@@ -387,13 +375,13 @@ function stepsFor(o: PrayerTimesOptions, version: MethodParameters & Tuning): re
 	const own = typeof o.method === 'string' ? OWN_RULE[o.method] : undefined;
 	const rule = o.highLatitude ?? own ?? 'none';
 	// The fitted rule is the method's own; another one the caller asks for comes before it.
-	if (rule === own && version.nightRule) return version.nightRule;
-	return rule === 'none' || version.seasonalRule ? [] : HIGH_LATITUDE_RULES[rule];
+	if (FITTED && rule === own && version.nightRule) return version.nightRule;
+	return rule === 'none' || version.seasonalRule ? [] : stepsOf(rule)!;
 }
 
 /** The authority's own margins, for a rule the caller chose: the fitted ones offset a fitted twilight. */
 function ruleMargins({ method, highLatitude, match }: PrayerTimesOptions, version: MethodParameters) {
-	if (match !== 'closest' || typeof method !== 'string' || !unfitted.has(version)) return undefined;
+	if (!FITTED || match !== 'closest' || typeof method !== 'string' || !unfitted.has(version)) return undefined;
 	if (highLatitude === undefined || highLatitude === OWN_RULE[method]) return undefined;
 	return unfitted.get(version)!.margins;
 }
@@ -411,7 +399,7 @@ export function prayerTimes(options: PrayerTimesOptions): PrayerTimes {
 		return skipped(day, timeZone) ? (Object.fromEntries(Object.keys(times).map((k) => [k, k === 'date' ? date : null])) as never) : times;
 	}
 	checkInstant('date', date);
-	return timesOn(options, dayNumber(localDate(date, timeZone)));
+	return timesOn(options, localDay(date, timeZone));
 }
 
 function timesOn(options: PrayerTimesOptions, day: number): PrayerTimes {
@@ -561,7 +549,7 @@ export function prayerAt(
 	checkOptions(options);
 	if ((options as PrayerTimesOptions).date !== undefined) throw new RangeError('prayerAt takes an instant, not a date');
 	checkInstant('instant', instant);
-	const today = dayNumber(localDate(instant, options.timeZone));
+	const today = localDay(instant, options.timeZone);
 	const events = [skipped(today - 1, options.timeZone) ? -2 : -1, 0, 1]
 		.flatMap((n) => {
 			const day = timesOn(options, today + n);

@@ -9,8 +9,8 @@
 			"title": "Prayer times",
 			"description": "Islamic prayer times in one file. No dependencies, works offline.",
 			"files": [
-				{ "path": "drop-in/prayer-times.mjs", "type": "registry:file", "target": "~/lib/prayer-times.mjs" },
-				{ "path": "drop-in/prayer-times.d.mts", "type": "registry:file", "target": "~/lib/prayer-times.d.mts" }
+				{ "path": "drop-in/prayer-times-light.mjs", "type": "registry:file", "target": "~/lib/prayer-times-light.mjs" },
+				{ "path": "drop-in/prayer-times-light.d.mts", "type": "registry:file", "target": "~/lib/prayer-times-light.d.mts" }
 			]
 		}
 	]

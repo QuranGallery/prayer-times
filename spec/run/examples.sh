@@ -15,7 +15,7 @@ for name in Prayer DayTimes PrayerTimes Moment Request Step Rule Rules Margins M
 	Options Event Sun Shadow Night Place Location Coordinates Data Catalog Angle Rounding; do
 	echo "struct $name { var host = 1 }"
 done | grep -v 'struct Data ' >"$work/swift/Host.swift"
-for name in embeddedData rad deg sind cosd tand norm floorDiv julianDay dayTimes localDay utcOffset isoDate; do
+for name in rulesJSON titlesJSON settingsJSON fittedJSON decode methodCache ramadans rad deg sind cosd tand norm floorDiv julianDay dayTimes localDay utcOffset isoDate; do
 	echo "let $name = \"host\""
 done >>"$work/swift/Host.swift"
 

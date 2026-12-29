@@ -8,8 +8,8 @@ description: Add Islamic prayer times (Fajr, Dhuhr, Asr, Maghrib, Isha), the cur
 The files are in `drop-in/` of https://github.com/QuranGallery/prayer-times. Each is complete by itself.
 
 1. **Pick one file** by the project's language:
-   website `prayer-times-element.js`; JS/TS `prayer-times.mjs` with `prayer-times.d.mts`; script tag or CommonJS
-   `prayer-times.js`; Python `prayer_times.py`; PHP `PrayerTimes.php`; Dart/Flutter `prayer_times.dart`; Swift `PrayerTimes.swift`;
+   website `prayer-times-element-light.js`; JS/TS `prayer-times-light.mjs` with `prayer-times-light.d.mts`; script tag or CommonJS
+   `prayer-times-light.js` (drop `-light` from the name only if you need `match: 'closest'`); Python `prayer_times.py`; PHP `PrayerTimes.php`; Dart/Flutter `prayer_times.dart`; Swift `PrayerTimes.swift`;
    Kotlin/Android `PrayerTimes.kt`.
 2. **Copy it unchanged** from `https://raw.githubusercontent.com/QuranGallery/prayer-times/main/drop-in/<file>` into the project.
    Download it; never retype it or write your own calculation.

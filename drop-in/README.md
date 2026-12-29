@@ -4,15 +4,19 @@ Copy **one file** into your project. Each works on its own: no package to instal
 
 | You are building | Take |
 |---|---|
-| A website: WordPress, Shopify, plain HTML | [`prayer-times-element.js`](prayer-times-element.js) |
-| JavaScript with `import` (and types: [`prayer-times.d.mts`](prayer-times.d.mts)) | [`prayer-times.mjs`](prayer-times.mjs) |
-| JavaScript with a script tag, or `require` in a project without `"type": "module"` | [`prayer-times.js`](prayer-times.js) |
+| A website: WordPress, Shopify, plain HTML | [`prayer-times-element-light.js`](prayer-times-element-light.js) |
+| JavaScript with `import` (and types: [`prayer-times-light.d.mts`](prayer-times-light.d.mts)) | [`prayer-times-light.mjs`](prayer-times-light.mjs) |
+| JavaScript with a script tag, or `require` in a project without `"type": "module"` | [`prayer-times-light.js`](prayer-times-light.js) |
 | Python 3.9+ | [`prayer_times.py`](prayer_times.py) |
 | PHP 7.4+, Laravel, WordPress plugins | [`PrayerTimes.php`](PrayerTimes.php) |
 | Flutter and Dart 3 | [`prayer_times.dart`](prayer_times.dart) |
 | iOS, macOS, Swift 5.9+ | [`PrayerTimes.swift`](PrayerTimes.swift) |
 | Android and the JVM, Kotlin 1.9+ | [`PrayerTimes.kt`](PrayerTimes.kt) |
 | Something else | Give [`../spec/SPEC.md`](../spec/SPEC.md) to your AI assistant |
+
+The light files are about 60% of the size of the full ones and lack only [`match: 'closest'`](../README.md#accuracy). If you use that,
+take [`prayer-times-element.js`](prayer-times-element.js), [`prayer-times.mjs`](prayer-times.mjs) with
+[`prayer-times.d.mts`](prayer-times.d.mts), or [`prayer-times.js`](prayer-times.js).
 
 All of them give the same times to the minute: each is checked against the same [cases](../spec/cases.json). How to use a file is
 written at its top. The options are the same everywhere and are explained in the [main README](../README.md#options).
@@ -24,10 +28,10 @@ years does not know names added since, and the file refuses them there: Android 
 
 ## On a web page
 
-Put `prayer-times-element.js` on your site, then paste this where the times should appear:
+Put `prayer-times-element-light.js` on your site, then paste this where the times should appear:
 
 ```html
-<script src="/prayer-times-element.js" async></script>
+<script src="/prayer-times-element-light.js" async></script>
 <prayer-times place="Makkah" lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 ```
 
@@ -42,7 +46,7 @@ there is room, and moves to the next prayer by itself.
 | `lang` | Default: the page's language. Prayer names are built in for `en ar ur tr id ms fr` |
 | `labels` | Your own names: `'{"asr": "Asr (first)"}'` |
 | `clock` | `12` or `24`; default: as the language does |
-| `asr`, `match`, `high-latitude`, `elevation` | As in the library; `height`, `ishaRoom` and the parts of the night and the day are only in the code files |
+| `asr`, `match`, `high-latitude`, `elevation` | As in the library (`match="closest"` needs the full file); `height`, `ishaRoom` and the parts of the night and the day are only in the code files |
 | `adjustments` | Minutes to add: `'{"dhuhr": 2}'` |
 
 Style it from your own CSS: `prayer-times { --prayer-times-accent: #0a7d4f }`, or by part:
@@ -56,5 +60,5 @@ Authorities change their rules, so take the new file from time to time. Every fi
 
 - **Copied file:** replace it. Your code does not change.
 - **Web page that should follow releases by itself** (from the first tagged release, v0.1.1 or later): load
-  `https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-element.js`.
+  `https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-element-light.js`.
   This trusts a server that is not yours; copy the file if you would rather check each version.

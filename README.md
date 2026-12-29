@@ -11,7 +11,8 @@ Flutter, Swift, Kotlin, and an HTML tag for any website. One file each, no serve
   book disagrees, or we found none, [it says so](grounding/README.md).
 - **Margins and rounding per authority**, not only angles.
 - **No invented times.** Where a method gives no Fajr or Isha, you get `null` until you choose a rule.
-- **Fast.** A few microseconds for a day of times; the first year of a new place takes about 10 milliseconds.
+- **Small and fast.** The light build adds 8 KB to a compressed page, or 12 KB with the timetable. A day of times takes a few microseconds; the
+  first year of a new place takes about 10 milliseconds.
 - **No dependencies.** Runs in browsers and Node.js 20 or later.
 
 ## Install
@@ -21,7 +22,7 @@ Flutter, Swift, Kotlin, and an HTML tag for any website. One file each, no serve
 **Website.** One file and one tag; see [the ready files](drop-in/README.md#on-a-web-page):
 
 ```html
-<script src="/prayer-times-element.js" async></script>
+<script src="/prayer-times-element-light.js" async></script>
 <prayer-times lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 ```
 
@@ -38,6 +39,16 @@ npm install github:QuranGallery/prayer-times
 ```
 
 From npm 12, add `--allow-git=all`: it refuses packages from a repository otherwise.
+
+### The light build
+
+If you do not use [`match: 'closest'`](#accuracy), take the light build. It gives the same times without the settings that only `'closest'` needs.
+Import from `@qurangallery/prayer-times/light` or `/light/element`, or copy the file whose name ends in `-light`.
+
+| Added to your page (minified, then gzip) | Light | Full |
+|---|---|---|
+| `prayerTimes` | 8.4 KB | 16.8 KB |
+| `<prayer-times>`, the timetable | 12.2 KB | 20.8 KB |
 
 ## Use
 

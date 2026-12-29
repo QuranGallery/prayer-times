@@ -12,7 +12,7 @@
 	},
 	"type": "module",
 	"types": "./dist/index.d.ts",
-	"sideEffects": ["./dist/element.js"],
+	"sideEffects": ["./dist/element.js", "./dist/element-light.js"],
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",
@@ -21,18 +21,26 @@
 		"./element": {
 			"types": "./dist/element.d.ts",
 			"default": "./dist/element.js"
+		},
+		"./light": {
+			"types": "./dist/light.d.ts",
+			"default": "./dist/light.js"
+		},
+		"./light/element": {
+			"types": "./dist/element-light.d.ts",
+			"default": "./dist/element-light.js"
 		}
 	},
-	"files": ["dist", "NOTICE"],
+	"files": ["dist", "!dist/rules.js", "!dist/closest.*", "NOTICE"],
 	"engines": {
 		"node": ">=20"
 	},
 	"scripts": {
-		"build": "tsc",
-		"test": "tsc && node --test",
-		"grounding": "tsc && node scripts/grounding.mjs",
-		"prepare": "tsc",
-		"drop-in": "node scripts/build-drop-in.mjs",
+		"build": "node scripts/pack.mjs && tsc && node scripts/light.mjs",
+		"test": "npm run build && node --test",
+		"grounding": "npm run build && node scripts/grounding.mjs",
+		"prepare": "npm run build",
+		"drop-in": "npm run build && node scripts/build-drop-in.mjs",
 		"test:drop-in": "npm run drop-in && sh spec/run/all.sh"
 	},
 	"devDependencies": {

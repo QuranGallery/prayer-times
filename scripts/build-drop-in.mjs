@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
+import { light } from './light.mjs';
 import { makeCases } from './make-cases.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -38,27 +39,32 @@ const calls = (from) => `  ${from}
 
 // --- JavaScript ---------------------------------------------------------------------------------------------------
 
+const LIGHT = `
+This is the light file: everything but match: 'closest', at about 60% of the size.`;
 const common = { absWorkingDir: root, bundle: true, minify: true, target: 'es2020', charset: 'ascii', legalComments: 'none' };
-await build({ ...common, entryPoints: ['src/index.ts'], format: 'esm', outfile: 'drop-in/prayer-times.mjs', banner: { js: banner(calls("import { prayerTimes, prayerAt, nightParts, dayParts, qibla, methods } from './prayer-times.mjs';")) } });
-await build({
-	...common,
-	entryPoints: ['src/index.ts'],
-	format: 'iife',
-	globalName: 'PrayerTimes',
-	banner: { js: banner(calls("const { prayerTimes, prayerAt, nightParts, dayParts, qibla, methods } = PrayerTimes;   // or: = require('./prayer-times.js')")) },
-	footer: { js: 'if(typeof module==="object"&&module.exports)module.exports=PrayerTimes;' },
-	outfile: 'drop-in/prayer-times.js'
-});
-await build({ ...common, entryPoints: ['src/element.ts'], format: 'iife', outfile: 'drop-in/prayer-times-element.js', banner: { js: banner(`  Load it on the page with a script tag (src="/prayer-times-element.js" async), or paste it into one. Then write:
+for (const suffix of ['', '-light']) {
+	const options = { ...common, plugins: suffix ? [light] : [] };
+	const top = (usage) => ({ js: banner(usage + (suffix && `\n${LIGHT}`)) });
+	await build({ ...options, entryPoints: ['src/index.ts'], format: 'esm', outfile: `drop-in/prayer-times${suffix}.mjs`, banner: top(calls(`import { prayerTimes, prayerAt, nightParts, dayParts, qibla, methods } from './prayer-times${suffix}.mjs';`)) });
+	await build({
+		...options,
+		entryPoints: ['src/index.ts'],
+		format: 'iife',
+		globalName: 'PrayerTimes',
+		banner: top(calls(`const { prayerTimes, prayerAt, nightParts, dayParts, qibla, methods } = PrayerTimes;   // or: = require('./prayer-times${suffix}.js')`)),
+		footer: { js: 'if(typeof module==="object"&&module.exports)module.exports=PrayerTimes;' },
+		outfile: `drop-in/prayer-times${suffix}.js`
+	});
+	await build({ ...options, entryPoints: ['src/element.ts'], format: 'iife', outfile: `drop-in/prayer-times-element${suffix}.js`, banner: top(`  Load it on the page with a script tag (src="/prayer-times-element${suffix}.js" async), or paste it into one. Then write:
 
   <prayer-times place="Makkah" lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 
   Other attributes: locate, lang, labels, clock, asr, match, high-latitude, elevation, adjustments.
-  Accent colour, from your CSS: prayer-times { --prayer-times-accent: #0a7d4f }`) } });
-
-// The files may also be pasted into a page, where these would end the script.
-for (const file of ['prayer-times.js', 'prayer-times.mjs', 'prayer-times-element.js'])
-	if (/<\/script|<!--/i.test(readFileSync(join(root, 'drop-in', file), 'utf8'))) throw new Error(`${file} cannot be pasted into a page`);
+  Accent colour, from your CSS: prayer-times { --prayer-times-accent: #0a7d4f }`) });
+	// The files may also be pasted into a page, where these would end the script.
+	for (const file of [`prayer-times${suffix}.js`, `prayer-times${suffix}.mjs`, `prayer-times-element${suffix}.js`])
+		if (/<\/script|<!--/i.test(readFileSync(join(root, 'drop-in', file), 'utf8'))) throw new Error(`${file} cannot be pasted into a page`);
+}
 
 // --- Data for the other languages ---------------------------------------------------------------------------------
 
@@ -71,7 +77,7 @@ await build({
 	stdin: {
 		contents: `${readFileSync(join(root, 'src/index.ts'), 'utf8')}
 			export { ${PRIVATE} }; export { METHODS } from './rules.js'; export { HIGH_LATITUDE_RULES } from './rules.js';
-			export { CLOSEST } from './closest.js'; export { RAMADAN_STARTS, RAMADAN_LENGTHS } from './ramadan.js';`,
+			export { CLOSEST } from './closest.js'; export { ramadans } from './ramadan.js';`,
 		resolveDir: join(root, 'src'),
 		loader: 'ts'
 	},
@@ -129,7 +135,7 @@ for (const id of Object.keys(engine.METHODS)) {
 }
 
 /** [first day, number of days] of each Ramadan, days since 1970-01-01. */
-const ramadan = engine.RAMADAN_STARTS.map((first, i) => [first, engine.RAMADAN_LENGTHS[i] === '0' ? 30 : 29]);
+const ramadan = engine.ramadans();
 
 // A setting the other languages do not know would be passed over in silence, and their times would be wrong.
 const KNOWN = {
@@ -198,6 +204,7 @@ const declarations = [
 	''
 ].join('\n');
 writeFileSync(join(root, 'drop-in/prayer-times.d.mts'), declarations);
+writeFileSync(join(root, 'drop-in/prayer-times-light.d.mts'), declarations.replaceAll("'cautious' | 'closest'", "'cautious'"));
 
 // For the shadcn tool, which cannot read registry.json from a repository with SHA-256 commit ids.
 const item = JSON.parse(readFileSync(join(root, 'registry.json'), 'utf8')).items[0];
@@ -207,18 +214,66 @@ writeFileSync(join(root, 'registry/prayer-times.json'), JSON.stringify({ $schema
 
 // --- Data regions -------------------------------------------------------------------------------------------------
 
-const ascii = json.replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+// Each file holds one text of JSON per method, and what 'closest' changes in it apart, so that a program decodes only what
+// it uses. spec/data.json has the same settings in full.
+const toAscii = (value) => {
+	const text = JSON.stringify(value).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+	if (/['$#]/.test(text)) throw new Error('the data has a character some language treats specially');
+	return text;
+};
 /** Lines of at most `size` characters that never end inside an escape. */
-const lines = (size) => ascii.match(new RegExp(`(?:\\\\u[0-9a-f]{4}|\\\\.|[^\\\\]){1,${size}}`, 'g'));
-if (/['$#]/.test(ascii)) throw new Error('the data has a character some language treats specially');
+const lines = (text, size) => text.match(new RegExp(`(?:\\\\u[0-9a-f]{4}|\\\\.|[^\\\\]){1,${size}}`, 'g'));
+
+const changes = (cautious, closest) => {
+	for (const key of Object.keys(cautious)) if (!(key in closest)) throw new Error(`'closest' drops ${key}`);
+	return Object.fromEntries(Object.entries(closest).filter(([key, value]) => !same(value, cautious[key])));
+};
+const each = (f) => Object.fromEntries(Object.entries(methods).map(([id, method]) => [id, f(method)]).filter(([, value]) => value).map(([id, value]) => [id, toAscii(value)]));
+const RULES = toAscii({
+	version: data.version,
+	townRadiusKm: data.townRadiusKm,
+	highLatitudeRules: data.highLatitudeRules,
+	// The first day of the first one, and a digit a year: +1 for 30 days instead of 29, +2 where the next begins 355 days later, not 354.
+	ramadan: [
+		ramadan[0][0],
+		ramadan.map(([first, days], i) => {
+			const year = (ramadan[i + 1]?.[0] ?? first + 354) - first;
+			if (![354, 355].includes(year)) throw new Error(`a lunar year of ${year} days`);
+			return days - 29 + (year - 354) * 2;
+		}).join('')
+	]
+});
+const TITLES = toAscii(Object.fromEntries(Object.entries(methods).map(([id, { name, country }]) => [id, [name, country]])));
+const SETTINGS = each(({ highLatitude, versions }) => ({ highLatitude, versions: versions.map(({ from, until, cautious }) => ({ from, until, cautious })) }));
+const FITTED = each(({ versions }) => versions.some((v) => v.closest) && versions.map((v) => (v.closest ? changes(v.cautious, v.closest) : null)));
+
+const entries = (texts, one) => Object.entries(texts).map(([id, text]) => one(id, text)).join('\n');
+const python = (text) => lines(text, 105).map((l) => `        r'${l}'`).join('\n');
+const dart = (text) => lines(text, 105).map((l) => `        r'${l}'`).join('\n');
+const php = (text) => `'${text.replaceAll('\\', '\\\\')}'`;
+const swift = (text) => `#"""\n${lines(text, 110).join('\\#\n')}\n"""#`;
+const kotlin = (text) => {
+	// A constant in a class file holds at most 65,535 bytes.
+	if (text.length > 65000) throw new Error('too long for a Kotlin constant');
+	return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+};
 
 const LANGUAGES = {
-	'prayer_times.py': () => `_DATA = (\n${lines(110).map((l) => `    r'${l}'`).join('\n')}\n)`,
-	'PrayerTimes.php': () => `    private const DATA = ''\n${lines(110).map((l) => `        . '${l.replaceAll('\\', '\\\\')}'`).join('\n')};`,
-	'prayer_times.dart': () => `const String _data =\n${lines(110).map((l) => `    r'${l}'`).join('\n')};`,
-	'PrayerTimes.swift': () => `extension PrayerCalculator { fileprivate static let embeddedData = #"""\n${lines(110).join('\\#\n')}\n"""# }`,
-	// A constant in a class file holds at most 65,535 bytes.
-	'PrayerTimes.kt': () => `private val DATA = arrayOf(\n${lines(20000).map((l) => `    "${l.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`).join(',\n')}\n)`
+	'prayer_times.py': () =>
+		[['_RULES_JSON', RULES], ['_TITLES_JSON', TITLES]].map(([name, text]) => `${name} = (\n${python(text)}\n)`).join('\n') +
+		[['_SETTINGS_JSON', SETTINGS], ['_FITTED_JSON', FITTED]].map(([name, texts]) => `\n${name} = {\n${entries(texts, (id, text) => `    '${id}': (\n${python(text)}\n    ),`)}\n}`).join(''),
+	'PrayerTimes.php': () =>
+		`    private const RULES_JSON = ${php(RULES)};\n    private const TITLES_JSON = ${php(TITLES)};` +
+		[['SETTINGS_JSON', SETTINGS], ['FITTED_JSON', FITTED]].map(([name, texts]) => `\n    private const ${name} = [\n${entries(texts, (id, text) => `        '${id}' => ${php(text)},`)}\n    ];`).join(''),
+	'prayer_times.dart': () =>
+		[['_rulesJson', RULES], ['_titlesJson', TITLES]].map(([name, text]) => `const String ${name} =\n${dart(text)};`).join('\n') +
+		[['_settingsJson', SETTINGS], ['_fittedJson', FITTED]].map(([name, texts]) => `\nconst Map<String, String> ${name} = {\n${entries(texts, (id, text) => `    '${id}':\n${dart(text)},`)}\n};`).join(''),
+	'PrayerTimes.swift': () =>
+		`extension PrayerCalculator {\nfileprivate static let rulesJSON = ${swift(RULES)}\nfileprivate static let titlesJSON = ${swift(TITLES)}` +
+		[['settingsJSON', SETTINGS], ['fittedJSON', FITTED]].map(([name, texts]) => `\nfileprivate static let ${name}: [String: String] = [\n${entries(texts, (id, text) => `"${id}": ${swift(text)},`)}\n]`).join('') + '\n}',
+	'PrayerTimes.kt': () =>
+		`private const val RULES_JSON = ${kotlin(RULES)}\nprivate const val TITLES_JSON = ${kotlin(TITLES)}` +
+		[['settingsJson', SETTINGS], ['fittedJson', FITTED]].map(([name, texts]) => `\nprivate fun ${name}(id: String): String? = when (id) {\n${entries(texts, (id, text) => `    "${id}" -> ${kotlin(text)}`)}\n    else -> null\n}`).join('')
 };
 for (const [file, region] of Object.entries(LANGUAGES)) {
 	const path = join(root, 'drop-in', file);

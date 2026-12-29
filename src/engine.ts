@@ -8,6 +8,9 @@
 
 const D2R = Math.PI / 180;
 
+/** See unpack.ts. */
+const FITTED = true;
+
 export const NO_SUNRISE = 'the sun does not rise or set that day';
 
 /** Times that begin a prayer: 'safe' rounding never makes them earlier. */
@@ -281,7 +284,7 @@ const recent: Partial<Record<SunFormula, { day: number; at: SunAt }>> = {};
 
 function sunOn(day: number, formula: SunFormula): SunAt {
 	let known = recent[formula];
-	if (known?.day !== day) recent[formula] = known = { day, at: sunOfDay(day, FORMULAS[formula]) };
+	if (known?.day !== day) recent[formula] = known = { day, at: sunOfDay(day, FITTED ? FORMULAS[formula] : sun) };
 	return known.at;
 }
 
@@ -297,7 +300,7 @@ function keepSunset(v: Tuning, r: Times): Times {
 	if (r.maghrib === undefined || r.sunset === undefined || r.maghrib >= r.sunset) return r;
 	if (r.sunset - r.maghrib > MAX_BEFORE_SUNSET) {
 		// A caller's own margin may do that; a fitted setting may not.
-		if (!(v.altitudes || v.latitudes || v.year !== undefined)) return r;
+		if (!FITTED || !(v.altitudes || v.latitudes || v.year !== undefined)) return r;
 		r.maghrib = r.sunset - MAX_BEFORE_SUNSET;
 	}
 	r.sunset = r.maghrib;
@@ -320,7 +323,7 @@ function solver(
 	atMidnight: boolean,
 	tuning: Tuning = {}
 ) {
-	const { sunAt, altitudes, latitudes, second, asrShadow, asrHours, noonWave } = tuning;
+	const { sunAt, altitudes, latitudes, second, asrShadow, asrHours, noonWave } = FITTED ? tuning : ({} as Tuning);
 	let at: SunAt;
 	if (atMidnight) {
 		const fixed = sun(day + UNIX_EPOCH_JD);
@@ -330,17 +333,17 @@ function solver(
 	}
 	const noon = 12 - lng / 15;
 	const hourFor = (event: SunEvent | undefined) => {
-		const hour = event && sunAt?.[event];
+		const hour = FITTED && event ? sunAt?.[event] : undefined;
 		return hour?.utc ?? (hour?.local === undefined ? undefined : hour.local - lng / 15);
 	};
 	const sunFor = (event: SunEvent | undefined): SunAt =>
-		(event && sunAt?.[event]?.formula && sunOn(day, sunAt[event].formula)) || at;
+		(FITTED && event && sunAt?.[event]?.formula && sunOn(day, sunAt[event].formula)) || at;
 	let transit = noon;
-	const noonHour = hourFor('dhuhr');
+	const noonHour = FITTED ? hourFor('dhuhr') : undefined;
 	const noonSun = sunFor('dhuhr');
-	if (noonHour !== undefined) transit = noon - noonSun(noonHour)[1] / 60;
+	if (FITTED && noonHour !== undefined) transit = noon - noonSun(noonHour)[1] / 60;
 	else for (let i = 0; i < 4; i++) transit = noon - noonSun(transit)[1] / 60;
-	const wave = noonWave ? waveOn(day, noonWave) / 60 : 0;
+	const wave = FITTED && noonWave ? waveOn(day, noonWave) / 60 : 0;
 	const sinLat = Math.sin(lat * D2R);
 	const cosLat = Math.cos(lat * D2R);
 
@@ -353,17 +356,21 @@ function solver(
 	): number | null => {
 		const sinRef = own === undefined ? sinLat : Math.sin(own * D2R);
 		const cosRef = own === undefined ? cosLat : Math.cos(own * D2R);
-		const hours3 = tuned && event === 'asr' ? asrHours : undefined;
-		const hour = hours3 ? hours3[1] : tuned ? hourFor(event) : undefined;
-		const sunNow = tuned ? sunFor(event) : at;
-		const added = ((tuned && event && altitudes?.[event]) || 0) * D2R;
+		const hours3 = FITTED && tuned && event === 'asr' ? asrHours : undefined;
+		const hour = !FITTED ? undefined : hours3 ? hours3[1] : tuned ? hourFor(event) : undefined;
+		const sunNow = FITTED && tuned ? sunFor(event) : at;
+		const added = FITTED ? ((tuned && event && altitudes?.[event]) || 0) * D2R : 0;
 		let t = hour ?? transit;
-		const noonDecl = hours3
+		const noonDecl = !FITTED
+			? undefined
+			: hours3
 			? sunNow(hours3[0])[0]
 			: event === 'asr' && asrShadow
 				? sunNow(transit)[0]
 				: undefined;
-		const noonEot = hours3
+		const noonEot = !FITTED
+			? undefined
+			: hours3
 			? sunNow(hours3[2])[1]
 			: tuned && event && sunAt?.[event]?.equation
 				? sunNow(transit)[1]
@@ -413,7 +420,7 @@ function solver(
 		own = event && latitudes?.[event]
 	) => {
 		const plain = iterate(altitude, morning, event, own, false);
-		if (!event || plain === null || !(sunAt?.[event] || altitudes?.[event] || (event === 'asr' && asrHours) || noonWave?.all))
+		if (!FITTED || !event || plain === null || !(sunAt?.[event] || altitudes?.[event] || (event === 'asr' && asrHours) || noonWave?.all))
 			return plain;
 		const exact = iterate(altitude, morning, event, own, true);
 		// Where the sun never gets to the fitted altitude, the event is past the last moment it could be: outside the day's
@@ -427,12 +434,12 @@ function solver(
 	const solve: Solve = (altitude, morning, event) => {
 		const first = solveAt(altitude, morning, event);
 		const other = event && second?.[event];
-		if (!other || first === null) return first;
+		if (!FITTED || !other || first === null) return first;
 		const there = solveAt(altitude, morning, event, other.latitude);
 		if (there === null) return first;
 		return Math[other.keep === 'later' ? 'max' : 'min'](first, there + other.minutes / 60);
 	};
-	return { transit, wave, solve };
+	return { transit, wave, solve: FITTED ? solve : solveAt };
 }
 
 /**
@@ -509,7 +516,8 @@ function mc(lat: number, day: number, shafaq: string | undefined): [number, numb
 
 const zoneFormats = new Map<string, Intl.DateTimeFormat>();
 
-function wallClockMs(timeZone: string, instant: number): number {
+/** What a clock in the zone shows at an instant, as the milliseconds since 1970 at which one in UTC shows the same. */
+export function wallClock(timeZone: string, instant: number): number {
 	let format = zoneFormats.get(timeZone);
 	if (!format) {
 		format = new Intl.DateTimeFormat('en-US', {
@@ -548,7 +556,7 @@ export function utcOffset(day: number, timeZone: string): number {
 	const known = zone.get(day);
 	if (known !== undefined) return known;
 	if (zone.size >= 4096) zone.clear();
-	const at = (instant: number) => wallClockMs(timeZone, instant) - instant;
+	const at = (instant: number) => wallClock(timeZone, instant) - instant;
 	const first = Math.floor(day / OFFSET_BLOCK) * OFFSET_BLOCK;
 	if (!zone.has(first) && !zone.has(first + OFFSET_BLOCK - 1)) {
 		const start = at(first * DAY_MS - 4 * HOUR_MS);
@@ -588,9 +596,9 @@ export function compute(
 	lng: number,
 	opts: ComputeOptions
 ): Times {
-	if (v.monthly) return monthlyTimes(v, v.monthly, day, lat, lng, opts);
+	if (FITTED && v.monthly) return monthlyTimes(v, v.monthly, day, lat, lng, opts);
 	const times = computeOn(v, day, lat, lng, opts);
-	if (v.year === undefined) return times;
+	if (!FITTED || v.year === undefined) return times;
 	const date = new Date(day * DAY_MS);
 	let printed: Times;
 	try {
@@ -666,11 +674,11 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 		return computeOn(v, day, nearestLatitude(near, lat), lng, { ...opts, highLatitude: [] });
 	}
 
-	const extra = v.north && lat >= v.north.latitude ? v.north.minutes : 0;
+	const extra = FITTED && v.north && lat >= v.north.latitude ? v.north.minutes : 0;
 	const r: Times = {
 		sunrise: sr + (v.sunriseSafetyMinutes ?? 0) - extra,
 		// Settings fitted to Maghrib are not a different sunset.
-		sunset: v.altitudes || v.latitudes ? (local(solve(horizon, false)) ?? ss) : ss,
+		sunset: FITTED && (v.altitudes || v.latitudes) ? (local(solve(horizon, false)) ?? ss) : ss,
 		dhuhr: (transit + wave + opts.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra
 	};
 	const shadow = asrAltitude(asr === 'hanafi' ? 2 : 1);
@@ -682,7 +690,7 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 			: ss + (v.maghribMinutes ?? 0);
 	if (mg !== null)
 		r.maghrib =
-			mg + (v.maghribSafetyMinutes ?? 0) + extra + ((ramadan && v.maghribRamadanMinutes) || 0);
+			mg + (v.maghribSafetyMinutes ?? 0) + extra + ((FITTED && ramadan && v.maghribRamadanMinutes) || 0);
 
 	let fj = v.fajrAngle !== undefined ? local(solve(-v.fajrAngle, true, 'fajr')) : null;
 	const byAngle = fj;

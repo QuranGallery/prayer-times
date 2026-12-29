@@ -13,7 +13,7 @@
   [ذكرنا ذلك](grounding/README.md).
 - **هوامش الاحتياط والتقريب لكل جهة**، لا الزوايا وحدها.
 - **لا مواقيت مختلقة.** إذا لم تعطِ الطريقة فجرًا أو عشاءً، فالنتيجة `null` حتى تختار أنت قاعدة.
-- **سريعة.** بضعة أجزاء من مليون من الثانية ليوم كامل، ونحو 10 أجزاء من ألف من الثانية للسنة الأولى من كل مكان جديد.
+- **صغيرة وسريعة.** النسخة الخفيفة تضيف 8 KB إلى الصفحة المضغوطة، أو 12 KB مع جدول المواقيت. وتحسب في بضعة أجزاء من مليون من الثانية ليوم كامل، ونحو 10 أجزاء من ألف من الثانية للسنة الأولى من كل مكان جديد.
 - **لا تعتمد على أي حزمة أخرى.** تعمل في المتصفحات وفي Node.js 20 فما بعده.
 
 **المحتويات:** [التركيب](#install) · [في صفحة ويب](#web) · [الاستعمال](#use) · [الخيارات](#options) · [العروض العالية](#high-latitudes) ·
@@ -27,15 +27,18 @@
 
 | ما تبنيه | الملف |
 |---|---|
-| موقع: ووردبريس أو Shopify أو HTML عادي | [`prayer-times-element.js`](drop-in/prayer-times-element.js) |
-| جافاسكربت مع `import` (والأنواع في [`prayer-times.d.mts`](drop-in/prayer-times.d.mts)) | [`prayer-times.mjs`](drop-in/prayer-times.mjs) |
-| جافاسكربت بوسم script، أو مع `require` في مشروع ليس فيه <span dir="ltr">`"type": "module"`</span> | [`prayer-times.js`](drop-in/prayer-times.js) |
+| موقع: ووردبريس أو Shopify أو HTML عادي | [`prayer-times-element-light.js`](drop-in/prayer-times-element-light.js) |
+| جافاسكربت مع `import` (والأنواع في [`prayer-times-light.d.mts`](drop-in/prayer-times-light.d.mts)) | [`prayer-times-light.mjs`](drop-in/prayer-times-light.mjs) |
+| جافاسكربت بوسم script، أو مع `require` في مشروع ليس فيه <span dir="ltr">`"type": "module"`</span> | [`prayer-times-light.js`](drop-in/prayer-times-light.js) |
 | بايثون 3.9 فما بعده | [`prayer_times.py`](drop-in/prayer_times.py) |
 | PHP 7.4 فما بعده، ولارافيل، وإضافات ووردبريس | [`PrayerTimes.php`](drop-in/PrayerTimes.php) |
 | فلاتر وDart 3 | [`prayer_times.dart`](drop-in/prayer_times.dart) |
 | iOS وmacOS، سويفت 5.9 فما بعده | [`PrayerTimes.swift`](drop-in/PrayerTimes.swift) |
 | أندرويد وJVM، كوتلن 1.9 فما بعده | [`PrayerTimes.kt`](drop-in/PrayerTimes.kt) |
 | غير ذلك | أعطِ مساعدك الذكي الملف [`spec/SPEC.md`](spec/SPEC.md) |
+
+الملفات التي في اسمها `-light` حجمها نحو 60 في المئة من حجم الكاملة، ولا ينقصها إلا [<span dir="ltr">`match: 'closest'`</span>](#accuracy). فإن كنت تستعمله فخذ
+[`prayer-times-element.js`](drop-in/prayer-times-element.js) أو [`prayer-times.mjs`](drop-in/prayer-times.mjs) ومعه [`prayer-times.d.mts`](drop-in/prayer-times.d.mts) أو [`prayer-times.js`](drop-in/prayer-times.js).
 
 كلها تعطي المواقيت نفسها بالدقيقة، فكل ملف منها يُختبر على [الحالات](spec/cases.json) نفسها. وطريقة استعمال كل ملف مكتوبة في أوله (بالإنجليزية).
 
@@ -66,6 +69,16 @@ npm install github:QuranGallery/prayer-times
 
 ومن npm 12 أضف <span dir="ltr">`--allow-git=all`</span>، لأنه يرفض الحزم الآتية من مستودع ما لم تضفها.
 
+### النسخة الخفيفة
+
+إذا كنت لا تستعمل [<span dir="ltr">`match: 'closest'`</span>](#accuracy) فخذ النسخة الخفيفة. تعطي المواقيت نفسها من غير الإعدادات التي لا يحتاج إليها إلا <span dir="ltr">`'closest'`</span>.
+استورد من `@qurangallery/prayer-times/light` أو من <span dir="ltr">`/light/element`</span>، أو انسخ الملف الذي ينتهي اسمه بـ <span dir="ltr">`-light`</span>.
+
+| ما يُضاف إلى صفحتك (بعد التصغير ثم ضغط gzip) | الخفيفة | الكاملة |
+|---|---|---|
+| `prayerTimes` | 8.4 KB | 16.8 KB |
+| <span dir="ltr">`<prayer-times>`</span>، جدول المواقيت | 12.2 KB | 20.8 KB |
+
 **التحديث.** الجهات تغيّر قواعدها، فخذ الملف الجديد من وقت إلى آخر وضعه مكان القديم، ولا يتغير شيء في برنامجك. ورقم الإصدار مكتوب في أول كل ملف.
 وإذا أردت أن تتبع صفحة الويب الإصدارات من تلقاء نفسها فحمّل الملف من العنوان الآتي. ولا يعمل هذا العنوان إلا ابتداءً من أول إصدار موسوم (v0.1.1 فما بعده). وهو اعتماد على خادم
 ليس لك، فانسخ الملف إن كنت تفضّل مراجعة كل إصدار:
@@ -73,7 +86,7 @@ npm install github:QuranGallery/prayer-times
 <div dir="ltr">
 
 ```
-https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-element.js
+https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-element-light.js
 ```
 
 </div>
@@ -82,12 +95,12 @@ https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-e
 
 ## في صفحة ويب
 
-ضع `prayer-times-element.js` في موقعك، ثم الصق هذا حيث تريد أن تظهر المواقيت:
+ضع `prayer-times-element-light.js` في موقعك، ثم الصق هذا حيث تريد أن تظهر المواقيت:
 
 <div dir="ltr">
 
 ```html
-<script src="/prayer-times-element.js" async></script>
+<script src="/prayer-times-element-light.js" async></script>
 <prayer-times place="مكة المكرمة" lang="ar" lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 ```
 
@@ -103,7 +116,7 @@ https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-e
 | `lang` | لغة الصفحة إن لم تحددها. وأسماء الصلوات متوفرة للغات <span dir="ltr">`en ar ur tr id ms fr`</span> |
 | `labels` | أسماء من عندك: <span dir="ltr">`'{"asr": "العصر (الأول)"}'`</span> |
 | `clock` | `12` أو `24`، وإلا فبحسب اللغة |
-| `asr`، `match`، `high-latitude`، `elevation` | كما في المكتبة. أما `height` و`ishaRoom` وأجزاء الليل والنهار فهي في ملفات البرمجة فقط |
+| `asr`، `match`، `high-latitude`، `elevation` | كما في المكتبة. ويحتاج <span dir="ltr">`match="closest"`</span> إلى الملف الكامل. أما `height` و`ishaRoom` وأجزاء الليل والنهار فهي في ملفات البرمجة فقط |
 | `adjustments` | دقائق تُضاف: <span dir="ltr">`'{"dhuhr": 2}'`</span> |
 
 وللتنسيق من ملف CSS عندك: <span dir="ltr">`prayer-times { --prayer-times-accent: #0a7d4f }`</span>، أو لكل جزء بـ <span dir="ltr">`prayer-times::part(row)`</span>، ومثله `current` و`header`

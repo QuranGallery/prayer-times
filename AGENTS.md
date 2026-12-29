@@ -5,6 +5,8 @@
 ## Working on this repository
 
 - `src/` is the only place where calculations are written. `src/rules.ts`, `src/sources.ts` and `src/closest.ts` are generated.
+  `src/packed.ts` is their short form, which the build writes from them and ships.
+- What only `match: 'closest'` needs stands behind the constant `FITTED`. The light build (`scripts/light.mjs`) turns it off.
 - `drop-in/` holds one complete file per language. The JavaScript files are built. The others are edited by hand, except
   between `BEGIN DATA` and `END DATA`.
 - `spec/data.json` and `spec/cases.json` are generated. `spec/SPEC.md` explains the calculation.
