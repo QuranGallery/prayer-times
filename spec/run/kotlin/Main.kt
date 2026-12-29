@@ -27,10 +27,11 @@ fun main(args: Array<String>) {
     val failures = ArrayList<String>()
     checkTimes(cases.rows("times"), failures)
     checkNow(cases.rows("now"), failures)
+    checkNight(cases.rows("night"), failures)
     checkQibla(cases.rows("qibla"), failures)
     checkInvalid(cases, failures)
     failures.take(MAX_PRINTED_FAILURES).forEach(::println)
-    val total = listOf("times", "now", "qibla", "invalid").sumOf { cases.rows(it).size }
+    val total = listOf("times", "now", "night", "qibla", "invalid").sumOf { cases.rows(it).size }
     println("kotlin: $total cases, ${failures.size} failures")
     exitProcess(if (failures.isEmpty()) 0 else 1)
 }
@@ -98,6 +99,22 @@ private fun checkNow(rows: List<Any?>, failures: MutableList<String>) {
     }
 }
 
+/** The middle and the last third of each night, in minutes after 00:00 UTC of its date. */
+private fun checkNight(rows: List<Any?>, failures: MutableList<String>) {
+    for (row in rows) {
+        val (optionsJson, middle, last) = row as List<*>
+        try {
+            val o = options(asObject(optionsJson))
+            val parts = PrayerCalculator.nightParts(o)
+            val midnight = LocalDate.parse(o.date as String).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            val got = listOf(parts.midnight, parts.lastThird).map { at -> at?.let { (it.time - midnight) / MS_PER_MINUTE } }
+            if (got != listOf(middle, last)) failures.add("night $optionsJson: expected $middle, $last, got $got")
+        } catch (e: Exception) {
+            failures.add("night $optionsJson: $e")
+        }
+    }
+}
+
 private fun checkQibla(rows: List<Any?>, failures: MutableList<String>) {
     for (row in rows) {
         val (lat, lng, degrees) = row as List<*>
@@ -139,6 +156,7 @@ private fun options(json: Map<String, Any?>): PrayerOptions = PrayerOptions(
     highLatitude = json["highLatitude"] as String?,
     match = json["match"] as String? ?: "cautious",
     elevation = (json["elevation"] as Number?)?.toDouble(),
+    height = (json["height"] as Number?)?.toDouble(),
     imsakMinutes = (json["imsakMinutes"] as Number?)?.toDouble(),
     ramadan = json["ramadan"] as Boolean?,
     adjustments = adjustments(json),

@@ -78,6 +78,9 @@ public struct PrayerOptions: Sendable {
   public var match: String
   /// Metres above sea level, for methods that correct for it.
   public var elevation: Double?
+  /// Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft. Moves sunrise,
+  /// sunset and Maghrib, and what a method counts from them.
+  public var height: Double?
   /// Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is nil.
   public var imsakMinutes: Double?
   /// Overrides Ramadan detection in the Umm al-Qura calendar.
@@ -88,7 +91,7 @@ public struct PrayerOptions: Sendable {
   public init(
     lat: Double, lng: Double, timeZone: TimeZone, method: PrayerMethod, date: PrayerDate? = nil,
     asr: String = "standard", highLatitude: String? = nil, match: String = "cautious",
-    elevation: Double? = nil,
+    elevation: Double? = nil, height: Double? = nil,
     imsakMinutes: Double? = nil, ramadan: Bool? = nil, adjustments: [String: Double] = [:]
   ) {
     self.lat = lat
@@ -100,6 +103,7 @@ public struct PrayerOptions: Sendable {
     self.highLatitude = highLatitude
     self.match = match
     self.elevation = elevation
+    self.height = height
     self.imsakMinutes = imsakMinutes
     self.ramadan = ramadan
     self.adjustments = adjustments
@@ -136,6 +140,12 @@ public enum PrayerCalculator {
       for moment in [Moment.fajr, .dhuhr, .asr, .maghrib, .isha, .sunrise] {
         if let at = times[moment] { events.append((at, moment)) }
       }
+      // Where the sun never sets for someone high up, the day begins when it is lowest.
+      // A day with no times at all ends the evening before it, 3 hours after midnight by the sun.
+      if times[.sunrise] == nil {
+        let evening = Double(day) * 86_400_000 + (3 - request.lng / 15) * 3_600_000
+        events.append((times[.dhuhr].map { $0 - 43_200_000 } ?? evening, .sunrise))
+      }
     }
     // An Isha that would begin together with Fajr has no time of its own.
     let fajrs = Set(events.filter { $0.moment == .fajr }.map(\.at))
@@ -149,6 +159,24 @@ public enum PrayerCalculator {
       current: current.flatMap { Prayer(rawValue: $0.moment.rawValue) },
       next: coming.flatMap { Prayer(rawValue: $0.moment.rawValue) },
       nextAt: coming.map { date(fromMilliseconds: $0.at) })
+  }
+
+  /// The middle and the last third of the night that begins at the date's sunset. Options as for `prayerTimes`.
+  public static func nightParts(_ options: PrayerOptions) throws -> NightParts {
+    let request = try Request(options)
+    let day = try localDay(request, options.date)
+    var known = true
+    if case .local = options.date { known = !skipped(day, zone: request.zone) }
+    let next = skipped(day + 1, zone: request.zone) ? day + 2 : day + 1
+    guard known, let start = try uncapped(request, day)[.sunset],
+      let end = try uncapped(request, next)[.fajr], end > start
+    else {
+      return NightParts(midnight: nil, lastThird: nil)
+    }
+    let night = end - start
+    return NightParts(
+      midnight: date(fromMilliseconds: ((start + night / 2) / 60_000).rounded(.down) * 60_000),
+      lastThird: date(fromMilliseconds: ((end - night / 3) / 60_000).rounded(.up) * 60_000))
   }
 
   /// The direction of the Kaaba along the great circle: degrees clockwise from true north, in [0, 360).
@@ -187,6 +215,14 @@ public enum PrayerCalculator {
     public let sunset: Date?
     public let maghrib: Date?
     public let isha: Date?
+  }
+
+  /// Parts of the night that begins on one local date. Nil where the date has no sunset or the night no Fajr.
+  public struct NightParts: Sendable {
+    /// Halfway from sunset to the next Fajr, rounded down.
+    public let midnight: Date?
+    /// When the last third of that night begins, rounded up.
+    public let lastThird: Date?
   }
 
   /// A method's authority and its country (ISO 3166-1 alpha-2, or nil).
@@ -480,6 +516,7 @@ extension PrayerCalculator {
     let match: String
     let highLatitude: String?
     let elevation: Double?
+    let height: Double?
     let imsakMinutes: Double?
     let ramadan: Bool?
     let adjustments: [String: Double]
@@ -511,6 +548,7 @@ extension PrayerCalculator {
       if let elevation = options.elevation {
         try requireNumber("elevation", elevation, -1000...100_000)
       }
+      if let height = options.height { try requireNumber("height", height, 0...100_000) }
       if let minutes = options.imsakMinutes { try requireNumber("imsakMinutes", minutes, 0...120) }
       for (name, minutes) in options.adjustments {
         try requireOneOf("adjustments", name, ["fajr", "dhuhr", "asr", "maghrib", "isha", "sunrise"])
@@ -523,6 +561,7 @@ extension PrayerCalculator {
       match = options.match
       highLatitude = options.highLatitude
       elevation = options.elevation
+      height = options.height
       imsakMinutes = options.imsakMinutes
       ramadan = options.ramadan
       adjustments = options.adjustments
@@ -940,6 +979,8 @@ extension PrayerCalculator {
         let position = sun(t)
         if let shadow {
           let declination = noonDeclination ?? position.declination
+          // Below the horizon at noon only refraction shows the sun, and nothing casts a shadow.
+          if abs(lat - declination) >= 90 { return nil }
           sinAlt = sin(atan(1 / (shadow + tan(abs(lat - declination) * d2r))) + added)
         }
         let x =
@@ -1019,6 +1060,7 @@ extension PrayerCalculator {
     let ramadan: Bool
     let steps: [Step]
     let elevation: Double?
+    let height: Double?
     let imsakMinutes: Double?
   }
 
@@ -1053,12 +1095,24 @@ extension PrayerCalculator {
     }
 
     var horizon = v.sunriseAltitude ?? -0.833
-    if v.elevationCorrection == true, let elevation = place.elevation, elevation != 0 {
-      horizon -= 0.0347 * sqrt(max(0, elevation))
-    }
+    // From high up the sun is seen longer: whoever sees it has not reached sunset, whatever the ground below has.
+    let ground = v.elevationCorrection == true ? max(0, place.elevation ?? 0) : 0
+    let dip = 0.0347 * sqrt(ground + (place.height ?? 0))
+    horizon -= dip
+    // A Maghrib set by an angle is lowered by the observer's part of it.
+    let lower = dip - 0.0347 * sqrt(ground)
     guard let sunrise = solveLocal(.degrees(horizon), morning: true, event: "sunrise"),
       let sunset = solveLocal(.degrees(horizon), morning: false, event: "sunset")
     else {
+      // The sun sets for the ground below, but never for someone this high: Dhuhr and Asr are all they have.
+      if lower > 0, solveLocal(.degrees(horizon + lower), morning: true, event: "sunrise") != nil,
+        solveLocal(.degrees(horizon + lower), morning: false, event: "sunset") != nil
+      {
+        let ground = Place(
+          lat: place.lat, lng: place.lng, offset: place.offset, asr: place.asr, ramadan: place.ramadan,
+          steps: place.steps, elevation: place.elevation, height: 0, imsakMinutes: place.imsakMinutes)
+        return computeOn(v, day, ground).filter { $0.key == .dhuhr || $0.key == .asr }
+      }
       // No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
       guard v.seasonalRule == nil,
         let latitude = place.steps.first(where: { $0.kind == "nearest_latitude" })?.latitude
@@ -1067,7 +1121,8 @@ extension PrayerCalculator {
       }
       let there = Place(
         lat: place.lat > 0 ? latitude : -latitude, lng: place.lng, offset: place.offset, asr: place.asr,
-        ramadan: place.ramadan, steps: [], elevation: place.elevation, imsakMinutes: place.imsakMinutes)
+        ramadan: place.ramadan, steps: [], elevation: place.elevation, height: place.height,
+        imsakMinutes: place.imsakMinutes)
       return computeOn(v, day, there)
     }
 
@@ -1082,13 +1137,14 @@ extension PrayerCalculator {
       .sunset: plain ?? sunset,
       .dhuhr: (solver.transit + place.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra,
     ]
-    if let asr = solveLocal(.shadow(place.asr == "hanafi" ? 2 : 1), morning: false, event: "asr") {
+    let shadow = Altitude.shadow(place.asr == "hanafi" ? 2 : 1)
+    if let asr = solveLocal(shadow, morning: false, event: "asr") {
       r[.asr] = asr + (v.asrSafetyMinutes ?? 0) + extra
     }
 
     let maghribTime: Double?
     if let angle = v.maghribAngle {
-      maghribTime = solveLocal(.degrees(-angle), morning: false, event: "maghrib")
+      maghribTime = solveLocal(.degrees(-angle - lower), morning: false, event: "maghrib")
     } else {
       maghribTime = sunset + (v.maghribMinutes ?? 0)
     }
@@ -1166,6 +1222,13 @@ extension PrayerCalculator {
           if isha == nil, let angle = v.ishaAngle, let dusk = there.solve(.degrees(-angle), morning: false) {
             isha = sunset + (dusk - set) * scale
           }
+          // Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
+          // afternoon.
+          if r[.asr] ?? -.infinity < (r[.dhuhr] ?? 0) + 1, let usual = there.solve(shadow, morning: false) {
+            let noon = (solver.transit + place.offset) * 60
+            let share = (usual - there.transit) / (set - there.transit)
+            r[.asr] = noon + share * (sunset - noon) + (v.asrSafetyMinutes ?? 0) + extra
+          }
         }
         continue
       }
@@ -1238,7 +1301,7 @@ extension PrayerCalculator {
     let place = Place(
       lat: lat, lng: lng, offset: offset, asr: request.asr, ramadan: ramadan,
       steps: stepsFor(request, v),
-      elevation: request.elevation, imsakMinutes: request.imsakMinutes)
+      elevation: request.elevation, height: request.height, imsakMinutes: request.imsakMinutes)
     var t = compute(v, solarDay, place)
 
     let roundings = v.roundings ?? [:]
@@ -1248,14 +1311,16 @@ extension PrayerCalculator {
     }
     // Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next.
     // Such a time means nothing.
+    if let asr = t[.asr], let dhuhr = t[.dhuhr],
+      asr <= dhuhr || asr >= min(t[.maghrib] ?? .infinity, t[.sunset] ?? .infinity)
+    {
+      t[.asr] = nil
+    }
     if let sunrise = t[.sunrise], let sunset = t[.sunset], let dhuhr = t[.dhuhr] {
       if let fajr = t[.fajr], fajr >= sunrise {
         t[.fajr] = nil
         t[.suhoorEnd] = nil
         t[.imsak] = nil
-      }
-      if let asr = t[.asr], asr <= dhuhr || asr >= min(t[.maghrib] ?? .infinity, sunset) {
-        t[.asr] = nil
       }
       if dhuhr <= sunrise || dhuhr >= sunset {
         t[.dhuhr] = nil

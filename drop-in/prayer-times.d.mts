@@ -41,6 +41,11 @@ export interface PrayerTimesOptions {
     highLatitude?: HighLatitudeRule | 'none';
     /** Metres above sea level. Used only by methods that correct for elevation. */
     elevation?: number;
+    /**
+     * Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: they see the sun
+     * longer than the people below. Moves sunrise, sunset and Maghrib, and what a method counts from them. Default 0.
+     */
+    height?: number;
     /** Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is null. */
     imsakMinutes?: number;
     /** Override Ramadan detection (default: the Umm al-Qura calendar). Only changes `umm-al-qura`'s Isha and, with
@@ -67,6 +72,15 @@ export interface PrayerTimes extends Record<Prayer, Date | null> {
 }
 /** Prayer times of one place on one local date. */
 export declare function prayerTimes(options: PrayerTimesOptions): PrayerTimes;
+/** Parts of the night that begins on the given date. */
+export interface NightParts {
+    /** Halfway from sunset to the next Fajr, rounded down. */
+    midnight: Date | null;
+    /** When the last third of that night begins, rounded up. */
+    lastThird: Date | null;
+}
+/** The middle and the last third of the night that begins at this date's sunset. Null where it has no sunset or no next Fajr. */
+export declare function nightParts(options: PrayerTimesOptions): NightParts;
 export interface PrayerNow {
     /** The prayer whose time it is; null between sunrise and Dhuhr. */
     current: Prayer | null;

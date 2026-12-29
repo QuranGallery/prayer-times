@@ -26,6 +26,8 @@ The files are in `drop-in/` of https://github.com/QuranGallery/prayer-times. Eac
 - Asr is `standard` unless asked. Many Hanafi users want `hanafi`: make it a setting.
 - `match: 'cautious'` (default) is never earlier than the authority's published time, so it is often a minute later. `'closest'` is
   nearest to the published timetable.
+- For the middle or the last third of the night use `nightParts` (`night_parts` in Python); do not halve the night yourself.
+- `height` is for a person up a tower or in an aircraft, not the altitude of a town.
 - Between sunrise and Dhuhr there is no current prayer.
 - After Isha the next prayer is tomorrow's Fajr. Say so when you show it; a bare time reads as today's.
 - Compute on the device each day. There is nothing to fetch or cache.

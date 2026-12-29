@@ -75,6 +75,23 @@ void main() {
     }
   }
 
+  for (final item in cases['night'] as List<dynamic>) {
+    total++;
+    final row = item as List<dynamic>;
+    final o = row[0] as Map<String, dynamic>;
+    try {
+      final parts = nightParts(optionsOf(o));
+      final midnight = DateTime.parse('${o['date']}T00:00:00Z');
+      final got = [
+        for (final at in [parts.midnight, parts.lastThird])
+          at == null ? null : at.difference(midnight).inMilliseconds / 60000,
+      ];
+      if (got[0] != row[1] || got[1] != row[2]) fail('night ${jsonEncode(row)}: got $got');
+    } catch (error) {
+      fail('night ${jsonEncode(row)}: threw $error');
+    }
+  }
+
   for (final item in cases['qibla'] as List<dynamic>) {
     total++;
     final row = item as List<dynamic>;
@@ -130,6 +147,7 @@ PrayerOptions optionsOf(Map<String, dynamic> o) {
     highLatitude: o['highLatitude'] as String?,
     match: (o['match'] as String?) ?? 'cautious',
     elevation: (o['elevation'] as num?)?.toDouble(),
+    height: (o['height'] as num?)?.toDouble(),
     imsakMinutes: (o['imsakMinutes'] as num?)?.toDouble(),
     ramadan: o['ramadan'] as bool?,
     adjustments: (o['adjustments'] as Map<String, dynamic>?)?.map((k, v) => MapEntry(k, v as num?)),

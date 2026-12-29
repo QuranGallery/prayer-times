@@ -108,7 +108,7 @@ func native(_ fields: [String: JSON]) -> [String: Any] {
 }
 
 let optionNames: Set<String> = [
-  "lat", "lng", "timeZone", "method", "date", "asr", "highLatitude", "match", "elevation",
+  "lat", "lng", "timeZone", "method", "date", "asr", "highLatitude", "match", "elevation", "height",
   "imsakMinutes", "ramadan",
   "adjustments",
 ]
@@ -139,6 +139,7 @@ func options(_ object: [String: JSON]) throws -> PrayerOptions {
     date: object["date"]?.text.map { PrayerDate.local($0) },
     asr: object["asr"]?.text ?? "standard", highLatitude: object["highLatitude"]?.text,
     match: object["match"]?.text ?? "cautious", elevation: object["elevation"]?.number,
+    height: object["height"]?.number,
     imsakMinutes: object["imsakMinutes"]?.number, ramadan: object["ramadan"]?.flag,
     adjustments: adjustments)
 }
@@ -153,6 +154,7 @@ func runChecks(path: String) throws -> Int32 {
   let cases = try JSONDecoder().decode([String: JSON].self, from: data)
   let times = try section(cases, "times")
   let now = try section(cases, "now")
+  let night = try section(cases, "night")
   let qibla = try section(cases, "qibla")
   let invalid = try section(cases, "invalid")
   guard let valid = cases["valid"]?.dictionary else {
@@ -211,6 +213,20 @@ func runChecks(path: String) throws -> Int32 {
     }
   }
 
+  for entry in night {
+    guard let row = entry.list, row.count == 3, let object = row[0].dictionary,
+      let date = object["date"]?.text
+    else {
+      throw Failure("night entry is malformed")
+    }
+    let parts = try PrayerCalculator.nightParts(try options(object))
+    let midnight = Double(try dayNumber(date)) * 86_400
+    let got = [parts.midnight, parts.lastThird].map { $0.map { ($0.timeIntervalSince1970 - midnight) / 60 } }
+    if got != [row[1].number, row[2].number] {
+      failures.append("night \(object): expected \(row[1]), \(row[2]), got \(got)")
+    }
+  }
+
   for entry in qibla {
     guard let row = entry.list, row.count == 3, let lat = row[0].number, let lng = row[1].number,
       let degrees = row[2].number
@@ -238,7 +254,7 @@ func runChecks(path: String) throws -> Int32 {
   if !failures.isEmpty {
     print(failures.prefix(20).joined(separator: "\n"))
   }
-  let total = times.count + now.count + qibla.count + invalid.count
+  let total = times.count + now.count + night.count + qibla.count + invalid.count
   print("swift: \(total) cases, \(failures.count) failures")
   return failures.isEmpty ? 0 : 1
 }

@@ -75,7 +75,10 @@ object PrayerCalculator {
         for (day in listOf(if (skipped(today - 1, o.zone)) today - 2 else today - 1, today, today + 1)) {
             val times = timesOn(o, day)
             for (prayer in Prayer.entries) times[prayer.key]?.let { events.add(Event(it, prayer)) }
-            times["sunrise"]?.let { events.add(Event(it, null)) }
+            // Where the sun never sets for someone high up, the day begins when it is lowest.
+            // A day with no times at all ends the evening before it, 3 hours after midnight by the sun.
+            val evening = day * MS_PER_DAY + (3 - o.lng / 15) * MS_PER_HOUR
+            events.add(Event(times["sunrise"] ?: times["dhuhr"]?.minus(12 * MS_PER_HOUR) ?: evening, null))
         }
         // An Isha that would begin together with Fajr has no time of its own.
         val fajrs = events.filter { it.prayer == Prayer.FAJR }.map { it.at }.toSet()
@@ -85,6 +88,21 @@ object PrayerCalculator {
             current = sorted.lastOrNull { it.at <= now }?.prayer,
             next = coming?.prayer,
             nextAt = coming?.let { Date(it.at.toLong()) },
+        )
+    }
+
+    /** The middle and the last third of the night that begins at the date's sunset. Options as for [prayerTimes]. */
+    @JvmStatic
+    fun nightParts(options: PrayerOptions): NightParts {
+        val o = Options(options)
+        val day = localDay(o.zone, options.date)
+        val start = if (options.date is String && skipped(day, o.zone)) null else uncapped(o, day)["sunset"]
+        val end = start?.let { uncapped(o, if (skipped(day + 1, o.zone)) day + 2 else day + 1)["fajr"] }
+        if (start == null || end == null || end <= start) return NightParts(null, null)
+        val night = end - start
+        return NightParts(
+            midnight = Date(floor((start + night / 2) / 60_000).toLong() * 60_000),
+            lastThird = Date(ceil((end - night / 3) / 60_000).toLong() * 60_000),
         )
     }
 
@@ -126,6 +144,8 @@ enum class Prayer(internal val key: String) {
  * - [highLatitude]: "none", a rule name, or null for the method's own rule (or none if it has none).
  * - [match]: "cautious" (never before the authority's published time) or "closest" (nearest to it).
  * - [elevation]: metres, used only by methods that correct for it.
+ * - [height]: metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft. Moves
+ *   sunrise, sunset and Maghrib, and what a method counts from them.
  * - [imsakMinutes]: imsak as minutes before Fajr, rounded down by most methods. Without it, imsak is null.
  * - [ramadan]: overrides Ramadan detection by the Umm al-Qura calendar.
  * - [adjustments]: minutes to add to each time, such as mapOf("dhuhr" to 2.0).
@@ -143,6 +163,7 @@ data class PrayerOptions @JvmOverloads constructor(
     val imsakMinutes: Double? = null,
     val ramadan: Boolean? = null,
     val adjustments: Map<String, Double> = emptyMap(),
+    val height: Double? = null,
 )
 
 /** The times of one day. Each is null where the method gives no such time on that day. */
@@ -161,6 +182,12 @@ data class DayTimes(
 
 /** The prayer now and the next one. [current] is null between sunrise and Dhuhr. */
 data class PrayerNow(val current: Prayer?, val next: Prayer?, val nextAt: Date?)
+
+/**
+ * Parts of the night that begins on one local date: [midnight] is halfway from sunset to the next Fajr, rounded down;
+ * [lastThird] is when the last third begins, rounded up. Null where the date has no sunset or the night no Fajr.
+ */
+data class NightParts(val midnight: Date?, val lastThird: Date?)
 
 /** A method of the data: the name of its authority and the country (ISO 3166-1 alpha-2), or null. */
 data class MethodInfo(val name: String, val country: String?)
@@ -360,6 +387,7 @@ private class Options(private val input: PrayerOptions) {
         oneOf("highLatitude", it, listOf("none") + highLatitudeRules.keys)
     }
     val elevation: Double? = input.elevation?.let { checkedNumber("elevation", it, -1000.0..100000.0) }
+    val height: Double? = input.height?.let { checkedNumber("height", it, 0.0..100000.0) }
     val imsakMinutes: Double? = input.imsakMinutes?.let { checkedNumber("imsakMinutes", it, 0.0..120.0) }
     val ramadan: Boolean? = input.ramadan
     val adjustments: Map<String, Double> = checkedAdjustments(input.adjustments)
@@ -658,6 +686,7 @@ private class Calc(
     val ramadan: Boolean,
     val steps: List<Settings>,
     val elevation: Double?,
+    val height: Double?,
     val imsakMinutes: Double?,
 )
 
@@ -737,7 +766,7 @@ private fun uncapped(o: Options, day: Long): MutableMap<String, Double> {
     // neighbouring one for the results to fall on the requested local date.
     val solarDay = day - floor((12 - place.lng / 15 + offset) / 24).toLong()
     val ramadan = ("ishaRamadanMinutes" in v || "maghribRamadanMinutes" in v) && (o.ramadan ?: isRamadan(day))
-    val calc = Calc(v, place.lat, place.lng, offset, o.asr, ramadan, stepsOn(o, v), o.elevation, o.imsakMinutes)
+    val calc = Calc(v, place.lat, place.lng, offset, o.asr, ramadan, stepsOn(o, v), o.elevation, o.height, o.imsakMinutes)
 
     val roundings = v.obj("roundings").orEmpty()
     val t = compute(calc, solarDay).mapValuesTo(LinkedHashMap<String, Double>()) { (name, x) ->
@@ -746,16 +775,14 @@ private fun uncapped(o: Options, day: Long): MutableMap<String, Double> {
     }
     // Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next.
     // Such a time means nothing.
-    if (t.isNotEmpty()) {
+    val asr = t["asr"]
+    val evening = minOf(t["maghrib"] ?: Double.POSITIVE_INFINITY, t["sunset"] ?: Double.POSITIVE_INFINITY)
+    if (asr != null && (asr <= t.getValue("dhuhr") || asr >= evening)) t.remove("asr")
+    if ("sunrise" in t) {
         if ("fajr" in t && t.getValue("fajr") >= t.getValue("sunrise")) {
             t.remove("fajr")
             t.remove("suhoorEnd")
             t.remove("imsak")
-        }
-        val asr = t["asr"]
-        val evening = minOf(t["maghrib"] ?: Double.POSITIVE_INFINITY, t["sunset"] ?: Double.POSITIVE_INFINITY)
-        if (asr != null && (asr <= t.getValue("dhuhr") || asr >= evening)) {
-            t.remove("asr")
         }
         if (t.getValue("dhuhr") <= t.getValue("sunrise") || t.getValue("dhuhr") >= t.getValue("sunset")) {
             t.remove("dhuhr")
@@ -936,6 +963,8 @@ private class Solver(
             val (decl, eot) = sun(t)
             if (altitude is Altitude.Shadow) {
                 val d = noonDeclination ?: decl
+                // Below the horizon at noon only refraction shows the sun, and nothing casts a shadow.
+                if (abs(lat - d) >= 90) return null
                 sinAltitude = sin(atan(1.0 / (altitude.factor + tan(abs(lat - d) * D2R))) + added)
             }
             val x = (sinAltitude - sin(lat * D2R) * sin(decl * D2R)) / (cos(lat * D2R) * cos(decl * D2R))
@@ -1022,23 +1051,28 @@ private fun computeOn(c: Calc, day: Long): Map<String, Double> {
     fun solve(altitude: Altitude, morning: Boolean, event: String? = null): Double? =
         local(solver.solve(altitude, morning, event))
 
-    val elevation = c.elevation
-    val horizon = (v.number("sunriseAltitude") ?: -0.833).let { base ->
-        if (v.flag("elevationCorrection") == true && elevation != null && elevation != 0.0) {
-            base - 0.0347 * sqrt(maxOf(0.0, elevation))
-        } else {
-            base
-        }
-    }
+    // From high up the sun is seen longer: whoever sees it has not reached sunset, whatever the ground below has.
+    val ground = if (v.flag("elevationCorrection") == true) maxOf(0.0, c.elevation ?: 0.0) else 0.0
+    val dip = 0.0347 * sqrt(ground + (c.height ?: 0.0))
+    val horizon = (v.number("sunriseAltitude") ?: -0.833) - dip
+    // A Maghrib set by an angle is lowered by the observer's part of it.
+    val lower = dip - 0.0347 * sqrt(ground)
     val sunrise = solve(Altitude.Degrees(horizon), true, "sunrise")
     val sunset = solve(Altitude.Degrees(horizon), false, "sunset")
     if (sunrise == null || sunset == null) {
+        // The sun sets for the ground below, but never for someone this high: Dhuhr and Asr are all they have.
+        if (lower > 0 && solve(Altitude.Degrees(horizon + lower), true, "sunrise") != null &&
+            solve(Altitude.Degrees(horizon + lower), false, "sunset") != null
+        ) {
+            val ground = Calc(v, c.lat, c.lng, c.offset, c.asr, c.ramadan, c.steps, c.elevation, 0.0, c.imsakMinutes)
+            return computeOn(ground, day).filterKeys { it == "dhuhr" || it == "asr" }
+        }
         // No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
         val near = c.steps.firstOrNull { it.text("kind") == "nearest_latitude" }
         if (near == null || "seasonalRule" in v) return emptyMap()
         val there = nearestLatitude(near, c.lat)
         return computeOn(
-            Calc(v, there, c.lng, c.offset, c.asr, c.ramadan, emptyList(), c.elevation, c.imsakMinutes),
+            Calc(v, there, c.lng, c.offset, c.asr, c.ramadan, emptyList(), c.elevation, c.height, c.imsakMinutes),
             day,
         )
     }
@@ -1050,12 +1084,13 @@ private fun computeOn(c: Calc, day: Long): Map<String, Double> {
     r["sunrise"] = sunrise + (v.number("sunriseSafetyMinutes") ?: 0.0) - extra
     r["sunset"] = plain ?: sunset
     r["dhuhr"] = (solver.transit + c.offset) * 60 + (v.number("dhuhrSafetyMinutes") ?: 0.0) + extra
-    val asr = solve(Altitude.Shadow(if (c.asr == "hanafi") 2.0 else 1.0), false, "asr")
+    val shadow = Altitude.Shadow(if (c.asr == "hanafi") 2.0 else 1.0)
+    val asr = solve(shadow, false, "asr")
     if (asr != null) r["asr"] = asr + (v.number("asrSafetyMinutes") ?: 0.0) + extra
 
     val maghribAngle = v.number("maghribAngle")
     val maghrib = if (maghribAngle != null) {
-        solve(Altitude.Degrees(-maghribAngle), false, "maghrib")
+        solve(Altitude.Degrees(-maghribAngle - lower), false, "maghrib")
     } else {
         sunset + (v.number("maghribMinutes") ?: 0.0)
     }
@@ -1130,6 +1165,15 @@ private fun computeOn(c: Calc, day: Long): Map<String, Double> {
             }
             if (isha == null && ishaAngle != null) {
                 isha = there.solve(Altitude.Degrees(-ishaAngle), false)?.let { sunset + (it - set) * scale }
+            }
+            // Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
+            // afternoon.
+            if ((r["asr"] ?: Double.NEGATIVE_INFINITY) < r.getValue("dhuhr") + 1) {
+                there.solve(shadow, false)?.let { usual ->
+                    val noon = (solver.transit + c.offset) * 60
+                    val share = (usual - there.transit) / (set - there.transit)
+                    r["asr"] = noon + share * (sunset - noon) + (v.number("asrSafetyMinutes") ?: 0.0) + extra
+                }
             }
             continue
         }

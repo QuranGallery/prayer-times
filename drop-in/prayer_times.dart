@@ -97,6 +97,7 @@ final class PrayerOptions {
     this.highLatitude,
     this.match = 'cautious',
     this.elevation,
+    this.height,
     this.imsakMinutes,
     this.ramadan,
     this.adjustments,
@@ -129,6 +130,10 @@ final class PrayerOptions {
 
   /// Metres. Used only by methods that correct for elevation.
   final double? elevation;
+
+  /// Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft. Moves sunrise,
+  /// sunset and Maghrib, and what a method counts from them.
+  final double? height;
 
   /// Imsak as minutes before Fajr, from 0 to 120, rounded down by most methods. Without it [PrayerTimes.imsak] is null.
   final double? imsakMinutes;
@@ -310,17 +315,45 @@ final class PrayerNow {
   final DateTime? nextAt;
 }
 
+/// Parts of the night that begins on one local date, as UTC instants.
+final class NightParts {
+  const NightParts({required this.midnight, required this.lastThird});
+
+  /// Halfway from sunset to the next Fajr, rounded down. Null where the date has no sunset or the night no Fajr.
+  final DateTime? midnight;
+
+  /// When the last third of that night begins, rounded up.
+  final DateTime? lastThird;
+}
+
 /// Prayer times of one place on one local date.
 PrayerTimes prayerTimes(PrayerOptions options) {
   final o = _Options(options);
-  final day = switch (options.date) {
-    null => _dayOf(options.timeZone, DateTime.now()),
-    DateTime instant => _dayOf(options.timeZone, instant),
-    String text => _dayOfText(text),
-    var other => throw ArgumentError.value(other, 'date', "expected 'YYYY-MM-DD', a DateTime, or null for today"),
-  };
+  final day = _dayAsked(options);
   return _result(_isoDate(day), options.date is String && _skipped(day, options.timeZone) ? {} : _timesOn(o, day));
 }
+
+/// The middle and the last third of the night that begins at the date's sunset. Options as for [prayerTimes].
+NightParts nightParts(PrayerOptions options) {
+  final o = _Options(options);
+  final day = _dayAsked(options);
+  final zone = options.timeZone;
+  final start = options.date is String && _skipped(day, zone) ? null : _uncapped(o, day)['sunset'];
+  final end = start == null ? null : _uncapped(o, _skipped(day + 1, zone) ? day + 2 : day + 1)['fajr'];
+  if (start == null || end == null || end <= start) return const NightParts(midnight: null, lastThird: null);
+  final night = end - start;
+  return NightParts(
+    midnight: _instant(((start + night / 2) / _msPerMinute).floorToDouble() * _msPerMinute),
+    lastThird: _instant(((end - night / 3) / _msPerMinute).ceilToDouble() * _msPerMinute),
+  );
+}
+
+int _dayAsked(PrayerOptions options) => switch (options.date) {
+  null => _dayOf(options.timeZone, DateTime.now()),
+  DateTime instant => _dayOf(options.timeZone, instant),
+  String text => _dayOfText(text),
+  var other => throw ArgumentError.value(other, 'date', "expected 'YYYY-MM-DD', a DateTime, or null for today"),
+};
 
 /// The current and next prayer at [instant] (default: now). The options are those of [prayerTimes], without `date`.
 PrayerNow prayerAt(PrayerOptions options, [DateTime? instant]) {
@@ -338,8 +371,12 @@ PrayerNow prayerAt(PrayerOptions options, [DateTime? instant]) {
       final ms = times[prayer];
       if (ms != null) events.add((at: ms, prayer: prayer));
     }
-    final sunrise = times['sunrise'];
-    if (sunrise != null) events.add((at: sunrise, prayer: null));
+    // Where the sun never sets for someone high up, the day begins when it is lowest.
+    final dhuhr = times['dhuhr'];
+    // A day with no times at all ends the evening before it, 3 hours after midnight by the sun.
+    final sunrise = times['sunrise'] ??
+        (dhuhr != null ? dhuhr - 12 * _msPerHour : day * _msPerDay + (3 - options.lng / 15) * _msPerHour);
+    events.add((at: sunrise, prayer: null));
   }
   // An Isha that would begin together with Fajr has no time of its own.
   final fajrs = {
@@ -469,6 +506,8 @@ final class _Options {
     if (highLatitude != null) _oneOf('highLatitude', highLatitude, ['none', ..._highLatitudeRules.keys]);
     final elevation = options.elevation;
     if (elevation != null) _inRange('elevation', elevation, -1000, 100000);
+    final height = options.height;
+    if (height != null) _inRange('height', height, 0, 100000);
     final imsakMinutes = options.imsakMinutes;
     if (imsakMinutes != null) _inRange('imsakMinutes', imsakMinutes, 0, 120);
     final adjustments = <String, double>{};
@@ -667,6 +706,7 @@ Map<String, double> _uncapped(_Options o, int day) {
     ramadan: ramadan,
     steps: _steps(o, v),
     elevation: o.options.elevation,
+    height: o.options.height,
     imsakMinutes: o.options.imsakMinutes,
   ));
 
@@ -678,7 +718,10 @@ Map<String, double> _uncapped(_Options o, int day) {
   };
   // Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next.
   // Such a time means nothing.
-  if (rounded.isNotEmpty) {
+  final asr = rounded['asr'];
+  final evening = min(rounded['maghrib'] ?? double.infinity, rounded['sunset'] ?? double.infinity);
+  if (asr != null && (asr <= rounded['dhuhr']! || asr >= evening)) rounded.remove('asr');
+  if (rounded.containsKey('sunrise')) {
     final sunrise = rounded['sunrise']!;
     final dhuhr = rounded['dhuhr']!;
     final sunset = rounded['sunset']!;
@@ -689,8 +732,6 @@ Map<String, double> _uncapped(_Options o, int day) {
         rounded.remove(name);
       }
     }
-    final asr = rounded['asr'];
-    if (asr != null && (asr <= dhuhr || asr >= min(maghrib ?? double.infinity, sunset))) rounded.remove('asr');
     if (dhuhr <= sunrise || dhuhr >= sunset) rounded.remove('dhuhr');
     final isha = rounded['isha'];
     if (isha != null && isha <= (maghrib ?? sunset)) rounded.remove('isha');
@@ -742,6 +783,7 @@ typedef _Sky = ({
   bool ramadan,
   List<Map<String, dynamic>> steps,
   double? elevation,
+  double? height,
   double? imsakMinutes,
 });
 
@@ -937,6 +979,8 @@ final class _Solver {
       final (decl, eot) = sunOf(t);
       if (target is _Shadow) {
         final d = noonDecl ?? decl;
+        // Below the horizon at noon only refraction shows the sun, and nothing casts a shadow.
+        if ((lat - d).abs() >= 90) return null;
         sinAlt = sin(atan(1 / (target.factor + tan((lat - d).abs() * _degToRad))) + added);
       }
       final x =
@@ -1019,27 +1063,36 @@ Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
   double? solve(_Target target, bool morning, [String? event]) => local(solver.solve(target, morning, event));
 
   var horizon = _num(v, 'sunriseAltitude', -0.833);
-  final elevation = sky.elevation;
-  if (v['elevationCorrection'] == true && elevation != null && elevation != 0) {
-    horizon -= 0.0347 * sqrt(max(0, elevation));
-  }
+  // From high up the sun is seen longer: whoever sees it has not reached sunset, whatever the ground below has.
+  final ground = v['elevationCorrection'] == true ? max(0.0, sky.elevation ?? 0.0) : 0.0;
+  final dip = 0.0347 * sqrt(ground + (sky.height ?? 0.0));
+  horizon -= dip;
+  // A Maghrib set by an angle is lowered by the observer's part of it.
+  final lower = dip - 0.0347 * sqrt(ground);
   final sunrise = solve(_Altitude(horizon), true, 'sunrise');
   final sunset = solve(_Altitude(horizon), false, 'sunset');
   if (sunrise == null || sunset == null) {
+    Map<String, double> elsewhere(double lat, List<Map<String, dynamic>> steps, double? height) => _computeOn(v, day, (
+          lat: lat,
+          lng: sky.lng,
+          offset: sky.offset,
+          hanafi: sky.hanafi,
+          ramadan: sky.ramadan,
+          steps: steps,
+          elevation: sky.elevation,
+          height: height,
+          imsakMinutes: sky.imsakMinutes,
+        ));
+    // The sun sets for the ground below, but never for someone this high: Dhuhr and Asr are all they have.
+    if (lower > 0 &&
+        solve(_Altitude(horizon + lower), true, 'sunrise') != null &&
+        solve(_Altitude(horizon + lower), false, 'sunset') != null) {
+      return elsewhere(sky.lat, sky.steps, 0)..removeWhere((name, _) => name != 'dhuhr' && name != 'asr');
+    }
     // No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
     if (v.containsKey('seasonalRule')) return {};
     for (final step in sky.steps) {
-      if (step['kind'] != 'nearest_latitude') continue;
-      return _computeOn(v, day, (
-        lat: _nearest(step, sky.lat),
-        lng: sky.lng,
-        offset: sky.offset,
-        hanafi: sky.hanafi,
-        ramadan: sky.ramadan,
-        steps: const <Map<String, dynamic>>[],
-        elevation: sky.elevation,
-        imsakMinutes: sky.imsakMinutes,
-      ));
+      if (step['kind'] == 'nearest_latitude') return elsewhere(_nearest(step, sky.lat), const [], sky.height);
     }
     return {};
   }
@@ -1052,10 +1105,11 @@ Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
     'sunset': plain ?? sunset,
     'dhuhr': (solver.transit + sky.offset) * 60 + _num(v, 'dhuhrSafetyMinutes') + extra,
   };
-  final asr = solve(_Shadow(sky.hanafi ? 2 : 1), false, 'asr');
+  final shadow = _Shadow(sky.hanafi ? 2 : 1);
+  final asr = solve(shadow, false, 'asr');
   if (asr != null) r['asr'] = asr + _num(v, 'asrSafetyMinutes') + extra;
   final maghrib = v.containsKey('maghribAngle')
-      ? solve(_Altitude(-_num(v, 'maghribAngle')), false, 'maghrib')
+      ? solve(_Altitude(-_num(v, 'maghribAngle') - lower), false, 'maghrib')
       : sunset + _num(v, 'maghribMinutes');
   if (maghrib != null) {
     r['maghrib'] =
@@ -1127,6 +1181,14 @@ Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
       if (isha == null && v.containsKey('ishaAngle')) {
         final dusk = there.solve(_Altitude(-_num(v, 'ishaAngle')), false);
         if (dusk != null) isha = sunset + (dusk - set) * scale;
+      }
+      // Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
+      // afternoon.
+      final usual = (r['asr'] ?? double.negativeInfinity) < r['dhuhr']! + 1 ? there.solve(shadow, false) : null;
+      if (usual != null) {
+        final noon = (solver.transit + sky.offset) * 60;
+        final share = (usual - there.transit) / (set - there.transit);
+        r['asr'] = noon + share * (sunset - noon) + _num(v, 'asrSafetyMinutes') + extra;
       }
       continue;
     }

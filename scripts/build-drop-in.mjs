@@ -31,19 +31,20 @@ const calls = (from) => `  ${from}
   const t = prayerTimes(place);   // or { ...place, date: '2026-12-29' }
   t.fajr?.toLocaleTimeString('en', { timeZone: place.timeZone, timeStyle: 'short' });   // null where there is no such time
   prayerAt(place);                // { current, next, nextAt } now
+  nightParts(place);              // { midnight, lastThird } of the coming night
   qibla(place.lat, place.lng);    // degrees from true north
   Object.keys(methods);           // every method id; methods[id] has its name and country`;
 
 // --- JavaScript ---------------------------------------------------------------------------------------------------
 
 const common = { absWorkingDir: root, bundle: true, minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none' };
-await build({ ...common, entryPoints: ['src/index.ts'], format: 'esm', outfile: 'drop-in/prayer-times.mjs', banner: { js: banner(calls("import { prayerTimes, prayerAt, qibla, methods } from './prayer-times.mjs';")) } });
+await build({ ...common, entryPoints: ['src/index.ts'], format: 'esm', outfile: 'drop-in/prayer-times.mjs', banner: { js: banner(calls("import { prayerTimes, prayerAt, nightParts, qibla, methods } from './prayer-times.mjs';")) } });
 await build({
 	...common,
 	entryPoints: ['src/index.ts'],
 	format: 'iife',
 	globalName: 'PrayerTimes',
-	banner: { js: banner(calls("const { prayerTimes, prayerAt, qibla, methods } = PrayerTimes;   // or: = require('./prayer-times.js')")) },
+	banner: { js: banner(calls("const { prayerTimes, prayerAt, nightParts, qibla, methods } = PrayerTimes;   // or: = require('./prayer-times.js')")) },
 	footer: { js: 'if(typeof module==="object"&&module.exports)module.exports=PrayerTimes;' },
 	outfile: 'drop-in/prayer-times.js'
 });

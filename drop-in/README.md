@@ -41,7 +41,7 @@ there is room, and moves to the next prayer by itself.
 | `lang` | Default: the page's language. Prayer names are built in for `en ar ur tr id ms fr` |
 | `labels` | Your own names: `'{"asr": "Asr (first)"}'` |
 | `clock` | `12` or `24`; default: as the language does |
-| `asr`, `match`, `high-latitude`, `elevation` | As in the library |
+| `asr`, `match`, `high-latitude`, `elevation` | As in the library; `height` and the parts of the night are only in the code files |
 | `adjustments` | Minutes to add: `'{"dhuhr": 2}'` |
 
 Style it from your own CSS: `prayer-times { --prayer-times-accent: #0a7d4f }`, or by part:

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { methods, prayerAt, prayerTimes, qibla } from '../dist/index.js';
+import { methods, nightParts, prayerAt, prayerTimes, qibla } from '../dist/index.js';
 
 const makkah = { lat: 21.4225, lng: 39.8262, timeZone: 'Asia/Riyadh', method: 'umm-al-qura' };
 const london = { lat: 51.5074, lng: -0.1278, timeZone: 'Europe/London' };
@@ -48,6 +48,66 @@ test('nearest-latitude gives a missing twilight its share of the night at latitu
 	assert.deepEqual(at(55, '2026-03-21'), at(55, '2026-03-21', 'none'));
 	// Midnight sun and polar night: the whole day of latitude 45.
 	for (const date of ['2026-06-21', '2026-12-21']) assert.deepEqual(at(70, date), at(45, date));
+});
+
+test('Asr is null without a shadow, and nearest-latitude gives it its usual share of the afternoon', () => {
+	const bare = { fajrAngle: 18, ishaAngle: 17, rounding: 'none' };
+	const at = (lat, date, highLatitude) => prayerTimes({ lat, lng: 0, timeZone: 'UTC', method: bare, date, highLatitude });
+	const share = (t) => gap(t.dhuhr, t.asr) / gap(t.dhuhr, t.sunset);
+	for (const [lat, near, date] of [[67.1, 45, '2026-12-21'], [-67.1, -45, '2026-06-21']]) {
+		assert.ok(at(lat, date).sunset);
+		assert.equal(at(lat, date).asr, null);
+		assert.ok(Math.abs(share(at(lat, date, 'nearest-latitude')) - share(at(near, date))) < 1e-6);
+	}
+	// A real shadow is followed, however short the day.
+	assert.deepEqual(at(66, '2026-12-21', 'nearest-latitude').asr, at(66, '2026-12-21').asr);
+});
+
+test('height lets the sun be seen longer, with every method, and leaves the other signs alone', () => {
+	const day = { ...makkah, method: { fajrAngle: 18, ishaAngle: 17, rounding: 'none' }, date: '2026-12-29' };
+	const [ground, tower] = [prayerTimes(day), prayerTimes({ ...day, height: 600 })];
+	// 0.85 degrees lower, at the speed the sun sets there.
+	for (const longer of [gap(tower.sunrise, ground.sunrise), gap(ground.maghrib, tower.maghrib)]) assert.ok(Math.abs(longer - 4.02) < 0.02);
+	for (const method of Object.keys(methods)) {
+		const at = (height) => prayerTimes({ ...day, method, height }).maghrib;
+		assert.ok(at(600) > at(0), method);
+	}
+	assert.deepEqual([tower.fajr, tower.dhuhr, tower.asr], [ground.fajr, ground.dhuhr, ground.asr]);
+	assert.deepEqual(prayerTimes({ ...day, height: 0 }), ground);
+	// The sun sets at 23:03 below, but not for someone 500 m up: no Maghrib is made up for them, with or without a rule.
+	const north = { lat: 65, lng: 0, timeZone: 'UTC', method: 'mwl', date: '2026-06-21' };
+	for (const highLatitude of ['none', 'nearest-latitude']) {
+		const [below, up] = [prayerTimes({ ...north, highLatitude }), prayerTimes({ ...north, highLatitude, height: 500 })];
+		assert.deepEqual(up, { ...below, imsak: null, suhoorEnd: null, fajr: null, sunrise: null, sunset: null, maghrib: null, isha: null });
+		assert.ok(up.dhuhr && up.asr);
+	}
+	const { date: _, ...up } = { ...north, height: 500 };
+	assert.equal(prayerAt(up, new Date('2026-06-21T20:00Z')).current, 'asr');
+	assert.deepEqual([prayerAt(up, new Date('2026-06-21T09:00Z'))].map((n) => [n.current, n.next])[0], [null, 'dhuhr']);
+	// Ground below the sea does not take from a tower on it.
+	const jordan = { lat: 31.5, lng: 35.5, timeZone: 'Asia/Amman', method: 'jordan', date: '2026-06-01', height: 100 };
+	assert.deepEqual(prayerTimes({ ...jordan, elevation: -430 }), prayerTimes(jordan));
+});
+
+test('on the first day without times, the evening prayer before it is no longer current', () => {
+	const place = { lat: 67, lng: 0, timeZone: 'UTC', method: 'qatar' };
+	assert.equal(prayerAt(place, new Date('2026-06-02T01:30Z')).current, 'isha');
+	assert.deepEqual(prayerAt(place, new Date('2026-06-02T12:00Z')), { current: null, next: null, nextAt: null });
+});
+
+test('nightParts halves the night from sunset to the next Fajr and finds its last third', () => {
+	const day = { ...makkah, date: '2026-12-29' };
+	const { sunset } = prayerTimes(day);
+	const { fajr } = prayerTimes({ ...day, date: '2026-12-30' });
+	const { midnight, lastThird } = nightParts(day);
+	const night = gap(sunset, fajr);
+	assert.equal(gap(sunset, midnight), Math.floor(night / 2));
+	assert.equal(gap(lastThird, fajr), Math.floor(night / 3));
+	const none = { midnight: null, lastThird: null };
+	assert.deepEqual(nightParts({ lat: 69.65, lng: 18.96, timeZone: 'Europe/Oslo', method: 'mwl', date: '2026-06-21' }), none);
+	const samoa = { lat: -13.8333, lng: -171.7667, timeZone: 'Pacific/Apia', method: 'mwl' };
+	assert.deepEqual(nightParts({ ...samoa, date: '2011-12-30' }), none);
+	assert.ok(gap(prayerTimes({ ...samoa, date: '2011-12-29' }).sunset, nightParts({ ...samoa, date: '2011-12-29' }).midnight) < 360);
 });
 
 test('polar day gives nulls', () => {

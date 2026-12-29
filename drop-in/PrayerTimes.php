@@ -14,8 +14,8 @@
  *     // A DateTimeImmutable in the place's own zone, or null where the method gives no such time.
  *     echo $t['fajr'] === null ? '-' : $t['fajr']->format('H:i');
  *
- * Also PrayerTimes::now($options, $instant), PrayerTimes::qibla($lat, $lng), PrayerTimes::methods() and
- * PrayerTimes::version().
+ * Also PrayerTimes::now($options, $instant), PrayerTimes::nightParts($options), PrayerTimes::qibla($lat, $lng),
+ * PrayerTimes::methods() and PrayerTimes::version().
  *
  * https://github.com/QuranGallery/prayer-times - MIT License, Copyright (c) 2026 Quran Gallery.
  * The coefficients of the seasonal Fajr and Isha curves come from adhan-js, MIT License, Copyright (c) 2016 Batoul Apps.
@@ -644,7 +644,7 @@ final class PrayerTimes
     private const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
     private const D2R = M_PI / 180;
     private const OPTIONS = [
-        'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'match', 'elevation', 'imsakMinutes',
+        'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'match', 'elevation', 'height', 'imsakMinutes',
         'ramadan', 'adjustments',
     ];
     private const REQUIRED = ['lat', 'lng', 'timeZone', 'method'];
@@ -692,6 +692,8 @@ final class PrayerTimes
      * highLatitude  'none' or a key of the high-latitude rules; default: the method's own rule, else 'none'
      * match         'cautious': never before the authority's published time; 'closest': nearest to it
      * elevation     metres; used only by methods that correct for it
+     * height        metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: moves
+     *               sunrise, sunset and Maghrib, and what a method counts from them
      * imsakMinutes  imsak as minutes before Fajr, rounded down by most methods; without it 'imsak' is null
      * ramadan       true or false, overrides Ramadan detection (Umm al-Qura calendar)
      * adjustments   minutes to add per time: ['dhuhr' => 2]
@@ -735,6 +737,12 @@ final class PrayerTimes
             }
             if (isset($times['sunrise'])) {
                 $events[] = [$times['sunrise'], null, count($events)];
+            } elseif (isset($times['dhuhr'])) {
+                // Where the sun never sets for someone high up, the day begins when it is lowest.
+                $events[] = [$times['dhuhr'] - 43200000, null, count($events)];
+            } else {
+                // A day with no times at all ends the evening before it, 3 hours after midnight by the sun.
+                $events[] = [$day * 86400000 + (3 - $o['lng'] / 15) * 3600000, null, count($events)];
             }
         }
         // An Isha that would begin together with Fajr has no time of its own.
@@ -770,6 +778,33 @@ final class PrayerTimes
             'current' => $current,
             'next' => $coming === null ? null : $coming[1],
             'nextAt' => $coming === null ? null : self::at($o, $coming[0]),
+        ];
+    }
+
+    /**
+     * The middle and the last third of the night that begins at this date's sunset. Options as for times().
+     *
+     * @return array midnight (halfway from sunset to the next Fajr, rounded down) and lastThird (when the last third
+     *               begins, rounded up): DateTimeImmutable, or null where the date has no sunset or the night no Fajr
+     * @throws \InvalidArgumentException naming the wrong option
+     */
+    public static function nightParts(array $options): array
+    {
+        $options['date'] = $options['date'] ?? new \DateTimeImmutable('now', self::utc());
+        $sunset = self::times($options)['sunset'];
+        $o = self::parse($options);
+        $tomorrow = self::localDay($o, $options['date']) + 1;
+        $end = $sunset === null
+            ? null
+            : self::uncapped($o, self::skipped($tomorrow, $o['zone']) ? $tomorrow + 1 : $tomorrow)['fajr'] ?? null;
+        $start = $sunset === null ? null : self::millis($sunset);
+        if ($end === null || $end <= $start) {
+            return ['midnight' => null, 'lastThird' => null];
+        }
+        $night = $end - $start;
+        return [
+            'midnight' => self::at($o, (int) floor(($start + $night / 2) / 60000) * 60000),
+            'lastThird' => self::at($o, (int) ceil(($end - $night / 3) / 60000) * 60000),
         ];
     }
 
@@ -859,6 +894,10 @@ final class PrayerTimes
         if ($elevation !== null) {
             $elevation = self::number('elevation', $elevation, -1000, 100000);
         }
+        $height = $options['height'] ?? null;
+        if ($height !== null) {
+            $height = self::number('height', $height, 0, 100000);
+        }
         $imsakMinutes = $options['imsakMinutes'] ?? null;
         if ($imsakMinutes !== null) {
             $imsakMinutes = self::number('imsakMinutes', $imsakMinutes, 0, 120);
@@ -878,6 +917,7 @@ final class PrayerTimes
             'match' => $match,
             'highLatitude' => $highLatitude,
             'elevation' => $elevation,
+            'height' => $height,
             'imsakMinutes' => $imsakMinutes,
             'ramadan' => $ramadan,
             'adjustments' => self::adjustments($options['adjustments'] ?? null),
@@ -1216,6 +1256,7 @@ final class PrayerTimes
             'ramadan' => $ramadan,
             'steps' => self::steps($o, $v),
             'elevation' => $o['elevation'],
+            'height' => $o['height'],
             'imsakMinutes' => $o['imsakMinutes'],
         ]);
 
@@ -1226,12 +1267,12 @@ final class PrayerTimes
         }
         // Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next.
         // Such a time means nothing.
-        if ($t) {
+        if (isset($t['asr']) && ($t['asr'] <= $t['dhuhr'] || $t['asr'] >= min($t['maghrib'] ?? INF, $t['sunset'] ?? INF))) {
+            unset($t['asr']);
+        }
+        if (isset($t['sunrise'])) {
             if (isset($t['fajr']) && $t['fajr'] >= $t['sunrise']) {
                 unset($t['fajr'], $t['suhoorEnd'], $t['imsak']);
-            }
-            if (isset($t['asr']) && ($t['asr'] <= $t['dhuhr'] || $t['asr'] >= min($t['maghrib'] ?? INF, $t['sunset']))) {
-                unset($t['asr']);
             }
             if ($t['dhuhr'] <= $t['sunrise'] || $t['dhuhr'] >= $t['sunset']) {
                 unset($t['dhuhr']);
@@ -1299,7 +1340,8 @@ final class PrayerTimes
     private static function computeOn(array $v, int $day, array $place): array
     {
         ['lat' => $lat, 'lng' => $lng, 'offset' => $offset, 'asr' => $asr, 'ramadan' => $ramadan,
-            'steps' => $steps, 'elevation' => $elevation, 'imsakMinutes' => $imsakMinutes] = $place;
+            'steps' => $steps, 'elevation' => $elevation, 'height' => $height,
+            'imsakMinutes' => $imsakMinutes] = $place;
         $atMidnight = ($v['sunPosition'] ?? null) === 'daily_0h_ut';
         $solver = self::solver($day, $lat, $lng, $atMidnight, $v);
         $solve = function ($altitude, $morning, $event = '') use ($solver, $offset) {
@@ -1307,12 +1349,21 @@ final class PrayerTimes
         };
 
         $horizon = $v['sunriseAltitude'] ?? -0.833;
-        if (!empty($v['elevationCorrection']) && $elevation) {
-            $horizon -= 0.0347 * sqrt(max(0, $elevation));
-        }
+        // From high up the sun is seen longer: whoever sees it has not reached sunset, whatever the ground below has.
+        $ground = !empty($v['elevationCorrection']) ? max(0, $elevation ?? 0) : 0;
+        $dip = 0.0347 * sqrt($ground + ($height ?? 0));
+        $horizon -= $dip;
+        // A Maghrib set by an angle is lowered by the observer's part of it.
+        $lower = $dip - 0.0347 * sqrt($ground);
         $sunrise = $solve($horizon, true, 'sunrise');
         $sunset = $solve($horizon, false, 'sunset');
         if ($sunrise === null || $sunset === null) {
+            // The sun sets for the ground below, but never for someone this high: Dhuhr and Asr are all they have.
+            if ($lower > 0 && $solve($horizon + $lower, true, 'sunrise') !== null
+                && $solve($horizon + $lower, false, 'sunset') !== null) {
+                $below = self::computeOn($v, $day, array_merge($place, ['height' => 0]));
+                return array_intersect_key($below, ['dhuhr' => 0, 'asr' => 0]);
+            }
             // No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
             foreach (isset($v['seasonalRule']) ? [] : $steps as $step) {
                 if ($step['kind'] === 'nearest_latitude') {
@@ -1331,12 +1382,13 @@ final class PrayerTimes
             'sunset' => $plain === null ? $sunset : $plain,
             'dhuhr' => ($solver['transit'] + $offset) * 60 + ($v['dhuhrSafetyMinutes'] ?? 0) + $extra,
         ];
-        $x = $solve(['asr', $asr === 'hanafi' ? 2 : 1], false, 'asr');
+        $shadow = ['asr', $asr === 'hanafi' ? 2 : 1];
+        $x = $solve($shadow, false, 'asr');
         if ($x !== null) {
             $r['asr'] = $x + ($v['asrSafetyMinutes'] ?? 0) + $extra;
         }
         $x = isset($v['maghribAngle'])
-            ? $solve(-$v['maghribAngle'], false, 'maghrib')
+            ? $solve(-$v['maghribAngle'] - $lower, false, 'maghrib')
             : $sunset + ($v['maghribMinutes'] ?? 0);
         if ($x !== null) {
             $r['maghrib'] = $x + ($v['maghribSafetyMinutes'] ?? 0) + $extra
@@ -1412,6 +1464,14 @@ final class PrayerTimes
                 if ($isha === null && isset($v['ishaAngle'])) {
                     $dusk = self::solve($there, -$v['ishaAngle'], false);
                     $isha = $dusk === null ? null : $sunset + ($dusk - $set) * $scale;
+                }
+                // Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
+                // afternoon.
+                $usual = ($r['asr'] ?? -INF) < $r['dhuhr'] + 1 ? self::solve($there, $shadow, false) : null;
+                if ($usual !== null) {
+                    $noon = ($solver['transit'] + $offset) * 60;
+                    $share = ($usual - $there['transit']) / ($set - $there['transit']);
+                    $r['asr'] = $noon + $share * ($sunset - $noon) + ($v['asrSafetyMinutes'] ?? 0) + $extra;
                 }
                 continue;
             }
@@ -1557,6 +1617,9 @@ final class PrayerTimes
             [$decl, $eot] = $sun($t);
             if ($shadow !== null) {
                 $d = $noonDecl === null ? $decl : $noonDecl;
+                if (abs($lat - $d) >= 90) {
+                    return null; // Below the horizon at noon only refraction shows the sun, and nothing casts a shadow.
+                }
                 $sinAlt = sin(atan(1 / ($shadow + tan(abs($lat - $d) * self::D2R))) + $added);
             }
             $x = ($sinAlt - sin($lat * self::D2R) * sin($decl * self::D2R))

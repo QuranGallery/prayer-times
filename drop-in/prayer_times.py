@@ -2,7 +2,7 @@
 
 Copy this file into your project:
 
-    from prayer_times import prayer_times, prayer_at, qibla
+    from prayer_times import prayer_times, prayer_at, night_parts, qibla
 
     t = prayer_times(lat=21.4225, lng=39.8262, time_zone='Asia/Riyadh', method='umm-al-qura')
     t.fajr.strftime('%H:%M')   # a datetime in the place's own zone, or None where the method gives no such time
@@ -28,7 +28,7 @@ from functools import lru_cache
 from math import acos, asin, atan, atan2, ceil, cos, floor, hypot, inf, pi, sin, sqrt, tan
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple, Union
 
-__all__ = ['prayer_times', 'prayer_at', 'qibla', 'methods', 'PrayerTimes', 'PrayerNow', 'VERSION']
+__all__ = ['prayer_times', 'prayer_at', 'night_parts', 'qibla', 'methods', 'PrayerTimes', 'PrayerNow', 'NightParts', 'VERSION']
 
 PRAYERS = ('fajr', 'dhuhr', 'asr', 'maghrib', 'isha')
 _D2R = pi / 180
@@ -61,6 +61,14 @@ class PrayerNow:
     next_at: Optional[datetime]
 
 
+@dataclass(frozen=True)
+class NightParts:
+    """`midnight` is halfway from sunset to the next Fajr, rounded down; `last_third` begins the last third, rounded up."""
+
+    midnight: Optional[datetime]
+    last_third: Optional[datetime]
+
+
 def prayer_times(
     *,
     lat: float,
@@ -72,6 +80,7 @@ def prayer_times(
     high_latitude: Optional[str] = None,
     match: str = 'cautious',
     elevation: Optional[float] = None,
+    height: Optional[float] = None,
     imsak_minutes: Optional[float] = None,
     ramadan: Optional[bool] = None,
     adjustments: Optional[Dict[str, float]] = None,
@@ -87,13 +96,15 @@ def prayer_times(
                    else 'none'
     match          'cautious': never before the authority's published time; 'closest': nearest to it
     elevation      metres; used only by methods that correct for it
+    height         metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: moves
+                   sunrise, sunset and Maghrib, and what a method counts from them
     imsak_minutes  imsak as minutes before Fajr, rounded down by most methods; without it `imsak` is None
     ramadan        override Ramadan detection (Umm al-Qura calendar)
     adjustments    minutes to add per time: {'dhuhr': 2}
 
     A wrong value raises ValueError.
     """
-    o = _Options(lat, lng, time_zone, method, asr, high_latitude, match, elevation, imsak_minutes, ramadan, adjustments)
+    o = _Options(lat, lng, time_zone, method, asr, high_latitude, match, elevation, height, imsak_minutes, ramadan, adjustments)
     try:
         day = _local_day(o, date)
         if date is not None and not isinstance(date, datetime) and _skipped(day, o.zone):
@@ -118,6 +129,29 @@ def prayer_at(instant: Optional[datetime] = None, **options: Any) -> PrayerNow:
         raise ValueError(f'instant {instant!r} is at the edge of what Python can represent') from e
 
 
+def night_parts(*, date: Union[str, Date, datetime, None] = None, **options: Any) -> NightParts:
+    """The middle and the last third of the night that begins at this date's sunset. Options as for `prayer_times`.
+
+    Both are None where the date has no sunset or the night no Fajr.
+    """
+    if date is None:
+        date = datetime.now(timezone.utc)
+    sunset = prayer_times(date=date, **options).sunset
+    if sunset is None:
+        return NightParts(None, None)
+    o = _Options(**options)
+    try:
+        tomorrow = _local_day(o, date) + 1
+        end = _uncapped(o, tomorrow + 1 if _skipped(tomorrow, o.zone) else tomorrow).get('fajr')
+    except OverflowError as e:
+        raise ValueError(f'date {date!r} is at the edge of what Python can represent') from e
+    start = (sunset - _EPOCH) / timedelta(milliseconds=1)
+    if end is None or end <= start:
+        return NightParts(None, None)
+    night = end - start
+    return NightParts(o.at(floor((start + night / 2) / 60_000) * 60_000), o.at(ceil((end - night / 3) / 60_000) * 60_000))
+
+
 def _prayer_at(o: _Options, instant: datetime) -> PrayerNow:
     today = _local_day(o, instant)
     now = (instant - _EPOCH) / timedelta(milliseconds=1)
@@ -127,6 +161,12 @@ def _prayer_at(o: _Options, instant: datetime) -> PrayerNow:
         events += [(times[p], p) for p in PRAYERS if p in times]
         if 'sunrise' in times:
             events.append((times['sunrise'], None))
+        elif 'dhuhr' in times:
+            # Where the sun never sets for someone high up, the day begins when it is lowest.
+            events.append((times['dhuhr'] - 43_200_000, None))
+        else:
+            # A day with no times at all ends the evening before it, 3 hours after midnight by the sun.
+            events.append((day * 86_400_000 + (3 - o.lng / 15) * 3_600_000, None))
     # An Isha that would begin together with Fajr has no time of its own.
     fajrs = {at for at, prayer in events if prayer == 'fajr'}
     events = sorted((e for e in events if e[1] != 'isha' or e[0] not in fajrs), key=lambda e: e[0])
@@ -242,7 +282,7 @@ def _zone(time_zone: Any) -> tzinfo:
 
 class _Options:
     def __init__(self, lat, lng, time_zone, method, asr='standard', high_latitude=None, match='cautious',
-                 elevation=None, imsak_minutes=None, ramadan=None, adjustments=None):
+                 elevation=None, height=None, imsak_minutes=None, ramadan=None, adjustments=None):
         self.lat, self.lng, self.zone = _degrees('lat', lat, 90), _degrees('lng', lng, 180), _zone(time_zone)
         if isinstance(method, str):
             if method not in _RULES['methods']:
@@ -257,6 +297,8 @@ class _Options:
             _one_of('high_latitude', high_latitude, ('none', *_RULES['highLatitudeRules']))
         if elevation is not None:
             _number('elevation', elevation, -1000, 100_000)
+        if height is not None:
+            _number('height', height, 0, 100_000)
         if imsak_minutes is not None:
             _number('imsak_minutes', imsak_minutes, 0, 120)
         if ramadan is not None and not isinstance(ramadan, bool):
@@ -268,7 +310,8 @@ class _Options:
             _one_of('adjustments', name, (*PRAYERS, 'sunrise'))
             _number(f'adjustments {name}', minutes, -1440, 1440)
         self.asr, self.match, self.high_latitude = asr, match, high_latitude
-        self.elevation, self.imsak_minutes, self.ramadan = elevation, imsak_minutes, ramadan
+        self.elevation, self.height = elevation, height
+        self.imsak_minutes, self.ramadan = imsak_minutes, ramadan
 
     def at(self, ms: float) -> datetime:
         return (_EPOCH + timedelta(milliseconds=ms)).astimezone(self.zone)
@@ -382,19 +425,19 @@ def _uncapped(o: _Options, day: int) -> Dict[str, Any]:
     solar_day = day - floor((12 - lng / 15 + offset) / 24)
     ramadan = ('ishaRamadanMinutes' in v or 'maghribRamadanMinutes' in v) and (
         o.ramadan if o.ramadan is not None else _is_ramadan(day))
-    t = _compute(v, solar_day, lat, lng, offset, o.asr, ramadan, _steps(o, v), o.elevation, o.imsak_minutes)
+    t = _compute(v, solar_day, lat, lng, offset, o.asr, ramadan, _steps(o, v), o.elevation, o.height, o.imsak_minutes)
 
     roundings = v.get('roundings', {})
     for name in t:
         t[name] = _round(t[name], name, 'down' if name == 'suhoorEnd' else roundings.get(name, v.get('rounding', 'nearest')))
     # Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next.
     # Such a time means nothing.
-    if t:
+    if 'asr' in t and (t['asr'] <= t['dhuhr'] or t['asr'] >= min(t.get('maghrib', inf), t.get('sunset', inf))):
+        del t['asr']
+    if 'sunrise' in t:
         if 'fajr' in t and t['fajr'] >= t['sunrise']:
             for name in ('fajr', 'suhoorEnd', 'imsak'):
                 t.pop(name, None)
-        if 'asr' in t and (t['asr'] <= t['dhuhr'] or t['asr'] >= min(t.get('maghrib', inf), t['sunset'])):
-            del t['asr']
         if t['dhuhr'] <= t['sunrise'] or t['dhuhr'] >= t['sunset']:
             del t['dhuhr']
         if 'isha' in t and t['isha'] <= t.get('maghrib', t['sunset']):
@@ -548,6 +591,8 @@ class _Solver:
             decl, eot = sun(t)
             if shadow is not None:
                 d = decl if noon_decl is None else noon_decl
+                if abs(lat - d) >= 90:  # below the horizon at noon only refraction shows the sun, and nothing casts a shadow
+                    return None
                 sin_alt = sin(atan(1 / (shadow + tan(abs(lat - d) * _D2R))) + added)
             x = (sin_alt - sin(lat * _D2R) * sin(decl * _D2R)) / (cos(lat * _D2R) * cos(decl * _D2R))
             if not -1 <= x <= 1:
@@ -610,23 +655,30 @@ def _compute(v, day, *place) -> Dict[str, float]:
     return {n: printed[n] if n in printed and abs(printed[n] - x) <= 5 else x for n, x in times.items()}
 
 
-def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, imsak_minutes) -> Dict[str, float]:
+def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height, imsak_minutes) -> Dict[str, float]:
     at_midnight = v.get('sunPosition') == 'daily_0h_ut'
     solver = _Solver(day, lat, lng, at_midnight, v)
     local = lambda ut: None if ut is None else (ut + offset) * 60
     solve = lambda *a: local(solver.solve(*a))
 
     horizon = v.get('sunriseAltitude', -0.833)
-    if v.get('elevationCorrection') and elevation:
-        horizon -= 0.0347 * sqrt(max(0, elevation))
+    # From high up the sun is seen longer: whoever sees it has not reached sunset, whatever the ground below has.
+    ground = max(0, (v.get('elevationCorrection') and elevation) or 0)
+    dip = 0.0347 * sqrt(ground + (height or 0))
+    horizon -= dip
+    lower = dip - 0.0347 * sqrt(ground)  # a Maghrib set by an angle is lowered by the observer's part of it
     sunrise, sunset = solve(horizon, True, 'sunrise'), solve(horizon, False, 'sunset')
     if sunrise is None or sunset is None:
+        # The sun sets for the ground below, but never for someone this high: Dhuhr and Asr are all they have.
+        if lower > 0 and None not in (solve(horizon + lower, True, 'sunrise'), solve(horizon + lower, False, 'sunset')):
+            below = _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, 0, imsak_minutes)
+            return {n: below[n] for n in ('dhuhr', 'asr') if n in below}
         # No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
         near = None if 'seasonalRule' in v else next((s for s in steps if s['kind'] == 'nearest_latitude'), None)
         if near is None:
             return {}
         there = near['latitude'] if lat > 0 else -near['latitude']
-        return _compute_on(v, day, there, lng, offset, asr, ramadan, [], elevation, imsak_minutes)
+        return _compute_on(v, day, there, lng, offset, asr, ramadan, [], elevation, height, imsak_minutes)
 
     north = v.get('north')
     extra = north['minutes'] if north and lat >= north['latitude'] else 0
@@ -636,10 +688,11 @@ def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, imsak_
         'sunset': sunset if plain is None else plain,
         'dhuhr': (solver.transit + offset) * 60 + v.get('dhuhrSafetyMinutes', 0) + extra,
     }
-    x = solve(('asr', 2 if asr == 'hanafi' else 1), False, 'asr')
+    shadow = ('asr', 2 if asr == 'hanafi' else 1)
+    x = solve(shadow, False, 'asr')
     if x is not None:
         r['asr'] = x + v.get('asrSafetyMinutes', 0) + extra
-    x = solve(-v['maghribAngle'], False, 'maghrib') if 'maghribAngle' in v else sunset + v.get('maghribMinutes', 0)
+    x = solve(-v['maghribAngle'] - lower, False, 'maghrib') if 'maghribAngle' in v else sunset + v.get('maghribMinutes', 0)
     if x is not None:
         r['maghrib'] = x + v.get('maghribSafetyMinutes', 0) + extra + (v.get('maghribRamadanMinutes', 0) if ramadan else 0)
 
@@ -692,6 +745,13 @@ def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, imsak_
             if isha is None and 'ishaAngle' in v:
                 dusk = there.solve(-v['ishaAngle'], False)
                 isha = None if dusk is None else sunset + (dusk - set_) * scale
+            # Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
+            # afternoon.
+            usual = there.solve(shadow, False) if r.get('asr', -inf) < r['dhuhr'] + 1 else None
+            if usual is not None:
+                noon = (solver.transit + offset) * 60
+                share = (usual - there.transit) / (set_ - there.transit)
+                r['asr'] = noon + share * (sunset - noon) + v.get('asrSafetyMinutes', 0) + extra
             continue
         # Twilight capped at a share of the night.
         following = None

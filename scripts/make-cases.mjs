@@ -122,6 +122,35 @@ export function makeCases(engine, data) {
 			method: { fajrAngle: angle, ishaAngle: angle, sunriseAltitude }
 		});
 
+	// Days too short for a shadow, where Asr takes its share of the afternoon.
+	for (const lat of [65.9, 66.3, 66.7, 67.1, -66.2, -66.9])
+		for (const day of ['01', '08', '15', '21', '27'])
+			add({
+				lat, lng: 25.7, timeZone: '+02:00', date: `2026-${lat > 0 ? '12' : '06'}-${day}`, highLatitude: 'nearest-latitude',
+				method: pick(['mwl', 'umm-al-qura', 'diyanet', 'egypt', 'moonsighting-committee']),
+				...(next() < 0.5 && { asr: 'hanafi' })
+			});
+
+	// Up a tower or a mountain, or in an aircraft.
+	for (let i = 0; i < 60; i++)
+		add({
+			...place(i % 3 ? 60 : 72), method: pick(Object.keys(data.methods)), match: pick(['cautious', 'closest']), date: date(2025, 2040),
+			...(next() < 0.4 && { highLatitude: pick(rules) }), ...extras(), height: pick([0, 30, 828, 2500, 11000])
+		});
+
+	// So high, or so far north, that the sun never sets for the person though it does below; and where it sets for neither.
+	for (const [lat, height] of [[65, 400], [65, 500], [66.9, 500], [59.9, 3000], [55, 11000], [-65, 500]])
+		for (const highLatitude of ['none', 'nearest-latitude', 'middle-of-night'])
+			for (const method of ['mwl', 'qmi-azerbaijan'])
+				add({ lat, lng: 0, timeZone: '+00:00', method, date: lat > 0 ? '2026-06-21' : '2026-12-21', height, highLatitude });
+	for (const method of ['moonsighting-committee', { fajrAngle: 18, ishaAngle: 17, dhuhrSafetyMinutes: 600 }, { fajrAngle: 18, ishaAngle: 17, asrSafetyMinutes: -600 }])
+		add({ lat: 65, lng: 0, timeZone: '+00:00', method, date: '2026-06-21', height: 500 });
+	for (const height of [600, 11000])
+		add({ lat: 40.4, lng: 49.87, timeZone: '+04:00', method: 'qmi-azerbaijan', date: '2026-06-01', height });
+	for (const method of ['jordan', 'morocco', 'mwl'])
+		for (const elevation of [-430, 900])
+			add({ lat: 31.5, lng: 35.5, timeZone: '+03:00', method, date: '2026-06-01', elevation, height: 100 });
+
 	// Ramadan, the first and last days of it included.
 	for (const [first, days] of data.ramadan.filter(([d]) => d > 3650 && d < 40000).filter((_, i) => i % 5 === 0))
 		for (const day of [first - 1, first, first + days - 1, first + days])
@@ -196,6 +225,41 @@ export function makeCases(engine, data) {
 		now.push([options, new Date(at).toISOString(), r.current, r.next, r.nextAt?.toISOString() ?? null]);
 	}
 
+	// Someone so high that the sun never sets: Asr lasts until the sun is lowest, 12 hours before the next Dhuhr.
+	for (const at of ['2026-06-20T23:00:00Z', '2026-06-21T00:01:00Z', '2026-06-21T00:03:00Z', '2026-06-21T09:00:00Z', '2026-06-21T13:00:00Z', '2026-06-21T23:30:00Z', '2026-06-22T00:30:00Z']) {
+		const options = { lat: 65, lng: 0, timeZone: '+00:00', method: 'mwl', height: 500 };
+		const r = engine.prayerAt(options, new Date(at));
+		now.push([options, new Date(at).toISOString(), r.current, r.next, r.nextAt?.toISOString() ?? null]);
+	}
+
+	// The first day without any times: the evening prayer before it ends in the night. Midnight sun, polar night, far from 0 east.
+	for (const [lat, lng, timeZone, method, instants] of [
+		[67, 0, '+00:00', 'qatar', ['2026-06-02T01:20:00Z', '2026-06-02T01:26:00Z', '2026-06-02T02:59:00Z', '2026-06-02T03:01:00Z', '2026-06-02T12:00:00Z']],
+		[67.5, 150, '+10:00', 'mwl', ['2026-05-31T13:00:00Z', '2026-05-31T18:00:00Z', '2026-06-01T02:00:00Z', '2026-11-30T12:00:00Z', '2026-12-05T02:00:00Z', '2026-12-10T02:00:00Z']]
+	])
+		for (const at of instants) {
+			const options = { lat, lng, timeZone, method };
+			const r = engine.prayerAt(options, new Date(at));
+			now.push([options, new Date(at).toISOString(), r.current, r.next, r.nextAt?.toISOString() ?? null]);
+		}
+
+	// The night that begins on a date, the one before a skipped day and the two of a skipped day included.
+	const night = [];
+	const addNight = (options) => {
+		const parts = engine.nightParts(options);
+		const minutes = (at) => at && (+at - Date.parse(options.date)) / 6e4;
+		night.push([options, minutes(parts.midnight), minutes(parts.lastThird)]);
+	};
+	for (let i = 0; i < 80; i++)
+		addNight({
+			...place(i % 4 ? 55 : 72), method: pick(Object.keys(data.methods)), date: date(2025, 2040),
+			...(next() < 0.4 && { highLatitude: pick(rules) }), ...extras()
+		});
+	for (const day of ['2011-12-28', '2011-12-29', '2011-12-30', '2011-12-31'])
+		addNight({ lat: -13.8333, lng: -171.7667, timeZone: 'Pacific/Apia', method: 'mwl', date: day });
+	for (const day of ['2024-03-30', '2024-10-26'])
+		addNight({ lat: 51.5074, lng: -0.1278, timeZone: 'Europe/London', method: 'mwl', date: day });
+
 	const qibla = [];
 	for (let i = 0; i < 40; i++) {
 		const { lat, lng } = place(89);
@@ -207,7 +271,7 @@ export function makeCases(engine, data) {
 	const invalid = [
 		{ lat: 91 }, { lng: -181 }, { date: '2026-02-30' }, { date: '29/12/2026' }, { date: '2026-1-2' }, { date: '0000-01-01' }, { method: 'nope' },
 		{ timeZone: 'Mars/Base' }, { timeZone: 'Factory' }, { timeZone: 'posixrules' }, { timeZone: '' }, { asr: 'other' }, { highLatitude: 'nope' }, { match: 'nope' },
-		{ elevation: 1e9 }, { imsakMinutes: -1 }, { imsakMinutes: 121 }, { adjustments: { zuhr: 5 } },
+		{ elevation: 1e9 }, { height: -1 }, { height: 1e9 }, { imsakMinutes: -1 }, { imsakMinutes: 121 }, { adjustments: { zuhr: 5 } },
 		{ adjustments: { fajr: 1e300 } }, { method: {} }, { method: { fajrAngle: 18 } }, { method: { ishaAngle: 18 } },
 		{ method: { fajrangle: 18, ishaAngle: 17 } }, { method: { fajrAngle: 95, ishaAngle: 17 } },
 		{ method: { fajrAngle: 18, ishaAngle: 17, rounding: 'sideways' } },
@@ -225,5 +289,5 @@ export function makeCases(engine, data) {
 	}
 
 	const rows = (list) => `[\n${list.map((x) => JSON.stringify(x)).join(',\n')}\n]`;
-	return `{\n"times": ${rows(times)},\n"now": ${rows(now)},\n"qibla": ${rows(qibla)},\n"valid": ${JSON.stringify(valid)},\n"invalid": ${rows(invalid)}\n}\n`;
+	return `{\n"times": ${rows(times)},\n"now": ${rows(now)},\n"night": ${rows(night)},\n"qibla": ${rows(qibla)},\n"valid": ${JSON.stringify(valid)},\n"invalid": ${rows(invalid)}\n}\n`;
 }

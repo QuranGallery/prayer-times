@@ -122,6 +122,8 @@ export interface ComputeOptions {
 	highLatitude?: readonly HighLatitudeStep[];
 	/** Metres above sea level. */
 	elevation?: number | null;
+	/** Metres above the surrounding horizon. */
+	height?: number | null;
 	imsakMinutes?: number | null;
 }
 
@@ -343,9 +345,14 @@ function solver(
 	return { transit, solve };
 }
 
-/** The sun's altitude (radians) when a shadow has grown by `factor` times its object since noon. */
-const asrAltitude = (factor: number) => (decl: number, lat: number) =>
-	Math.atan(1 / (factor + Math.tan(Math.abs(lat - decl) * D2R)));
+/**
+ * The sun's altitude (radians) when a shadow has grown by `factor` times its object since noon. NaN, which the sun never
+ * reaches, where it is below the horizon at noon: only refraction shows it then, and nothing casts a shadow.
+ */
+const asrAltitude = (factor: number) => (decl: number, lat: number) => {
+	const fromZenith = Math.abs(lat - decl);
+	return fromZenith < 90 ? Math.atan(1 / (factor + Math.tan(fromZenith * D2R))) : NaN;
+};
 
 type Coef = readonly (readonly [number, number])[];
 const MC_FAJR: Coef = [
@@ -502,16 +509,26 @@ const nearestLatitude = (rule: HighLatitudeStep, lat: number) =>
 	lat > 0 ? need(rule.latitude, 'latitude') : -need(rule.latitude, 'latitude');
 
 function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: ComputeOptions): Times {
-	const { asr = 'standard', ramadan = false, highLatitude = [], elevation, imsakMinutes } = opts;
+	const { asr = 'standard', ramadan = false, highLatitude = [], elevation, height, imsakMinutes } = opts;
 	const atMidnight = v.sunPosition === 'daily_0h_ut';
 	const { transit, solve } = solver(day, lat, lng, atMidnight, v);
 	const local = (ut: number | null) => (ut === null ? null : (ut + opts.offset) * 60);
 
 	let horizon = v.sunriseAltitude ?? -0.833;
-	if (v.elevationCorrection && elevation) horizon -= 0.0347 * Math.sqrt(Math.max(0, elevation));
+	// From high up the sun is seen longer: whoever sees it has not reached sunset, whatever the ground below has.
+	const ground = Math.max(0, (v.elevationCorrection && elevation) || 0);
+	const dip = 0.0347 * Math.sqrt(ground + (height ?? 0));
+	horizon -= dip;
+	// A Maghrib set by an angle is lowered by the observer's part of it.
+	const lower = dip - 0.0347 * Math.sqrt(ground);
 	const sr = local(solve(horizon, true, 'sunrise'));
 	const ss = local(solve(horizon, false, 'sunset'));
 	if (sr === null || ss === null) {
+		// The sun sets for the ground below, but never for someone this high: Dhuhr and Asr are all they have.
+		if (lower > 0 && solve(horizon + lower, true, 'sunrise') !== null && solve(horizon + lower, false, 'sunset') !== null) {
+			const { dhuhr, asr } = computeOn(v, day, lat, lng, { ...opts, height: 0 });
+			return asr === undefined ? { dhuhr } : { dhuhr, asr };
+		}
 		// No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
 		const near = highLatitude.find((rule) => rule.kind === 'nearest_latitude');
 		if (!near) throw new Error(NO_SUNRISE);
@@ -525,11 +542,12 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 		sunset: v.altitudes || v.latitudes ? (local(solve(horizon, false)) ?? ss) : ss,
 		dhuhr: (transit + opts.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra
 	};
-	const as = local(solve(asrAltitude(asr === 'hanafi' ? 2 : 1), false, 'asr'));
+	const shadow = asrAltitude(asr === 'hanafi' ? 2 : 1);
+	const as = local(solve(shadow, false, 'asr'));
 	if (as !== null) r.asr = as + (v.asrSafetyMinutes ?? 0) + extra;
 	const mg =
 		v.maghribAngle !== undefined
-			? local(solve(-v.maghribAngle, false, 'maghrib'))
+			? local(solve(-v.maghribAngle - lower, false, 'maghrib'))
 			: ss + (v.maghribMinutes ?? 0);
 	if (mg !== null)
 		r.maghrib =
@@ -596,7 +614,8 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 			}
 		} else if (rule.kind === 'nearest_latitude') {
 			// Only a sign that never appears is replaced: by its share of the night where it does appear.
-			const there = solver(day, nearestLatitude(rule, lat), lng, atMidnight).solve;
+			const near = solver(day, nearestLatitude(rule, lat), lng, atMidnight);
+			const there = near.solve;
 			const rise = there(horizon, true);
 			const set = there(horizon, false);
 			if (rise === null || set === null) continue;
@@ -608,6 +627,14 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 			if (ish === null && v.ishaAngle !== undefined) {
 				const dusk = there(-v.ishaAngle, false);
 				if (dusk !== null) ish = ss + (dusk - set) * scale;
+			}
+			// Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
+			// afternoon.
+			const usual = (r.asr ?? -Infinity) < r.dhuhr! + 1 ? there(shadow, false) : null;
+			if (usual !== null) {
+				const noon = (transit + opts.offset) * 60;
+				const share = (usual - near.transit) / (set - near.transit);
+				r.asr = noon + share * (ss - noon) + (v.asrSafetyMinutes ?? 0) + extra;
 			}
 		} else if (rule.kind === 'fixed_minutes') {
 			const trigger = rule.triggerAngle ?? v.fajrAngle;

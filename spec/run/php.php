@@ -64,6 +64,22 @@ foreach ($cases['now'] as [$options, $instant, $current, $following, $at]) {
     }
 }
 
+foreach ($cases['night'] as [$options, $middle, $last]) {
+    $total++;
+    try {
+        $parts = PrayerTimes::nightParts($options);
+        $midnight = (new DateTimeImmutable($options['date'] . ' 00:00:00', $utc))->getTimestamp();
+        foreach (['midnight' => $middle, 'lastThird' => $last] as $name => $minutes) {
+            $got = $parts[$name] === null ? null : ($parts[$name]->getTimestamp() - $midnight) / 60;
+            if ($got != $minutes || ($got === null) !== ($minutes === null)) {
+                $failures[] = 'night ' . json_encode($options) . " $name: expected " . json_encode($minutes) . ', got ' . json_encode($got);
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'night ' . json_encode($options) . ': ' . get_class($e) . ': ' . $e->getMessage();
+    }
+}
+
 foreach ($cases['qibla'] as [$lat, $lng, $degrees]) {
     $total++;
     try {

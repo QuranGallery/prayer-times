@@ -63,6 +63,11 @@ export interface PrayerTimesOptions {
 	highLatitude?: HighLatitudeRule | 'none';
 	/** Metres above sea level. Used only by methods that correct for elevation. */
 	elevation?: number;
+	/**
+	 * Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: they see the sun
+	 * longer than the people below. Moves sunrise, sunset and Maghrib, and what a method counts from them. Default 0.
+	 */
+	height?: number;
 	/** Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is null. */
 	imsakMinutes?: number;
 	/** Override Ramadan detection (default: the Umm al-Qura calendar). Only changes `umm-al-qura`'s Isha and, with
@@ -304,8 +309,8 @@ function checkParameters(method: MethodParameters): void {
 }
 
 const OPTIONS = [
-	'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'match', 'elevation', 'imsakMinutes', 'ramadan',
-	'adjustments'
+	'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'match', 'elevation', 'height', 'imsakMinutes',
+	'ramadan', 'adjustments'
 ];
 const plain = (name: string) => name.replace(/[-_]/g, '').toLowerCase();
 
@@ -331,6 +336,7 @@ function checkOptions(o: PrayerTimesOptions): void {
 	if (o.highLatitude !== undefined)
 		checkOneOf('highLatitude', o.highLatitude, ['none', ...Object.keys(HIGH_LATITUDE_RULES)]);
 	if (o.elevation !== undefined) checkNumber('elevation', o.elevation, -1000, 100_000);
+	if (o.height !== undefined) checkNumber('height', o.height, 0, 100_000);
 	if (o.ramadan !== undefined) checkBoolean('ramadan', o.ramadan);
 	if (o.imsakMinutes !== undefined) checkNumber('imsakMinutes', o.imsakMinutes, 0, 120);
 	if (o.adjustments === undefined) return;
@@ -401,6 +407,7 @@ function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes 
 				(options.ramadan ?? isRamadan(day)),
 			highLatitude: stepsFor(options, version),
 			elevation: options.elevation,
+			height: options.height,
 			imsakMinutes: options.imsakMinutes
 		});
 	} catch (e) {
@@ -446,6 +453,27 @@ function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes 
 	};
 }
 
+/** Parts of the night that begins on the given date. */
+export interface NightParts {
+	/** Halfway from sunset to the next Fajr, rounded down. */
+	midnight: Date | null;
+	/** When the last third of that night begins, rounded up. */
+	lastThird: Date | null;
+}
+
+/** The middle and the last third of the night that begins at this date's sunset. Null where it has no sunset or no next Fajr. */
+export function nightParts(options: PrayerTimesOptions): NightParts {
+	const { date, sunset } = prayerTimes(options);
+	const tomorrow = dayNumber(date) + 1;
+	const end = sunset && uncappedTimesOn(options, skipped(tomorrow, options.timeZone) ? tomorrow + 1 : tomorrow).fajr;
+	if (!end || end <= sunset) return { midnight: null, lastThird: null };
+	const night = +end - +sunset;
+	return {
+		midnight: new Date(Math.floor((+sunset + night / 2) / MIN_MS) * MIN_MS),
+		lastThird: new Date(Math.ceil((+end - night / 3) / MIN_MS) * MIN_MS)
+	};
+}
+
 export interface PrayerNow {
 	/** The prayer whose time it is; null between sunrise and Dhuhr. */
 	current: Prayer | null;
@@ -466,7 +494,12 @@ export function prayerAt(
 			const day = timesOn(options, today + n);
 			return [
 				...PRAYERS.map((prayer) => ({ prayer, at: day[prayer] })),
-				{ prayer: null, at: day.sunrise }
+				// Where the sun never sets for someone high up, the day begins when it is lowest.
+				// A day with no times at all ends the evening before it, 3 hours after midnight by the sun.
+				{
+					prayer: null,
+					at: day.sunrise ?? new Date(day.dhuhr ? +day.dhuhr - 12 * 60 * MIN_MS : (today + n) * DAY_MS + (3 - options.lng / 15) * 60 * MIN_MS)
+				}
 			];
 		})
 		.filter((e): e is { prayer: Prayer | null; at: Date } => e.at !== null)

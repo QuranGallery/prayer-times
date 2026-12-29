@@ -5,7 +5,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / 'drop-in'))
-from prayer_times import prayer_at, prayer_times, qibla
+from prayer_times import night_parts, prayer_at, prayer_times, qibla
 
 cases = json.loads((root / 'spec/cases.json').read_text('utf8'))
 snake = lambda s: re.sub(r'[A-Z]', lambda m: '_' + m[0].lower(), s)
@@ -32,6 +32,12 @@ for o, instant, current, following, at in cases['now']:
     n = prayer_at(parse(instant), **options(o))
     if (n.current, n.next, n.next_at) != (current, following, at and parse(at)):
         failures.append(f'{o} at {instant}: expected {current}, {following}, {at}, got {n}')
+for o, *expected in cases['night']:
+    parts = night_parts(**options(o))
+    midnight = datetime.fromisoformat(o['date']).replace(tzinfo=timezone.utc)
+    got = [at and (at - midnight) / timedelta(minutes=1) for at in (parts.midnight, parts.last_third)]
+    if got != expected:
+        failures.append(f'night {o}: expected {expected}, got {got}')
 for lat, lng, degrees in cases['qibla']:
     if abs(qibla(lat, lng) - degrees) > 1e-5:
         failures.append(f'qibla {lat} {lng}: expected {degrees}, got {qibla(lat, lng)}')
@@ -42,6 +48,6 @@ for bad in cases['invalid']:
     except ValueError:
         pass
 print('\n'.join(failures[:20]))
-total = sum(len(cases[k]) for k in ('times', 'now', 'qibla', 'invalid'))
+total = sum(len(cases[k]) for k in ('times', 'now', 'night', 'qibla', 'invalid'))
 print(f'python: {total} cases, {len(failures)} failures')
 sys.exit(bool(failures))
