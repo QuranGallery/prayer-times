@@ -14,6 +14,9 @@
   settings, so run it after `npm run drop-in`. A new
   setting, angle or high-latitude rule needs an entry. Quote only a page you have read; if there is no book, say `none`.
 
+`README.ar.md` is the Arabic README. It covers `README.md` and the main parts of `drop-in/README.md`: change it together with
+them. The tests compare options, methods, links and numbers with `README.md`, not the wording.
+
 After any change in `src/`:
 
 ```sh

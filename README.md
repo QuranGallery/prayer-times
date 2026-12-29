@@ -1,5 +1,7 @@
 # prayer-times
 
+English | [العربية](README.ar.md)
+
 Islamic prayer times for every platform, by [Quran Gallery](https://qurangallery.com/prayer): JavaScript, Python, PHP,
 Flutter, Swift, Kotlin, and an HTML tag for any website. One file each, no server, works offline.
 

@@ -66,9 +66,34 @@ test('the grounding pages are up to date (npm run grounding), and links to them 
 	assert.equal(read('grounding/METHODS.md'), renderMethods());
 	const anchors = (path) => [...read(path).matchAll(/<a id="([^"]+)">/g)].map((m) => m[1]);
 	const targets = { 'README.md': anchors('grounding/README.md'), 'CASES.md': anchors('grounding/CASES.md') };
-	for (const page of ['README.md', 'grounding/README.md', 'grounding/CASES.md'])
+	for (const page of ['README.md', 'README.ar.md', 'grounding/README.md', 'grounding/CASES.md'])
 		for (const [, file, id] of read(page).matchAll(/\]\((?:grounding\/)?(README\.md|CASES\.md)?#([\w-]+)\)/g)) {
-			if (page === 'README.md' && !file) continue;
+			if (page.startsWith('README') && !file) continue;
 			assert.ok(targets[file ?? page.split('/')[1]].includes(id), `${page}: ${file ?? ''}#${id}`);
 		}
+});
+
+test('the Arabic README has the options, methods, figures and links of the English one', () => {
+	const [english, arabic] = [read('README.md'), read('README.ar.md')];
+	const prose = (page) => page.replace(/```.*?```/gs, '');
+	const all = (page, pattern) => [...prose(page).matchAll(pattern)].map((m) => m[1]);
+	const missing = (pattern) => all(english, pattern).filter((x) => !arabic.includes(x));
+	assert.deepEqual(missing(/`([^`\n]+)`/g), []);
+	assert.deepEqual(missing(/\]\(((?!#|README)[^)]+)\)/g), []);
+	// The Arabic page also covers drop-in/README.md, so it may have more numbers and tables, but never fewer.
+	const number = /(\d+(?:[.,]\d+)*%?)/g;
+	const left = all(arabic, number);
+	assert.deepEqual(all(english, number).filter((n) => !left.includes(n) || !left.splice(left.indexOf(n), 1)), []);
+	assert.deepEqual(left.filter((n) => n.endsWith('%')), []);
+	const table = (page, from, to) => [...page.slice(page.indexOf(from), page.indexOf(to)).matchAll(/^\| (.*?) \|/gm)].flatMap((m) => [...m[1].matchAll(/`([^`]+)`/g)].map((c) => c[1]));
+	assert.deepEqual(table(arabic, '### الخيارات', '### العروض العالية'), table(english, '### Options', '### High latitudes'));
+	assert.deepEqual(table(arabic, '## الطرق', '## الدقة'), table(english, '## Methods', '## Accuracy'));
+	assert.deepEqual(table(arabic, '## الدقة', '## ما تقوله الكتب'), table(english, '## Accuracy', '## What the books say'));
+	const confidence = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
+	const rows = [...english.matchAll(/^\| `([\w-]+)` \|.*\| (high|medium|low) \|$/gm)];
+	assert.ok(rows.length > 30);
+	for (const [, id, level] of rows) assert.match(arabic, new RegExp(`^\\| \`${id}\` \\|.*\\| ${confidence[level]} \\|$`, 'm'));
+	assert.ok(arabic.includes(`${cases.length} حالة`));
+	for (const [, id] of arabic.matchAll(/\]\(#([\w-]+)\)/g)) assert.ok(arabic.includes(`<a id="${id}">`), id);
+	for (const [, path] of arabic.matchAll(/\]\((?!http|#)([^)#]+)/g)) assert.ok(read(path === 'drop-in' ? 'drop-in/README.md' : path), path);
 });
