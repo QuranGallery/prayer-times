@@ -110,7 +110,8 @@ t = prayer_times(lat=21.4225, lng=39.8262, time_zone='Asia/Riyadh', method='umm-
 t.fajr.strftime('%H:%M')  # a datetime in the place's own zone, or None
 ```
 
-**PHP** 7.4 or later, with Laravel or WordPress too: [`PrayerTimes.php`](drop-in/PrayerTimes.php)
+**PHP** 7.4 or later, with Laravel or WordPress too: `composer require qurangallery/prayer-times`. Or copy the file
+[`PrayerTimes.php`](drop-in/PrayerTimes.php) and load it yourself:
 
 ```php
 require_once __DIR__ . '/PrayerTimes.php';
@@ -133,7 +134,15 @@ final times = prayerTimes(PrayerOptions(lat: 21.4225, lng: 39.8262, timeZone: zo
 final fajr = times.fajr; // a UTC instant, or null; zone.inZone(fajr) is the place's wall clock
 ```
 
-**Swift** 5.9 or later, for iOS and macOS: [`PrayerTimes.swift`](drop-in/PrayerTimes.swift)
+**Swift** 5.9 or later, for iOS and macOS. In Xcode choose File > Add Package Dependencies and enter `https://github.com/QuranGallery/prayer-times`,
+then `import QuranGalleryPrayerTimes`. Or copy the file [`PrayerTimes.swift`](drop-in/PrayerTimes.swift). In a `Package.swift`:
+
+```swift
+dependencies: [.package(url: "https://github.com/QuranGallery/prayer-times", .upToNextMinor(from: "0.1.4"))],
+// and in your target: .product(name: "QuranGalleryPrayerTimes", package: "prayer-times")
+```
+
+Either way:
 
 ```swift
 let zone = try TimeZone.prayerZone("Asia/Riyadh")

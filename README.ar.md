@@ -206,7 +206,8 @@ t.fajr.strftime('%H:%M')  # a datetime in the place's own zone, or None
 
 </div>
 
-**PHP** 7.4 فما بعده، ومع لارافيل ووردبريس أيضًا: [`PrayerTimes.php`](drop-in/PrayerTimes.php)
+**PHP** 7.4 فما بعده، ومع لارافيل ووردبريس أيضًا: `composer require qurangallery/prayer-times`. أو انسخ الملف
+[`PrayerTimes.php`](drop-in/PrayerTimes.php) وحمّله بنفسك:
 
 <div dir="ltr">
 
@@ -237,7 +238,19 @@ final fajr = times.fajr; // a UTC instant, or null; zone.inZone(fajr) is the pla
 
 </div>
 
-**سويفت** 5.9 فما بعده، لأنظمة iOS وmacOS: [`PrayerTimes.swift`](drop-in/PrayerTimes.swift)
+**سويفت** 5.9 فما بعده، لأنظمة iOS وmacOS. في Xcode اختر File > Add Package Dependencies وأدخل `https://github.com/QuranGallery/prayer-times`،
+ثم `import QuranGalleryPrayerTimes`. أو انسخ الملف [`PrayerTimes.swift`](drop-in/PrayerTimes.swift). وفي ملف `Package.swift`:
+
+<div dir="ltr">
+
+```swift
+dependencies: [.package(url: "https://github.com/QuranGallery/prayer-times", .upToNextMinor(from: "0.1.4"))],
+// and in your target: .product(name: "QuranGalleryPrayerTimes", package: "prayer-times")
+```
+
+</div>
+
+وفي الحالتين:
 
 <div dir="ltr">
 

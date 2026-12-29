@@ -1,0 +1,39 @@
+{
+	"name": "qurangallery/prayer-times",
+	"description": "Islamic prayer times (salah, namaz, adhan) for PHP: offline, no API, 37 calculation methods by country.",
+	"type": "library",
+	"keywords": [
+		"prayer-times",
+		"salah",
+		"salat",
+		"namaz",
+		"adhan",
+		"azan",
+		"qibla",
+		"ramadan",
+		"islam",
+		"laravel",
+		"wordpress"
+	],
+	"homepage": "https://qurangallery.com/prayer",
+	"license": "MIT",
+	"authors": [
+		{
+			"name": "Quran Gallery",
+			"email": "support@qurangallery.com"
+		}
+	],
+	"support": {
+		"issues": "https://github.com/QuranGallery/prayer-times/issues",
+		"docs": "https://github.com/QuranGallery/prayer-times#readme"
+	},
+	"require": {
+		"php": ">=7.4",
+		"ext-json": "*"
+	},
+	"autoload": {
+		"classmap": [
+			"drop-in/PrayerTimes.php"
+		]
+	}
+}

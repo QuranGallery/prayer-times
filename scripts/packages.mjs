@@ -1,5 +1,4 @@
-// Writes the PyPI, pub.dev, Packagist and Swift packages from drop-in/, ready to publish. Run `npm run drop-in` first.
-// php/ and swift/ go to repositories of their own, because Swift's package manager cannot read this one (SHA-256 git objects).
+// Writes the PyPI and pub.dev packages from drop-in/, ready to build and publish. Run `npm run drop-in` first.
 // Usage: node scripts/packages.mjs <new folder outside this repository>   (pub leaves out what git ignores)
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -50,10 +49,6 @@ The [methods, options and accuracy](${REPO}#readme) are the same as in the JavaS
 The times are calculated; they are not an authority's published timetable. Follow your mosque where it differs.
 
 MIT License. The calculation is explained in [SPEC.md](${REPO}/blob/main/spec/SPEC.md).
-`;
-
-const generated = `This repository is generated from [prayer-times](${REPO}). Report problems and send changes there.
-
 `;
 
 const pythonExample = `from ${NAME} import prayer_times
@@ -154,89 +149,4 @@ Dart 3.0 or later, on every platform. Dart has no time zone names of its own, so
 zone, or your own function, for example with \`package:timezone\`.
 
 ${rest}`
-});
-
-const php = adapted('PrayerTimes.php', [
-	[' in one file. PHP 7.4 or later, no dependencies beyond the always-enabled extensions and json.', '. PHP 7.4 or later.'],
-	['Copy this file into your project and load it with require_once:', 'Use:'],
-	[" *     require_once __DIR__ . '/PrayerTimes.php';\n *\n", '']
-]);
-const phpExample = `use QuranGallery\\PrayerTimes;
-
-$t = PrayerTimes::times([
-    'lat' => 21.4225, 'lng' => 39.8262, 'timeZone' => 'Asia/Riyadh', 'method' => 'umm-al-qura',
-]);
-// A DateTimeImmutable in the place's own zone, or null where the method gives no such time.
-echo $t['fajr'] === null ? '-' : $t['fajr']->format('H:i');
-`;
-write('php', {
-	'src/PrayerTimes.php': php,
-	'composer.json': JSON.stringify({
-		name: 'qurangallery/prayer-times',
-		description: about('PHP'),
-		type: 'library',
-		keywords: ['prayer-times', 'salah', 'salat', 'namaz', 'adhan', 'azan', 'qibla', 'ramadan', 'islam', 'laravel', 'wordpress'],
-		homepage,
-		license: 'MIT',
-		authors: [{ name: 'Quran Gallery', email: 'support@qurangallery.com' }],
-		support: { issues: `${REPO}/issues`, docs: `${REPO}#readme` },
-		require: { php: '>=7.4', 'ext-json': '*' },
-		autoload: { 'psr-4': { 'QuranGallery\\': 'src/' } }
-	}, null, 4) + '\n',
-	'README.md': `# Prayer times for PHP
-
-${about('PHP')}
-
-\`\`\`sh
-composer require qurangallery/prayer-times
-\`\`\`
-
-\`\`\`php
-${phpExample}\`\`\`
-
-PHP 7.4 or later, with Laravel or WordPress too.
-
-${generated}${rest}`
-});
-
-const swift = adapted('PrayerTimes.swift', [
-	[' in one file. Swift 5.9 or later, Foundation only.', '. Swift 5.9 or later, Foundation only.'],
-	['// Copy this file into your project:\n//\n//     import Foundation\n', '// Use:\n//\n//     import Foundation\n//     import QuranGalleryPrayerTimes\n']
-]);
-write('swift', {
-	'Sources/QuranGalleryPrayerTimes/PrayerTimes.swift': swift,
-	'Package.swift': `// swift-tools-version:5.9
-import PackageDescription
-
-let package = Package(
-  name: "prayer-times-swift",
-  products: [.library(name: "QuranGalleryPrayerTimes", targets: ["QuranGalleryPrayerTimes"])],
-  targets: [.target(name: "QuranGalleryPrayerTimes")]
-)
-`,
-	'.gitignore': '.build/\n.swiftpm/\nDerivedData/\n',
-	'README.md': `# Prayer times for Swift
-
-${about('iOS, macOS and Swift')}
-
-In Xcode: File > Add Package Dependencies, then \`${REPO}-swift\`. In \`Package.swift\`:
-
-\`\`\`swift
-dependencies: [.package(url: "${REPO}-swift", from: "${version}")],
-targets: [.target(name: "App", dependencies: [.product(name: "QuranGalleryPrayerTimes", package: "prayer-times-swift")])]
-\`\`\`
-
-\`\`\`swift
-import Foundation
-import QuranGalleryPrayerTimes
-
-let zone = try TimeZone.prayerZone("Asia/Riyadh")
-let options = PrayerOptions(lat: 21.4225, lng: 39.8262, timeZone: zone, method: "umm-al-qura")
-let today = try PrayerCalculator.prayerTimes(options)
-today.fajr // a Date, or nil where the method gives no such time
-\`\`\`
-
-Swift 5.9 or later.
-
-${generated}${rest}`
 });

@@ -8,9 +8,9 @@ Copy **one file** into your project. Each works on its own: no package to instal
 | JavaScript with `import` (and types: [`prayer-times-light.d.mts`](prayer-times-light.d.mts)) | [`prayer-times-light.mjs`](prayer-times-light.mjs) |
 | JavaScript with a script tag, or `require` in a project without `"type": "module"` | [`prayer-times-light.js`](prayer-times-light.js) |
 | Python 3.9+ | [`prayer_times.py`](prayer_times.py), or `pip install qurangallery-prayer-times` |
-| PHP 7.4+, Laravel, WordPress plugins | [`PrayerTimes.php`](PrayerTimes.php) |
+| PHP 7.4+, Laravel, WordPress plugins | [`PrayerTimes.php`](PrayerTimes.php), or `composer require qurangallery/prayer-times` |
 | Flutter and Dart 3 | [`prayer_times.dart`](prayer_times.dart), or `dart pub add qurangallery_prayer_times` |
-| iOS, macOS, Swift 5.9+ | [`PrayerTimes.swift`](PrayerTimes.swift) |
+| iOS, macOS, Swift 5.9+ | [`PrayerTimes.swift`](PrayerTimes.swift), or the Swift package `https://github.com/QuranGallery/prayer-times` |
 | Android and the JVM, Kotlin 1.9+ | [`PrayerTimes.kt`](PrayerTimes.kt) |
 | Something else | Give [`../spec/SPEC.md`](../spec/SPEC.md) to your AI assistant |
 
