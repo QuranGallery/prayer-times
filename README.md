@@ -1,3 +1,10 @@
+<picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/banner-en-phone-still.webp">
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/banner-en-phone.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/banner-en-still.webp">
+  <img src="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/banner-en.webp" width="100%" alt="Quran Gallery: Islamic prayer times. The prayer times of Makkah on 30 December 2026, from Fajr to Isha">
+</picture>
+
 # Islamic prayer times library for JavaScript, Python, PHP, Flutter, Swift and Kotlin
 
 English | [العربية](README.ar.md)
@@ -32,6 +39,13 @@ no server; it works offline. Free and open source, by [Quran Gallery](https://qu
 <script src="/prayer-times-element-light.js" async></script>
 <prayer-times lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 ```
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-light.webp" width="100%" alt="The timetable the tag shows for Makkah: six times from Fajr to Isha, with Dhuhr marked as the current prayer">
+</picture>
 
 **With an AI assistant.** Tell it: "Add prayer times to this project using github.com/QuranGallery/prayer-times". It will find
 [its instructions](AGENTS.md).
@@ -421,4 +435,4 @@ Releases are `0.1.x`: only the last number changes, for fixes, new methods and u
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The Quran Gallery name, logo and pictures are not covered by it.

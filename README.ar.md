@@ -1,5 +1,12 @@
 <div dir="rtl" lang="ar">
 
+<picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/banner-ar-phone-still.webp">
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/banner-ar-phone.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/banner-ar-still.webp">
+  <img src="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/banner-ar.webp" width="100%" alt="Quran Gallery: مواقيت الصلاة. مواقيت مكة المكرمة يوم 30 ديسمبر 2026 من الفجر إلى العشاء">
+</picture>
+
 # مكتبة حساب مواقيت الصلاة لجافاسكربت وبايثون وPHP وفلاتر وسويفت وكوتلن
 
 [English](README.md) | العربية
@@ -110,6 +117,13 @@ https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-e
 ```
 
 </div>
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-dark.webp">
+  <img src="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-light.webp" width="100%" alt="الجدول الذي يعرضه الوسم لمكة المكرمة: ستة مواقيت من الفجر إلى العشاء، والظهر معلَّم لأنه الصلاة الحالية">
+</picture>
 
 في ووردبريس استعمل مكوّن «HTML مخصص». يأخذ الجدول خط صفحتك وألوانها، ويتحول من قائمة إلى صف إن اتسع المكان، وينتقل إلى الصلاة التالية من تلقاء نفسه.
 
@@ -536,6 +550,6 @@ npm test
 
 ## الرخصة
 
-رخصة MIT. انظر [LICENSE](LICENSE) و[NOTICE](NOTICE).
+رخصة MIT. انظر [LICENSE](LICENSE) و[NOTICE](NOTICE). ولا تشمل الرخصة اسم Quran Gallery ولا شعاره ولا صوره.
 
 </div>
