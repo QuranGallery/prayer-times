@@ -1,0 +1,58 @@
+# Ready files
+
+Copy **one file** into your project. Each works on its own: no package to install, no server, no key, no internet.
+
+| You are building | Take |
+|---|---|
+| A website: WordPress, Shopify, plain HTML | [`prayer-times-element.js`](prayer-times-element.js) |
+| JavaScript with `import` (and types: [`prayer-times.d.mts`](prayer-times.d.mts)) | [`prayer-times.mjs`](prayer-times.mjs) |
+| JavaScript with a script tag or `require` | [`prayer-times.js`](prayer-times.js) |
+| Python 3.9+ | [`prayer_times.py`](prayer_times.py) |
+| PHP 7.4+, Laravel, WordPress plugins | [`PrayerTimes.php`](PrayerTimes.php) |
+| Flutter and Dart 3 | [`prayer_times.dart`](prayer_times.dart) |
+| iOS, macOS, Swift 5.9+ | [`PrayerTimes.swift`](PrayerTimes.swift) |
+| Android and the JVM, Kotlin 1.9+ | [`PrayerTimes.kt`](PrayerTimes.kt) |
+| Something else | Give [`../spec/SPEC.md`](../spec/SPEC.md) to your AI assistant |
+
+All of them give the same times to the minute: each is checked against the same [cases](../spec/cases.json). How to use a file is
+written at its top. The options are the same everywhere and are explained in the [main README](../README.md#options).
+
+Two choices are always yours, and no file makes them silently: the **method** (which authority to follow) and the **time zone**
+of the place. A zone is a name such as `Asia/Riyadh`, or an offset such as `+03:00` (in JavaScript, offsets need Node.js 22 or a
+browser from 2024). Dart has no zone names of its own; its file shows what to use.
+
+## On a web page
+
+Put `prayer-times-element.js` on your site, then paste this where the times should appear:
+
+```html
+<script src="/prayer-times-element.js" async></script>
+<prayer-times place="Makkah" lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
+```
+
+In WordPress, use a "Custom HTML" block. The timetable takes the font and colours of your page, turns from a list into a row where
+there is room, and moves to the next prayer by itself.
+
+| Attribute | Meaning |
+|---|---|
+| `lat`, `lng`, `time-zone`, `method` | Required |
+| `locate` | Instead of `lat`, `lng` and `time-zone`: shows a button that asks for the visitor's location. It stays on their device |
+| `place` | A heading |
+| `lang` | Default: the page's language. Prayer names are built in for `en ar ur tr id ms fr` |
+| `labels` | Your own names: `'{"asr": "Asr (first)"}'` |
+| `clock` | `12` or `24`; default: as the language does |
+| `asr`, `match`, `high-latitude`, `elevation` | As in the library |
+| `adjustments` | Minutes to add: `'{"dhuhr": 2}'` |
+
+Style it from your own CSS: `prayer-times { --prayer-times-accent: #0a7d4f }`, or by part:
+`prayer-times::part(row)`, and likewise `current`, `header`, `place`, `date`, `next`, `list`, `button`.
+It needs a browser from August 2022 or later.
+
+## Updates
+
+Authorities change their rules, so take the new file from time to time. Every file states its version.
+
+- **Copied file:** replace it. Your code does not change.
+- **Web page that should follow releases by itself** (from the first tagged release, v0.1.1 or later): load
+  `https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-element.js`.
+  This trusts a server that is not yours; copy the file if you would rather check each version.

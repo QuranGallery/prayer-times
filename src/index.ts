@@ -13,6 +13,7 @@ import {
 	type Tuning,
 	type Rounding
 } from './engine.js';
+import { RAMADAN_LENGTHS, RAMADAN_STARTS } from './ramadan.js';
 import { HIGH_LATITUDE_RULES, METHODS } from './rules.js';
 
 export { methods } from './sources.js';
@@ -129,17 +130,12 @@ function localDate(at: Date, timeZone: string): string {
 	return `${p.year!.padStart(4, '0')}-${p.month}-${p.day}`;
 }
 
-let hijriMonth: Intl.DateTimeFormat | undefined;
-
 function isRamadan(day: number): boolean {
-	hijriMonth ??= new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn', {
-		month: 'numeric',
-		timeZone: 'UTC'
-	});
-	if (hijriMonth.resolvedOptions().calendar !== 'islamic-umalqura')
-		throw new Error('this runtime has no Umm al-Qura calendar: pass the `ramadan` option');
-	const month = hijriMonth.formatToParts(day * DAY_MS).find((p) => p.type === 'month');
-	return month?.value === '9';
+	const i = RAMADAN_STARTS.findLastIndex((start) => start <= day);
+	const since = day - (RAMADAN_STARTS[i] ?? NaN);
+	const beyond = i === RAMADAN_STARTS.length - 1 && since >= 30;
+	if (Number.isNaN(since) || beyond) throw new RangeError('no Ramadan dates are known for that year: pass the `ramadan` option');
+	return since < (RAMADAN_LENGTHS[i] === '0' ? 30 : 29);
 }
 
 /** Each fitted setting joined with its version, for a method as a whole or for one town. */

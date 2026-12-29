@@ -1,0 +1,94 @@
+# How the calculation works
+
+For people and AI agents writing prayer times in another language, or checking one. A ready file may already exist in
+[`drop-in/`](../drop-in); use that first.
+
+- [`data.json`](data.json): every method's settings, with all merging already done. Generated from `src/`; never edit it.
+- [`cases.json`](cases.json): inputs with the results every implementation must give. Generated from the TypeScript engine.
+- [`../drop-in/prayer_times.py`](../drop-in/prayer_times.py): the reference port. It uses the standard library only and follows the
+  order of this page. **Where this page is unclear, the Python file decides; where Python and `cases.json` disagree, the
+  cases do.**
+
+
+An implementation is correct when every case passes. Do not loosen the comparison and do not special-case an input.
+
+## Rules for a port
+
+1. One file, no dependencies beyond the standard library, no network. It embeds `data.json`.
+2. 64-bit floating point everywhere. Keep the order of operations in the formulas.
+3. Never invent a time: where a method gives none, return null.
+4. Never choose silently for the user: `method` and `timeZone` are required, Asr is standard unless asked, and a time zone is
+   never taken from the device unless the caller says so.
+5. A wrong option is an error that names the option.
+6. `floor` rounds toward minus infinity and `mod` takes the sign of the divisor. Many languages do neither by default.
+   "Round half up" is `floor(x + 0.5)`.
+
+## Options
+
+`lat`, `lng`, `timeZone`, `method` are required. `date` (a local date, or an instant converted to the local date; default now),
+`asr` (`standard`, `hanafi`), `highLatitude` (`none` or a key of `highLatitudeRules`), `match` (`cautious` default, `closest`),
+`elevation`, `imsakMinutes`, `ramadan`, `adjustments` (`fajr sunrise dhuhr asr maghrib isha`) are optional.
+
+`timeZone` is an IANA name or an offset `±HH:MM`. In a language without a time zone database, accept the offset, and a function
+that gives the offset at an instant.
+
+Ranges: lat ±90; lng ±180; elevation -1000 to 100000; imsakMinutes 0 to 120; adjustments ±1440.
+
+`method` is an id, or the caller's own parameters: `fajrAngle ishaAngle maghribAngle` (0 to 90), `sunriseAltitude` (±90),
+`ishaMinutes ishaRamadanMinutes maghribMinutes` (0 to 1440), `{fajr,sunrise,dhuhr,asr,maghrib,isha}SafetyMinutes` (±1440),
+`rounding` (`nearest up down safe none`), `seasonalRule` (`moonsighting_committee`), `shafaq` (`general ahmer abyad`),
+`elevationCorrection` (true or false), `sunPosition` (`instant daily_0h_ut`). An unknown name is an error. A `seasonalRule` needs
+a `shafaq` or `ishaMinutes`; a `shafaq` needs a `seasonalRule`; otherwise `fajrAngle` and one of `ishaAngle`, `ishaMinutes` are
+required.
+
+## Results
+
+`date`, and instants or null: `imsak suhoorEnd fajr sunrise dhuhr asr sunset maghrib isha`. In `cases.json` a time is minutes
+after 00:00 UTC on `date`; it can be negative or above 1440.
+
+## Steps for one day
+
+1. **Settings.** In `methods[id].versions` take the last with `from <= date < until` (an absent bound is open). Take its
+   `closest` if asked for and present, else its `cautious`. If `towns` has one less than `townRadiusKm` away, lay the
+   nearest town's keys over the settings. With `atTown: true`, also calculate for the town's `lat` and `lng`.
+   The caller's own parameters are used as they are.
+2. **High-latitude steps.** No `highLatitude` given, or the method's own: the settings' `steps`. `none` or a seasonal method: no
+   steps. Else `highLatitudeRules[name]`.
+3. **UTC offset** at 12:00 local time, with the clock-change rule in `_utc_offset`.
+4. **Solar day** = day - floor((12 - lng/15 + offset) / 24).
+5. **Calculate** (`_compute`): sunrise and sunset, then Dhuhr, Asr, Maghrib, Fajr, Isha, the seasonal rule, the high-latitude
+   steps, the margins. No sunrise or no sunset: every time is null.
+6. **Round** each time by `roundings[name]`, else `rounding`, else nearest. `suhoorEnd` always rounds down.
+7. **Drop** times that fall out of order (`_uncapped`).
+8. **Convert** to an instant with the caller's adjustment. Imsak and suhoorEnd are never after Fajr.
+9. **Cap Isha** at the next day's Fajr (`_times_on`).
+
+`ramadan` lists `[first day, number of days]` in days since 1970-01-01, by the Umm al-Qura calendar. It is needed only when the
+settings have `ishaRamadanMinutes` or `maghribRamadanMinutes` and the caller has not passed `ramadan`.
+
+## Keys of the settings
+
+The parameters above, and these, worked out from published timetables:
+
+| Key | Meaning |
+|---|---|
+| `sunAt[event]` | Take the sun once at `utc` hours, or `local` mean time, and/or by `formula` (`brief`, `exact`). With `equation: "noon"`, use the equation of time of solar noon |
+| `altitudes[event]` | Degrees added to the event's altitude |
+| `latitudes[event]` | Latitude to solve the event for |
+| `second[event]` | Also solve at `latitude`, add `minutes`, keep the `later` or `earlier` |
+| `year` | Use this year's sun for the same month and day, where it moves a time by 5 minutes or less |
+| `asrShadow: "noon"` | Asr's shadow uses the sun's declination at noon |
+| `north` | From `latitude` northwards: `minutes` off sunrise, onto Dhuhr, Asr and Maghrib |
+| `maghribRamadanMinutes` | Added to Maghrib in Ramadan |
+
+`sunAt` and `altitudes` apply only where they move a time by 5 minutes or less; otherwise the event is solved without them.
+
+## Prayer now
+
+Collect the five prayers and sunrise of yesterday, today and tomorrow. Drop an Isha equal to a Fajr. The current prayer is
+the last event at or before the instant; when that event is sunrise there is none. The next prayer is the first after it.
+
+## Check
+
+`spec/run/` has a runner per language. Compare times within 0.0001 minute and the qibla within 0.00001 degree. The entries of
+`invalid` each replace options of `valid` and must be refused.

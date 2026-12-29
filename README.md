@@ -1,6 +1,7 @@
 # prayer-times
 
-Islamic prayer times for JavaScript and TypeScript, by [Quran Gallery](https://qurangallery.com/prayer).
+Islamic prayer times for every platform, by [Quran Gallery](https://qurangallery.com/prayer): JavaScript, Python, PHP,
+Flutter, Swift, Kotlin, and an HTML tag for any website. One file each, no server, works offline.
 
 - **37 calculation methods, 44 dated versions.** When an authority changed its rule, a past date uses the rule in force then.
 - **Every version says how well it is established** and names its document where we found one. Nothing is presented as official when it is not.
@@ -11,7 +12,21 @@ Islamic prayer times for JavaScript and TypeScript, by [Quran Gallery](https://q
 
 ## Install
 
-The package is not on npm yet. Install it from this repository:
+**Copy one file.** Take the one for your language from [`drop-in/`](drop-in) and put it in your project. That is all.
+
+**Website.** One file and one tag; see [the ready files](drop-in/README.md#on-a-web-page):
+
+```html
+<script src="/prayer-times-element.js" async></script>
+<prayer-times lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
+```
+
+**With an AI assistant.** Tell it: "Add prayer times to this project using github.com/QuranGallery/prayer-times". It will find
+[its instructions](AGENTS.md).
+
+**With the shadcn tool,** in any JavaScript project: `npx shadcn@latest add QuranGallery/prayer-times/prayer-times`.
+
+**JavaScript package.** It is not on npm yet. Install it from this repository:
 
 ```sh
 npm install github:QuranGallery/prayer-times
@@ -48,7 +63,7 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 | `match` | `'cautious'` (default) or `'closest'`; see [Accuracy](#accuracy) |
 | `elevation` | Metres; used only by `morocco` and `jordan`, whose tables correct for it |
 | `imsakMinutes` | Imsak as minutes before Fajr; without it `imsak` is `null` |
-| `ramadan` | Override Ramadan detection (Umm al-Qura calendar); changes only `umm-al-qura` and, with `match: 'closest'`, Maghrib of `muis` |
+| `ramadan` | Override Ramadan detection (Umm al-Qura calendar, 1883 to 2174; needed outside those years); changes only `umm-al-qura` and, with `match: 'closest'`, Maghrib of `muis` |
 | `adjustments` | Minutes to add per time, for example `{ dhuhr: 2 }` |
 
 A wrong value throws a `RangeError` that names the option.
@@ -189,6 +204,9 @@ Fajr and Maghrib. The timetables belong to their publishers and are not included
 npm install
 npm test
 ```
+
+`npm run test:drop-in` rebuilds `drop-in/` and `spec/` from `src/`, then checks every language against the same cases. It needs
+the tools of each language. To write a port, or to understand the calculation, read [`spec/SPEC.md`](spec/SPEC.md).
 
 The tests compare the engine with a second implementation of the same rules on 528 cases covering every method version.
 To report a wrong time, open an issue with the place, date, method and the published time you expected.

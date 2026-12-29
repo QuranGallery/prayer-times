@@ -1,0 +1,17 @@
+{
+	"$schema": "https://ui.shadcn.com/schema/registry.json",
+	"name": "prayer-times",
+	"homepage": "https://qurangallery.com/prayer",
+	"items": [
+		{
+			"name": "prayer-times",
+			"type": "registry:item",
+			"title": "Prayer times",
+			"description": "Islamic prayer times in one file. No dependencies, works offline.",
+			"files": [
+				{ "path": "drop-in/prayer-times.mjs", "type": "registry:file", "target": "~/lib/prayer-times.mjs" },
+				{ "path": "drop-in/prayer-times.d.mts", "type": "registry:file", "target": "~/lib/prayer-times.d.mts" }
+			]
+		}
+	]
+}

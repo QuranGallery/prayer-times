@@ -1,0 +1,201 @@
+// The cases every language must reproduce: spec/cases.json. Expected values are this engine's own results.
+
+/** Repeatable random numbers (mulberry32). */
+function random(seed) {
+	return () => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+const TIMES = ['imsak', 'suhoorEnd', 'fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha'];
+
+export function makeCases(engine, data) {
+	const next = random(20261229);
+	const between = (a, b) => a + next() * (b - a);
+	const pick = (list) => list[Math.floor(next() * list.length)];
+	const round = (x, n = 4) => +x.toFixed(n);
+	const date = (from, to) =>
+		new Date(Math.floor(between(Date.UTC(from, 0, 1), Date.UTC(to, 0, 1)) / 864e5) * 864e5).toISOString().slice(0, 10);
+	const zone = (lng) => {
+		const half = Math.max(-24, Math.min(28, Math.round(lng / 7.5) + pick([0, 0, 1, 2])));
+		const abs = Math.abs(half);
+		return `${half < 0 ? '-' : '+'}${String(abs >> 1).padStart(2, '0')}:${abs % 2 ? '30' : '00'}`;
+	};
+	const place = (maxLat = 60) => {
+		const lat = round(between(-maxLat, maxLat));
+		const lng = round(between(-180, 180));
+		return { lat, lng, timeZone: zone(lng) };
+	};
+
+	const times = [];
+	const add = (options) => {
+		const result = engine.prayerTimes(options);
+		const midnight = Date.parse(result.date);
+		times.push([
+			options,
+			Object.fromEntries(TIMES.map((n) => [n, result[n] && round((+result[n] - midnight) / 6e4, 5)]))
+		]);
+	};
+	const extras = () => ({
+		...(next() < 0.3 && { asr: 'hanafi' }),
+		...(next() < 0.2 && { imsakMinutes: pick([5, 10, 20]) }),
+		...(next() < 0.2 && { elevation: Math.round(between(0, 2500)) }),
+		...(next() < 0.1 && { ramadan: next() < 0.5 }),
+		...(next() < 0.1 && { adjustments: { [pick(['fajr', 'sunrise', 'dhuhr', 'isha'])]: pick([-3, 2, 5]) } })
+	});
+	const rules = [...Object.keys(data.highLatitudeRules), 'none'];
+
+	for (const [method, { versions }] of Object.entries(data.methods))
+		for (const { from, until, cautious, closest } of versions) {
+			const dates = [Math.max(1950, +(from ?? '1950').slice(0, 4) + 1), Math.min(2100, +(until ?? '2100').slice(0, 4))];
+			if (dates[0] >= dates[1]) dates[0] = dates[1] - 1;
+			const on = () => {
+				for (;;) {
+					const d = date(dates[0], dates[1] + 1);
+					if ((from ?? '') <= d && (!until || d < until)) return d;
+				}
+			};
+			for (const match of closest ? ['cautious', 'closest'] : ['cautious']) {
+				const towns = (match === 'closest' ? closest : cautious).towns ?? [];
+				for (const town of towns) {
+					// At the town, and at the edge of its circle.
+					for (const off of [0.01, 0.13]) {
+						const lng = round(town.lng + off);
+						add({ lat: round(town.lat + off), lng, timeZone: zone(lng), method, match, date: on(), ...extras() });
+					}
+				}
+				for (let i = 0; i < 8; i++) add({ ...place(), method, match, date: on(), ...extras() });
+				for (let i = 0; i < 4; i++)
+					add({ ...place(68), method, match, date: on(), highLatitude: pick(rules), ...extras() });
+			}
+		}
+
+	// High latitudes, short nights and polar days.
+	for (let i = 0; i < 300; i++) {
+		const lat = round(between(47, 72) * pick([1, 1, 1, -1]));
+		const lng = round(between(-180, 180));
+		add({
+			lat, lng, timeZone: zone(lng),
+			method: pick(Object.keys(data.methods)),
+			match: pick(['cautious', 'closest']),
+			date: `${pick([1999, 2024, 2025, 2026])}-${pick(['05', '06', '07', '08', '12'])}-${pick(['01', '09', '15', '22', '30'])}`,
+			...(next() < 0.8 && { highLatitude: pick(rules) }),
+			...extras()
+		});
+	}
+
+	// Around the polar circles on the shortest days and nights, where margins push one time past the next.
+	add({ lat: -69.2036, lng: 80.6448, timeZone: '+06:00', method: 'yemen-awqaf', date: '2059-05-29' });
+	add({ lat: 65.85, lng: 18, timeZone: '+01:00', method: 'bosnia', date: '2027-06-28', match: 'closest' });
+	for (const lat of [30, -30])
+		for (const margins of [{ fajrSafetyMinutes: 120 }, { ishaSafetyMinutes: -120 }, { dhuhrSafetyMinutes: 400 }, { asrSafetyMinutes: -300 }])
+			add({ lat, lng: 0, timeZone: '+00:00', method: { fajrAngle: 18, ishaAngle: 17, ...margins }, date: '2026-12-29', imsakMinutes: 10 });
+	for (let i = 0; i < 250; i++) {
+		const lng = round(between(-180, 180));
+		add({
+			lat: round(between(64.5, 68.5) * pick([1, -1])), lng, timeZone: zone(lng),
+			method: pick(['yemen-awqaf', 'diyanet', 'libya-awqaf', 'umm-al-qura', 'jakim', 'mwl', 'egypt']),
+			date: `${pick([2024, 2025, 2026])}-${pick(['05-25', '06-05', '06-12', '06-30', '07-10', '11-25', '12-05', '12-12', '12-30', '01-08'])}`,
+			...(next() < 0.7 && { highLatitude: pick(rules) }),
+			...extras()
+		});
+	}
+
+	// Ramadan, the first and last days of it included.
+	for (const [first, days] of data.ramadan.filter(([d]) => d > 3650 && d < 40000).filter((_, i) => i % 5 === 0))
+		for (const day of [first - 1, first, first + days - 1, first + days])
+			for (const [method, match] of [['umm-al-qura', 'cautious'], ['muis', 'closest']])
+				add({
+					lat: method === 'muis' ? 1.3521 : 21.4225,
+					lng: method === 'muis' ? 103.8198 : 39.8262,
+					timeZone: method === 'muis' ? '+08:00' : '+03:00',
+					method, match,
+					date: new Date(day * 864e5).toISOString().slice(0, 10)
+				});
+
+	// A caller's own parameters.
+	for (let i = 0; i < 200; i++) {
+		const seasonal = next() < 0.25;
+		const minutes = next() < 0.3;
+		const shafaq = seasonal && !minutes ? pick(['general', 'ahmer', 'abyad']) : undefined;
+		const method = {
+			fajrAngle: round(between(12, 20), 1),
+			...(minutes ? { ishaMinutes: pick([75, 90, 120]) } : { ishaAngle: round(between(12, 20), 1) }),
+			...(minutes && next() < 0.5 && { ishaRamadanMinutes: 120 }),
+			...(seasonal && { seasonalRule: 'moonsighting_committee' }),
+			...(shafaq && { shafaq }),
+			...(next() < 0.2 && { maghribAngle: 4 }),
+			...(next() < 0.2 && { maghribMinutes: 3 }),
+			...(next() < 0.2 && { sunriseAltitude: -1.1 }),
+			...(next() < 0.2 && { elevationCorrection: true }),
+			...(next() < 0.2 && { sunPosition: 'daily_0h_ut' }),
+			...(next() < 0.3 && { fajrSafetyMinutes: pick([-2, 1, 2.5]), sunriseSafetyMinutes: -2, asrSafetyMinutes: 1 }),
+			rounding: pick(['nearest', 'up', 'down', 'safe', 'none'])
+		};
+		add({ ...place(66), method, date: date(1950, 2100), ...(next() < 0.4 && { highLatitude: pick(rules) }), ...extras() });
+	}
+
+	// Named zones, on the days around clock changes. Only past years: every time zone database agrees on them.
+	const zones = [
+		['Europe/London', 51.5074, -0.1278, ['2024-03-30', '2024-03-31', '2024-04-01', '2024-10-26', '2024-10-27', '2024-10-28']],
+		['America/New_York', 40.7128, -74.006, ['2024-03-09', '2024-03-10', '2024-11-03', '2024-11-04']],
+		['Africa/Casablanca', 33.5731, -7.5898, ['2024-03-09', '2024-03-10', '2024-04-14', '2024-04-15']],
+		['Africa/Cairo', 30.0444, 31.2357, ['2024-04-25', '2024-04-26', '2024-10-31', '2024-11-01']],
+		['Australia/Lord_Howe', -31.55, 159.08, ['2024-04-06', '2024-04-07', '2024-10-06']],
+		['Asia/Kathmandu', 27.7172, 85.324, ['2024-07-01']],
+		['Pacific/Apia', -13.8333, -171.7667, ['2011-12-29', '2011-12-31', '2020-06-01']],
+		['Pacific/Kiritimati', 1.87, -157.4, ['2024-12-29']],
+		['Asia/Riyadh', 21.4225, 39.8262, ['2024-03-11', '2024-12-29']]
+	];
+	for (const [timeZone, lat, lng, days] of zones)
+		for (const day of days)
+			for (const method of ['mwl', 'umm-al-qura', 'moonsighting-committee']) add({ lat, lng, timeZone, method, date: day });
+
+	const now = [];
+	for (let i = 0; i < 200; i++) {
+		const options = {
+			...place(62),
+			method: pick(Object.keys(data.methods)),
+			...(next() < 0.5 && { match: 'closest' }),
+			...(next() < 0.5 && { highLatitude: pick(rules) })
+		};
+		// After 2020, when every method has a version in force.
+		const instant = new Date(Math.floor(between(Date.UTC(2027, 0, 1), Date.UTC(2040, 0, 1)) / 1000) * 1000);
+		const r = engine.prayerAt(options, instant);
+		now.push([options, instant.toISOString(), r.current, r.next, r.nextAt?.toISOString() ?? null]);
+	}
+
+	const qibla = [];
+	for (let i = 0; i < 40; i++) {
+		const { lat, lng } = place(89);
+		qibla.push([lat, lng, round(engine.qibla(lat, lng), 6)]);
+	}
+
+	// Each replaces options of a valid call, and must be refused.
+	const valid = { lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'umm-al-qura', date: '2026-12-29' };
+	const invalid = [
+		{ lat: 91 }, { lng: -181 }, { date: '2026-02-30' }, { date: '29/12/2026' }, { date: '2026-1-2' }, { method: 'nope' },
+		{ timeZone: 'Mars/Base' }, { timeZone: '' }, { asr: 'other' }, { highLatitude: 'nope' }, { match: 'nope' },
+		{ elevation: 1e9 }, { imsakMinutes: -1 }, { imsakMinutes: 121 }, { adjustments: { zuhr: 5 } },
+		{ adjustments: { fajr: 1e300 } }, { method: {} }, { method: { fajrAngle: 18 } }, { method: { ishaAngle: 18 } },
+		{ method: { fajrangle: 18, ishaAngle: 17 } }, { method: { fajrAngle: 95, ishaAngle: 17 } },
+		{ method: { fajrAngle: 18, ishaAngle: 17, rounding: 'sideways' } },
+		{ method: { fajrAngle: 18, ishaAngle: 17, shafaq: 'general' } },
+		{ method: { seasonalRule: 'moonsighting_committee', ishaAngle: 18 } }
+	];
+	for (const bad of invalid) {
+		let refused = false;
+		try {
+			engine.prayerTimes({ ...valid, ...bad });
+		} catch (e) {
+			refused = e instanceof RangeError;
+		}
+		if (!refused) throw new Error(`the engine accepts ${JSON.stringify(bad)}`);
+	}
+
+	const rows = (list) => `[\n${list.map((x) => JSON.stringify(x)).join(',\n')}\n]`;
+	return `{\n"times": ${rows(times)},\n"now": ${rows(now)},\n"qibla": ${rows(qibla)},\n"valid": ${JSON.stringify(valid)},\n"invalid": ${rows(invalid)}\n}\n`;
+}

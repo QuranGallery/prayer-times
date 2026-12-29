@@ -1,0 +1,22 @@
+# For AI agents
+
+**Using this library in a project?** Read [`skills/prayer-times/SKILL.md`](skills/prayer-times/SKILL.md) and stop here.
+
+## Working on this repository
+
+- `src/` is the only place where calculations are written. `src/rules.ts`, `src/sources.ts` and `src/closest.ts` are generated.
+- `drop-in/` holds one complete file per language. The JavaScript files are built. The others are edited by hand, except
+  between `BEGIN DATA` and `END DATA`.
+- `spec/data.json` and `spec/cases.json` are generated. `spec/SPEC.md` explains the calculation.
+
+After any change in `src/`:
+
+```sh
+npm test                # the engine
+npm run test:drop-in    # rebuild everything, then check every language against the engine
+```
+
+A change of numbers needs only the rebuild. A change of the calculation itself makes other languages fail their cases: correct
+`drop-in/prayer_times.py` first, then the rest, then `spec/SPEC.md`. Never loosen a tolerance, skip a case or edit an expected value.
+
+Never add an authority's published timetable to the repository. Never present a time or a source as official when it is not.
