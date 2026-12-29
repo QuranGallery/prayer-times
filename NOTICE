@@ -1,4 +1,4 @@
-The coefficients of the seasonal Fajr and Isha curves in src/engine.ts (the method of Khalid Shaukat, Moonsighting
+The coefficients of the seasonal Fajr and Isha curves in the calculation (the method of Khalid Shaukat, Moonsighting
 Committee Worldwide) were read from adhan-js, which is distributed under the following licence:
 
 The MIT License (MIT)

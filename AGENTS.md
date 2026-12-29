@@ -9,6 +9,8 @@
 - What only `match: 'closest'` needs stands behind the constant `FITTED`. The light build (`scripts/light.mjs`) turns it off.
 - `drop-in/` holds one complete file per language. The JavaScript files are built. The others are edited by hand, except
   between `BEGIN DATA` and `END DATA`.
+- `scripts/packages.mjs` writes the PyPI and pub.dev packages from `drop-in/` into a folder outside the repository. Nothing in them is edited
+  by hand.
 - `spec/data.json` and `spec/cases.json` are generated. `spec/SPEC.md` explains the calculation.
 
 - `grounding/claims.json` ties each rule to the books, and `grounding/cases.json` lists the situations the books describe.
