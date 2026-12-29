@@ -62,9 +62,9 @@ p { margin: 0 }
 button + p { margin-top: .6em }
 dt { overflow-wrap: anywhere }
 [tabindex] { outline: none }
-@container (min-width: 42em) {
-	dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) }
-	dl > div { flex-direction: column; gap: 0; padding: .7em .6em }
+@container (min-width: 48em) {
+	dl { display: grid; grid-template-columns: repeat(6, auto) }
+	dl > div { flex-direction: column; gap: 0; padding: .7em .5em }
 	dd { font-size: 1.2em }
 }`;
 
