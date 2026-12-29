@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { methods, nightParts, prayerAt, prayerTimes, qibla } from '../dist/index.js';
+import { dayParts, methods, nightParts, prayerAt, prayerTimes, qibla } from '../dist/index.js';
 
 const makkah = { lat: 21.4225, lng: 39.8262, timeZone: 'Asia/Riyadh', method: 'umm-al-qura' };
 const london = { lat: 51.5074, lng: -0.1278, timeZone: 'Europe/London' };
@@ -96,19 +96,77 @@ test('on the first day without times, the evening prayer before it is no longer 
 	assert.deepEqual(prayerAt(place, new Date('2026-06-02T12:00Z')), { current: null, next: null, nextAt: null });
 });
 
-test('nightParts halves the night from sunset to the next Fajr and finds its last third', () => {
+test('nightParts divides the night from sunset to the next Fajr', () => {
 	const day = { ...makkah, date: '2026-12-29' };
 	const { sunset } = prayerTimes(day);
 	const { fajr } = prayerTimes({ ...day, date: '2026-12-30' });
-	const { midnight, lastThird } = nightParts(day);
+	const { firstThird, midnight, lastThird, lastSixth } = nightParts(day);
 	const night = gap(sunset, fajr);
 	assert.equal(gap(sunset, midnight), Math.floor(night / 2));
 	assert.equal(gap(lastThird, fajr), Math.floor(night / 3));
-	const none = { midnight: null, lastThird: null };
+	assert.equal(gap(sunset, firstThird), Math.floor(night / 3));
+	assert.equal(gap(lastSixth, fajr), Math.floor(night / 6));
+	const none = { firstThird: null, midnight: null, lastThird: null, lastSixth: null };
 	assert.deepEqual(nightParts({ lat: 69.65, lng: 18.96, timeZone: 'Europe/Oslo', method: 'mwl', date: '2026-06-21' }), none);
 	const samoa = { lat: -13.8333, lng: -171.7667, timeZone: 'Pacific/Apia', method: 'mwl' };
 	assert.deepEqual(nightParts({ ...samoa, date: '2011-12-30' }), none);
 	assert.ok(gap(prayerTimes({ ...samoa, date: '2011-12-29' }).sunset, nightParts({ ...samoa, date: '2011-12-29' }).midnight) < 360);
+});
+
+test('dayParts divides the day from Fajr to sunset, and its middle is before Dhuhr', () => {
+	const day = { ...makkah, date: '2026-12-29' };
+	const { fajr, sunset, dhuhr } = prayerTimes(day);
+	const { quarter, middle } = dayParts(day);
+	const length = gap(fajr, sunset);
+	assert.equal(gap(fajr, quarter), Math.ceil(length / 4));
+	assert.equal(gap(fajr, middle), Math.floor(length / 2));
+	assert.ok(middle < dhuhr);
+	// Without a rule there is no Fajr on this day in London, so no day of fasting to divide.
+	assert.deepEqual(dayParts({ lat: 51.5, lng: -0.13, timeZone: 'Europe/London', method: 'mwl', date: '2026-06-21' }), { quarter: null, middle: null });
+});
+
+test('ishaRoom borrows Isha where too little of the night is left, and touches nothing else', () => {
+	const at = (highLatitude, ishaRoom) =>
+		prayerTimes({ lat: 48.5, lng: 0, timeZone: 'UTC', method: { fajrAngle: 18, ishaAngle: 18 }, date: '2026-06-21', highLatitude, ishaRoom });
+	for (const rule of ['nearest-latitude', 'nearest-latitude-minutes']) {
+		const [late, borrowed] = [at(rule), at(rule, 45)];
+		assert.ok(late.isha > borrowed.isha);
+		assert.deepEqual({ ...borrowed, isha: null }, { ...late, isha: null });
+		assert.deepEqual(at(rule, 5), late);
+	}
+	// The minutes leave 12 before Fajr here, so asking for more gives the share.
+	const far = (ishaRoom) => prayerTimes({ lat: 59.5, lng: 0, timeZone: 'UTC', method: { fajrAngle: 18, ishaAngle: 18 }, date: '2026-06-21', highLatitude: 'nearest-latitude-minutes', ishaRoom });
+	assert.ok(gap(far(45).isha, far().isha) > 45);
+	assert.ok(at('nearest-latitude-minutes', 45).isha > at('nearest-latitude', 45).isha);
+	assert.deepEqual(at('none', 45), at('none'));
+	for (const ishaRoom of [-1, 121, NaN]) assert.throws(() => at('nearest-latitude', ishaRoom), /ishaRoom/);
+});
+
+test('nearest-latitude-minutes gives twilight its length at latitude 45, and the share where that does not fit', () => {
+	const at = (lat, highLatitude = 'nearest-latitude-minutes') =>
+		prayerTimes({ lat, lng: 0, timeZone: 'UTC', method: { fajrAngle: 18, ishaAngle: 18, rounding: 'none' }, date: '2026-06-21', highLatitude });
+	const [there, here] = [at(45), at(52)];
+	assert.ok(Math.abs(gap(here.sunset, here.isha) - gap(there.sunset, there.isha)) < 1 / 20_000); // a Date is whole milliseconds
+	assert.ok(Math.abs(gap(here.fajr, here.sunrise) - gap(there.fajr, there.sunrise)) < 1 / 20_000);
+	assert.deepEqual(at(62), at(62, 'nearest-latitude'));
+	// An Isha of fixed minutes takes its part of the night too: the borrowed Fajr does not swallow it.
+	const doha = { lat: 64, lng: 0, timeZone: 'UTC', method: 'qatar', highLatitude: 'nearest-latitude-minutes' };
+	assert.ok(prayerTimes({ ...doha, date: '2026-06-21' }).isha < prayerTimes({ ...doha, date: '2026-06-22' }).fajr);
+});
+
+test('whoever is high up stops eating at the dawn they see, while Fajr stays that of the ground', () => {
+	const day = { ...makkah, method: { fajrAngle: 18, ishaAngle: 17, rounding: 'none' }, date: '2026-12-29' };
+	const [ground, tower] = [prayerTimes(day), prayerTimes({ ...day, height: 600 })];
+	const lower = prayerTimes({ ...day, method: { ...day.method, fajrAngle: 18 + 0.0347 * Math.sqrt(600) } });
+	assert.deepEqual(tower.fajr, ground.fajr);
+	assert.deepEqual(tower.suhoorEnd, lower.suhoorEnd);
+	assert.ok(tower.suhoorEnd < ground.suhoorEnd);
+	// Going higher never lets anyone eat longer, also where the dawn seen from there never begins.
+	const ends = [0, 100, 200, 300, 600, 10000].map((height) => prayerTimes({ lat: 48, lng: 0, timeZone: 'UTC', method: 'mwl', date: '2026-06-21', height }).suhoorEnd);
+	for (let i = 1; i < ends.length; i++) assert.ok(ends[i] <= ends[i - 1]);
+	// The seasonal Fajr is counted from sunrise and has moved with it already: suhoor ends in the minute before it, as on the ground.
+	const curve = { lat: 51.5, lng: -0.13, timeZone: 'Europe/London', method: 'moonsighting-committee', date: '2026-06-21' };
+	for (const t of [prayerTimes(curve), prayerTimes({ ...curve, height: 600 })]) assert.equal(gap(t.suhoorEnd, t.fajr), 1);
 });
 
 test('polar day gives nulls', () => {

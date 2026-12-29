@@ -75,22 +75,34 @@ void main() {
     }
   }
 
-  for (final item in cases['night'] as List<dynamic>) {
-    total++;
-    final row = item as List<dynamic>;
-    final o = row[0] as Map<String, dynamic>;
-    try {
-      final parts = nightParts(optionsOf(o));
-      final midnight = DateTime.parse('${o['date']}T00:00:00Z');
-      final got = [
-        for (final at in [parts.midnight, parts.lastThird])
-          at == null ? null : at.difference(midnight).inMilliseconds / 60000,
-      ];
-      if (got[0] != row[1] || got[1] != row[2]) fail('night ${jsonEncode(row)}: got $got');
-    } catch (error) {
-      fail('night ${jsonEncode(row)}: threw $error');
+  final partsOf = <String, List<DateTime?> Function(PrayerOptions)>{
+    'night': (options) {
+      final parts = nightParts(options);
+      return [parts.firstThird, parts.midnight, parts.lastThird, parts.lastSixth];
+    },
+    'day': (options) {
+      final parts = dayParts(options);
+      return [parts.quarter, parts.middle];
+    },
+  };
+  partsOf.forEach((kind, parts) {
+    for (final item in cases[kind] as List<dynamic>) {
+      total++;
+      final row = item as List<dynamic>;
+      final o = row[0] as Map<String, dynamic>;
+      try {
+        final midnight = DateTime.parse('${o['date']}T00:00:00Z');
+        final got = [
+          for (final at in parts(optionsOf(o))) at == null ? null : at.difference(midnight).inMilliseconds / 60000,
+        ];
+        for (var i = 0; i < got.length; i++) {
+          if (got[i] != row[i + 1]) fail('$kind ${jsonEncode(row)}: got $got');
+        }
+      } catch (error) {
+        fail('$kind ${jsonEncode(row)}: threw $error');
+      }
     }
-  }
+  });
 
   for (final item in cases['qibla'] as List<dynamic>) {
     total++;
@@ -151,6 +163,7 @@ PrayerOptions optionsOf(Map<String, dynamic> o) {
     imsakMinutes: (o['imsakMinutes'] as num?)?.toDouble(),
     ramadan: o['ramadan'] as bool?,
     adjustments: (o['adjustments'] as Map<String, dynamic>?)?.map((k, v) => MapEntry(k, v as num?)),
+    ishaRoom: (o['ishaRoom'] as num?)?.toDouble(),
   );
 }
 

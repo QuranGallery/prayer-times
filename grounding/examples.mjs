@@ -26,15 +26,25 @@ const overhead = () => {
 	return Math.asin(Math.sin(decl * RAD) ** 2 + Math.cos(decl * RAD) ** 2 * Math.cos(hour)) / RAD;
 };
 
+// Noon where the sun stands over Makka, or over the point opposite it. The page gives no year.
+const over = (date, side) => compute({}, date, side * 21.4225, side > 0 ? 39.8262 : 39.8262 - 180, { offset: 0 }).dhuhr;
 const [declination, equation] = sun(2448908.5);
 const M = 'al-Marrākushī';
 const J = 'Majallat al-Buḥūth';
+const Q = 'IslamQA';
 
 /**
  * { book, at, what, printed, engine, unit, within }; `note` where the printed number needs a word, and `corrected`,
  * the number to compare with, where it is a misprint.
  */
 export const EXAMPLES = [
+	{ book: Q, at: '5/902', what: 'The sun over Makka, 28 May, GMT', printed: 9 * 60 + 18, engine: over(day(2026, 5, 28), 1), unit: 'time', within: 1 },
+	{ book: Q, at: '5/902', what: 'The sun over Makka, 16 July, GMT', printed: 9 * 60 + 27, engine: over(day(2026, 7, 16), 1), unit: 'time', within: 1 },
+	{ book: Q, at: '5/902', what: 'The sun opposite Makka, 28 November, GMT', printed: 21 * 60 + 9, engine: over(day(2026, 11, 28), -1), unit: 'time', within: 1 },
+	{
+		book: Q, at: '5/902', what: 'The sun opposite Makka, 13 January, GMT', printed: 21 * 60 + 9, corrected: 21 * 60 + 29, engine: over(day(2026, 1, 13), -1), unit: 'time', within: 1,
+		note: 'The page repeats the time of November. Noon in January is about 20 minutes later there, because of the equation of time; we compare with 21:29.'
+	},
 	{ book: M, at: 'p. 297', what: 'Dawn to sunrise, sun entering Aries', printed: dms(23, 16), engine: aries.dawn, unit: '°', within: 0.1 },
 	{ book: M, at: 'p. 297', what: 'Dawn to sunrise, sun entering Cancer', printed: dms(28, 29), engine: cancer.dawn, unit: '°', within: 0.1 },
 	{

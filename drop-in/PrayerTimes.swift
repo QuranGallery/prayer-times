@@ -86,7 +86,7 @@ public struct PrayerOptions: Sendable {
   /// Metres above sea level, for methods that correct for it.
   public var elevation: Double?
   /// Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft. Moves sunrise,
-  /// sunset and Maghrib, and what a method counts from them.
+  /// sunset, Maghrib and the end of suhoor, and what a method counts from them.
   public var height: Double?
   /// Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is nil.
   public var imsakMinutes: Double?
@@ -94,12 +94,16 @@ public struct PrayerOptions: Sendable {
   public var ramadan: Bool?
   /// Minutes to add to each time: ["dhuhr": 2].
   public var adjustments: [String: Double]
+  /// Minutes needed to pray Isha before the next Fajr, from 0 to 120. With a nearest-latitude rule, an Isha angle
+  /// that leaves no more is replaced as if twilight lasted all night. Nil means 0: only one that leaves nothing.
+  public var ishaRoom: Double?
 
   public init(
     lat: Double, lng: Double, timeZone: TimeZone, method: PrayerMethod, date: PrayerDate? = nil,
     asr: String = "standard", highLatitude: String? = nil, match: String = "cautious",
     elevation: Double? = nil, height: Double? = nil,
-    imsakMinutes: Double? = nil, ramadan: Bool? = nil, adjustments: [String: Double] = [:]
+    imsakMinutes: Double? = nil, ramadan: Bool? = nil, adjustments: [String: Double] = [:],
+    ishaRoom: Double? = nil
   ) {
     self.lat = lat
     self.lng = lng
@@ -114,6 +118,7 @@ public struct PrayerOptions: Sendable {
     self.imsakMinutes = imsakMinutes
     self.ramadan = ramadan
     self.adjustments = adjustments
+    self.ishaRoom = ishaRoom
   }
 }
 
@@ -169,7 +174,7 @@ public enum PrayerCalculator {
       nextAt: coming.map { date(fromMilliseconds: $0.at) })
   }
 
-  /// The middle and the last third of the night that begins at the date's sunset. Options as for `prayerTimes`.
+  /// Parts of the night that begins at the date's sunset and ends at the next Fajr. Options as for `prayerTimes`.
   public static func nightParts(_ options: PrayerOptions) throws -> NightParts {
     let request = try Request(options)
     let day = try localDay(request, options.date)
@@ -179,12 +184,30 @@ public enum PrayerCalculator {
     guard known, let start = try uncapped(request, day)[.sunset],
       let end = try uncapped(request, next)[.fajr], end > start
     else {
-      return NightParts(midnight: nil, lastThird: nil)
+      return NightParts(firstThird: nil, midnight: nil, lastThird: nil, lastSixth: nil)
     }
     let night = end - start
     return NightParts(
+      firstThird: date(fromMilliseconds: ((start + night / 3) / 60_000).rounded(.down) * 60_000),
       midnight: date(fromMilliseconds: ((start + night / 2) / 60_000).rounded(.down) * 60_000),
-      lastThird: date(fromMilliseconds: ((end - night / 3) / 60_000).rounded(.up) * 60_000))
+      lastThird: date(fromMilliseconds: ((end - night / 3) / 60_000).rounded(.up) * 60_000),
+      lastSixth: date(fromMilliseconds: ((end - night / 6) / 60_000).rounded(.up) * 60_000))
+  }
+
+  /// Parts of the day from the date's Fajr to its sunset. Options as for `prayerTimes`.
+  public static func dayParts(_ options: PrayerOptions) throws -> DayParts {
+    let request = try Request(options)
+    let day = try localDay(request, options.date)
+    var known = true
+    if case .local = options.date { known = !skipped(day, zone: request.zone) }
+    let times = known ? try timesOn(request, day) : [:]
+    guard let start = times[.fajr], let end = times[.sunset], end > start else {
+      return DayParts(quarter: nil, middle: nil)
+    }
+    let length = end - start
+    return DayParts(
+      quarter: date(fromMilliseconds: ((start + length / 4) / 60_000).rounded(.up) * 60_000),
+      middle: date(fromMilliseconds: ((start + length / 2) / 60_000).rounded(.down) * 60_000))
   }
 
   /// The direction of the Kaaba along the great circle: degrees clockwise from true north, in [0, 360).
@@ -227,10 +250,22 @@ public enum PrayerCalculator {
 
   /// Parts of the night that begins on one local date. Nil where the date has no sunset or the night no Fajr.
   public struct NightParts: Sendable {
+    /// When the first third ends, rounded down.
+    public let firstThird: Date?
     /// Halfway from sunset to the next Fajr, rounded down.
     public let midnight: Date?
     /// When the last third of that night begins, rounded up.
     public let lastThird: Date?
+    /// When the last sixth begins, rounded up.
+    public let lastSixth: Date?
+  }
+
+  /// Parts of the day from Fajr to sunset on one local date. Nil where the date has no Fajr or no sunset.
+  public struct DayParts: Sendable {
+    /// When a quarter has passed, rounded up.
+    public let quarter: Date?
+    /// Halfway, rounded down.
+    public let middle: Date?
   }
 
   /// A method's authority and its country (ISO 3166-1 alpha-2, or nil).
@@ -538,6 +573,7 @@ extension PrayerCalculator {
     let elevation: Double?
     let height: Double?
     let imsakMinutes: Double?
+    let ishaRoom: Double
     let ramadan: Bool?
     let adjustments: [String: Double]
 
@@ -570,6 +606,7 @@ extension PrayerCalculator {
       }
       if let height = options.height { try requireNumber("height", height, 0...100_000) }
       if let minutes = options.imsakMinutes { try requireNumber("imsakMinutes", minutes, 0...120) }
+      if let room = options.ishaRoom { try requireNumber("ishaRoom", room, 0...120) }
       for (name, minutes) in options.adjustments {
         try requireOneOf("adjustments", name, ["fajr", "dhuhr", "asr", "maghrib", "isha", "sunrise"])
         try requireNumber("adjustments \(name)", minutes, -1440...1440)
@@ -583,6 +620,7 @@ extension PrayerCalculator {
       elevation = options.elevation
       height = options.height
       imsakMinutes = options.imsakMinutes
+      ishaRoom = options.ishaRoom ?? 0
       ramadan = options.ramadan
       adjustments = options.adjustments
     }
@@ -1139,6 +1177,7 @@ extension PrayerCalculator {
     let elevation: Double?
     let height: Double?
     let imsakMinutes: Double?
+    let borrowIsha: Double?
   }
 
   /// Some authorities' own Maghrib is up to 0.7 minutes before the sunset calculated here. Far from its authority a fitted
@@ -1186,7 +1225,8 @@ extension PrayerCalculator {
   ) -> [Moment: Double] {
     let base = Place(
       lat: monthly.lat, lng: monthly.lng, offset: place.offset, asr: place.asr, ramadan: place.ramadan,
-      steps: place.steps, elevation: place.elevation, height: place.height, imsakMinutes: place.imsakMinutes)
+      steps: place.steps, elevation: place.elevation, height: place.height, imsakMinutes: place.imsakMinutes,
+      borrowIsha: place.borrowIsha)
     var settings = v
     settings.monthly = nil
     var times = compute(settings, day, base)
@@ -1197,7 +1237,7 @@ extension PrayerCalculator {
     let middle = monthMiddle(day)
     let printed = Place(
       lat: monthly.lat, lng: monthly.lng, offset: place.offset, asr: place.asr, ramadan: false, steps: [],
-      elevation: nil, height: nil, imsakMinutes: nil)
+      elevation: nil, height: nil, imsakMinutes: nil, borrowIsha: nil)
     let there = computeOn(plain, middle, printed)
     var moved = plain
     moved.latitudes = monthly.latitudes
@@ -1242,7 +1282,8 @@ extension PrayerCalculator {
       {
         let ground = Place(
           lat: place.lat, lng: place.lng, offset: place.offset, asr: place.asr, ramadan: place.ramadan,
-          steps: place.steps, elevation: place.elevation, height: 0, imsakMinutes: place.imsakMinutes)
+          steps: place.steps, elevation: place.elevation, height: 0, imsakMinutes: place.imsakMinutes,
+          borrowIsha: place.borrowIsha)
         return computeOn(v, day, ground).filter { $0.key == .dhuhr || $0.key == .asr }
       }
       // No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
@@ -1254,7 +1295,7 @@ extension PrayerCalculator {
       let there = Place(
         lat: place.lat > 0 ? latitude : -latitude, lng: place.lng, offset: place.offset, asr: place.asr,
         ramadan: place.ramadan, steps: [], elevation: place.elevation, height: place.height,
-        imsakMinutes: place.imsakMinutes)
+        imsakMinutes: place.imsakMinutes, borrowIsha: place.borrowIsha)
       return computeOn(v, day, there)
     }
 
@@ -1286,6 +1327,7 @@ extension PrayerCalculator {
     }
 
     var fajr = v.fajrAngle.flatMap { solveLocal(.degrees(-$0), morning: true, event: "fajr") }
+    let dawn = fajr
     var isha: Double?
     if let angle = v.ishaAngle {
       isha = solveLocal(.degrees(-angle), morning: false, event: "isha")
@@ -1349,13 +1391,19 @@ extension PrayerCalculator {
         if let rise = there.solve(.degrees(horizon), morning: true),
           let set = there.solve(.degrees(horizon), morning: false)
         {
-          let scale = (sunrise + 1440 - sunset) / (rise + 24 - set)
-          if fajr == nil, let angle = v.fajrAngle, let dawn = there.solve(.degrees(-angle), morning: true) {
-            fajr = sunrise - (rise - dawn) * scale
-          }
-          if isha == nil, let angle = v.ishaAngle, let dusk = there.solve(.degrees(-angle), morning: false) {
-            isha = sunset + (dusk - set) * scale
-          }
+          let night = sunrise + 1440 - sunset
+          let first = v.fajrAngle.flatMap { there.solve(.degrees(-$0), morning: true) }
+          let last = v.ishaAngle.flatMap { there.solve(.degrees(-$0), morning: false) }
+          let morning = first.map { rise - $0 } ?? 0
+          let evening = last.map { $0 - set } ?? 0
+          // As many minutes as there, or the same share of the night: also where the minutes do not fit beside the other sign.
+          let setIsha = place.borrowIsha == nil ? isha : nil
+          let dusk = setIsha.map { $0 - sunset } ?? evening * 60
+          let dawnLength = fajr.map { sunrise - $0 } ?? morning * 60
+          let fits = step.take == "minutes" && dusk + dawnLength + (place.borrowIsha ?? 0) < night
+          let scale = fits ? 60 : night / (rise + 24 - set)
+          if fajr == nil, first != nil { fajr = sunrise - morning * scale }
+          if setIsha == nil, last != nil { isha = sunset + evening * scale }
           // Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
           // afternoon.
           if r[.asr] ?? -.infinity < (r[.dhuhr] ?? 0) + 1, let usual = there.solve(shadow, morning: false) {
@@ -1398,7 +1446,13 @@ extension PrayerCalculator {
       if let minutes = place.imsakMinutes {
         r[.imsak] = fajrTime + margin - minutes
       }
-      r[.suhoorEnd] = min(r[.imsak] ?? .infinity, fajrTime + min(0, margin))
+      // Whoever is high up sees the dawn earlier too. Only the end of eating follows it: Fajr is the dawn on the ground.
+      // Where no night is dark enough for that, eating ends when the sun is lowest.
+      var seen = fajrTime
+      if lower > 0, fajr == dawn, let angle = v.fajrAngle {
+        seen = solveLocal(.degrees(-angle - lower), morning: true, event: "fajr") ?? (solver.transit + place.offset) * 60 - 720
+      }
+      r[.suhoorEnd] = min(r[.imsak] ?? .infinity, seen + min(0, margin))
     }
     if let ishaTime = isha {
       r[.isha] = ishaTime + ((v.ruleMargins == nil || isha == ishaByAngle ? v.ishaSafetyMinutes : v.ruleMargins?["isha"]) ?? 0)
@@ -1409,10 +1463,17 @@ extension PrayerCalculator {
   /// The times of one day: the settings of that day, the capped Isha, and the Fajr that ends the night.
   fileprivate static func timesOn(_ request: Request, _ day: Int) throws -> [Moment: Double] {
     var times = try uncapped(request, day)
-    guard let isha = times[.isha] else { return times }
+    guard var isha = times[.isha] else { return times }
     // On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
     if let dhuhr = times[.dhuhr], isha - dhuhr < 9 * 3_600_000 { return times }
-    guard let fajr = try uncapped(request, day + 1)[.fajr], fajr < isha else { return times }
+    guard let fajr = try uncapped(request, day + 1)[.fajr] else { return times }
+    if fajr - isha <= request.ishaRoom * 60_000 {
+      // Too little is left to pray it in: a rule that borrows a twilight borrows this one too.
+      times[.isha] = try uncapped(request, day, borrowIsha: request.ishaRoom)[.isha]
+      guard let borrowed = times[.isha] else { return times }
+      isha = borrowed
+    }
+    if fajr >= isha { return times }
     // No Isha is left where the next Fajr comes before this evening's Maghrib.
     if let evening = times[.maghrib] ?? times[.sunset], fajr > evening {
       times[.isha] = fajr
@@ -1423,7 +1484,7 @@ extension PrayerCalculator {
   }
 
   /// The times of one day before the cap on Isha, in milliseconds since 1970.
-  fileprivate static func uncapped(_ request: Request, _ day: Int) throws -> [Moment: Double] {
+  fileprivate static func uncapped(_ request: Request, _ day: Int, borrowIsha: Double? = nil) throws -> [Moment: Double] {
     var (v, lat, lng) = try settingsOn(request, day)
     if request.highLatitude == nil || request.highLatitude == request.registryHighLatitude { v.ruleMargins = nil }
     let offset = utcOffset(day: day, zone: request.zone)
@@ -1437,7 +1498,8 @@ extension PrayerCalculator {
     let place = Place(
       lat: lat, lng: lng, offset: offset, asr: request.asr, ramadan: ramadan,
       steps: stepsFor(request, v),
-      elevation: request.elevation, height: request.height, imsakMinutes: request.imsakMinutes)
+      elevation: request.elevation, height: request.height, imsakMinutes: request.imsakMinutes,
+      borrowIsha: borrowIsha)
     var t = compute(v, solarDay, place)
 
     let late = (t[.maghrib] ?? -.infinity) >= (t[.sunset] ?? .infinity)
@@ -1515,6 +1577,7 @@ extension PrayerCalculator {
     let minutes: Double?
     let triggerAngle: Double?
     let latitude: Double?
+    let take: String?
     let fraction: Double?
     let appliesFrom: String?
     let appliesUntil: String?
@@ -2260,37 +2323,38 @@ raction":0.14285714285714285,"prayers":"isha","appliesFrom":"05-15","appliesUnti
 nd":"fixed_minutes","anchor":"sunrise","minutes":-120,"prayers":"fajr"},{"kind":"fixed_minutes","anchor":"suns\#
 et","minutes":90,"triggerAngle":18,"prayers":"isha"}],"wifaq-ul-ulama":[{"kind":"night_fraction","fraction":0.\#
 14285714285714285,"prayers":"isha"},{"kind":"night_fraction","fraction":0.496,"prayers":"fajr"}],"nearest-lati\#
-tude":[{"kind":"nearest_latitude","latitude":45,"prayers":"both"}]},"ramadan":[[-31590,30],[-31235,29],[-30881\#
-,30],[-30526,29],[-30172,30],[-29818,30],[-29464,30],[-29109,29],[-28755,30],[-28400,29],[-28046,30],[-27691,2\#
-9],[-27337,30],[-26983,30],[-26629,30],[-26274,29],[-25920,30],[-25565,29],[-25211,30],[-24857,30],[-24503,30]\#
-,[-24149,30],[-23794,29],[-23440,30],[-23085,29],[-22730,29],[-22376,29],[-22022,30],[-21668,30],[-21314,30],[\#
--20959,29],[-20604,29],[-20250,30],[-19895,29],[-19541,30],[-19187,30],[-18833,30],[-18478,29],[-18124,30],[-1\#
-7769,30],[-17414,29],[-17060,29],[-16706,29],[-16352,29],[-15998,30],[-15643,29],[-15288,29],[-14934,30],[-145\#
-80,30],[-14226,30],[-13872,30],[-13517,29],[-13162,29],[-12808,29],[-12453,29],[-12099,29],[-11745,29],[-11391\#
-,29],[-11037,30],[-10682,29],[-10327,29],[-9973,29],[-9619,30],[-9265,30],[-8911,30],[-8556,29],[-8202,30],[-7\#
-847,29],[-7493,30],[-7138,29],[-6784,29],[-6430,30],[-6076,30],[-5721,29],[-5366,29],[-5012,30],[-4657,29],[-4\#
-303,29],[-3949,29],[-3595,30],[-3240,29],[-2886,30],[-2531,29],[-2177,30],[-1823,30],[-1469,30],[-1114,29],[-7\#
-60,30],[-405,29],[-50,29],[304,29],[658,30],[1012,30],[1366,30],[1721,29],[2075,30],[2430,29],[2785,29],[3139,\#
-29],[3493,29],[3847,29],[4201,29],[4556,29],[4910,30],[5265,29],[5619,30],[5973,30],[6327,30],[6682,29],[7036,\#
-30],[7391,29],[7746,29],[8100,30],[8454,30],[8808,30],[9162,30],[9517,29],[9871,30],[10226,29],[10580,30],[109\#
-34,30],[11288,30],[11642,30],[11997,29],[12351,30],[12706,30],[13060,30],[13415,29],[13769,30],[14123,30],[144\#
-78,29],[14832,30],[15187,29],[15541,30],[15895,30],[16249,30],[16604,29],[16958,30],[17313,29],[17667,30],[180\#
-22,29],[18376,30],[18730,30],[19084,30],[19439,29],[19793,30],[20148,29],[20502,30],[20857,29],[21211,29],[215\#
-65,29],[21919,30],[22274,29],[22629,29],[22983,30],[23337,30],[23691,30],[24045,30],[24400,29],[24754,30],[251\#
-09,29],[25463,30],[25818,29],[26172,30],[26526,30],[26880,30],[27235,29],[27590,29],[27944,30],[28299,29],[286\#
-53,30],[29007,30],[29361,30],[29716,29],[30070,30],[30425,29],[30779,30],[31134,29],[31488,29],[31842,29],[321\#
-96,30],[32551,29],[32906,29],[33260,30],[33614,30],[33968,30],[34322,30],[34677,29],[35031,30],[35386,29],[357\#
-41,29],[36095,29],[36449,29],[36803,29],[37157,29],[37512,29],[37866,30],[38221,29],[38575,30],[38929,30],[392\#
-83,30],[39637,30],[39992,29],[40347,29],[40701,30],[41056,29],[41410,30],[41764,30],[42118,30],[42473,29],[428\#
-28,29],[43182,30],[43537,29],[43891,29],[44245,29],[44599,30],[44953,30],[45308,29],[45663,29],[46017,30],[463\#
-71,30],[46725,30],[47080,29],[47434,29],[47789,29],[48143,30],[48498,29],[48852,30],[49206,30],[49560,30],[499\#
-15,29],[50269,30],[50624,29],[50978,30],[51333,29],[51687,29],[52041,29],[52395,29],[52750,29],[53104,30],[534\#
-59,29],[53813,30],[54167,30],[54521,30],[54876,29],[55230,30],[55585,29],[55939,30],[56294,29],[56648,30],[570\#
-02,30],[57356,30],[57710,30],[58065,30],[58420,29],[58774,30],[59128,30],[59482,30],[59836,30],[60191,30],[605\#
-46,29],[60901,29],[61255,30],[61609,30],[61963,30],[62317,30],[62672,29],[63027,29],[63381,30],[63736,29],[640\#
-90,30],[64444,30],[64798,30],[65152,30],[65507,29],[65862,29],[66216,30],[66570,30],[66924,30],[67279,29],[676\#
-33,29],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30],[70113,30],[70468,29],[70822,30],[711\#
-77,29],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29],[73657,30],[74012,29],[74366,30],[747\#
-20,30]]}
+tude":[{"kind":"nearest_latitude","latitude":45,"prayers":"both"}],"nearest-latitude-minutes":[{"kind":"neares\#
+t_latitude","latitude":45,"take":"minutes","prayers":"both"}]},"ramadan":[[-31590,30],[-31235,29],[-30881,30],\#
+[-30526,29],[-30172,30],[-29818,30],[-29464,30],[-29109,29],[-28755,30],[-28400,29],[-28046,30],[-27691,29],[-\#
+27337,30],[-26983,30],[-26629,30],[-26274,29],[-25920,30],[-25565,29],[-25211,30],[-24857,30],[-24503,30],[-24\#
+149,30],[-23794,29],[-23440,30],[-23085,29],[-22730,29],[-22376,29],[-22022,30],[-21668,30],[-21314,30],[-2095\#
+9,29],[-20604,29],[-20250,30],[-19895,29],[-19541,30],[-19187,30],[-18833,30],[-18478,29],[-18124,30],[-17769,\#
+30],[-17414,29],[-17060,29],[-16706,29],[-16352,29],[-15998,30],[-15643,29],[-15288,29],[-14934,30],[-14580,30\#
+],[-14226,30],[-13872,30],[-13517,29],[-13162,29],[-12808,29],[-12453,29],[-12099,29],[-11745,29],[-11391,29],\#
+[-11037,30],[-10682,29],[-10327,29],[-9973,29],[-9619,30],[-9265,30],[-8911,30],[-8556,29],[-8202,30],[-7847,2\#
+9],[-7493,30],[-7138,29],[-6784,29],[-6430,30],[-6076,30],[-5721,29],[-5366,29],[-5012,30],[-4657,29],[-4303,2\#
+9],[-3949,29],[-3595,30],[-3240,29],[-2886,30],[-2531,29],[-2177,30],[-1823,30],[-1469,30],[-1114,29],[-760,30\#
+],[-405,29],[-50,29],[304,29],[658,30],[1012,30],[1366,30],[1721,29],[2075,30],[2430,29],[2785,29],[3139,29],[\#
+3493,29],[3847,29],[4201,29],[4556,29],[4910,30],[5265,29],[5619,30],[5973,30],[6327,30],[6682,29],[7036,30],[\#
+7391,29],[7746,29],[8100,30],[8454,30],[8808,30],[9162,30],[9517,29],[9871,30],[10226,29],[10580,30],[10934,30\#
+],[11288,30],[11642,30],[11997,29],[12351,30],[12706,30],[13060,30],[13415,29],[13769,30],[14123,30],[14478,29\#
+],[14832,30],[15187,29],[15541,30],[15895,30],[16249,30],[16604,29],[16958,30],[17313,29],[17667,30],[18022,29\#
+],[18376,30],[18730,30],[19084,30],[19439,29],[19793,30],[20148,29],[20502,30],[20857,29],[21211,29],[21565,29\#
+],[21919,30],[22274,29],[22629,29],[22983,30],[23337,30],[23691,30],[24045,30],[24400,29],[24754,30],[25109,29\#
+],[25463,30],[25818,29],[26172,30],[26526,30],[26880,30],[27235,29],[27590,29],[27944,30],[28299,29],[28653,30\#
+],[29007,30],[29361,30],[29716,29],[30070,30],[30425,29],[30779,30],[31134,29],[31488,29],[31842,29],[32196,30\#
+],[32551,29],[32906,29],[33260,30],[33614,30],[33968,30],[34322,30],[34677,29],[35031,30],[35386,29],[35741,29\#
+],[36095,29],[36449,29],[36803,29],[37157,29],[37512,29],[37866,30],[38221,29],[38575,30],[38929,30],[39283,30\#
+],[39637,30],[39992,29],[40347,29],[40701,30],[41056,29],[41410,30],[41764,30],[42118,30],[42473,29],[42828,29\#
+],[43182,30],[43537,29],[43891,29],[44245,29],[44599,30],[44953,30],[45308,29],[45663,29],[46017,30],[46371,30\#
+],[46725,30],[47080,29],[47434,29],[47789,29],[48143,30],[48498,29],[48852,30],[49206,30],[49560,30],[49915,29\#
+],[50269,30],[50624,29],[50978,30],[51333,29],[51687,29],[52041,29],[52395,29],[52750,29],[53104,30],[53459,29\#
+],[53813,30],[54167,30],[54521,30],[54876,29],[55230,30],[55585,29],[55939,30],[56294,29],[56648,30],[57002,30\#
+],[57356,30],[57710,30],[58065,30],[58420,29],[58774,30],[59128,30],[59482,30],[59836,30],[60191,30],[60546,29\#
+],[60901,29],[61255,30],[61609,30],[61963,30],[62317,30],[62672,29],[63027,29],[63381,30],[63736,29],[64090,30\#
+],[64444,30],[64798,30],[65152,30],[65507,29],[65862,29],[66216,30],[66570,30],[66924,30],[67279,29],[67633,29\#
+],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30],[70113,30],[70468,29],[70822,30],[71177,29\#
+],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29],[73657,30],[74012,29],[74366,30],[74720,30\#
+]]}
 """# }
 // END DATA

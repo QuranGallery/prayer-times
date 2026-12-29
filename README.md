@@ -40,7 +40,7 @@ From npm 12, add `--allow-git=all`: it refuses packages from a repository otherw
 ## Use
 
 ```ts
-import { prayerTimes, prayerAt, nightParts, qibla } from '@qurangallery/prayer-times';
+import { prayerTimes, prayerAt, nightParts, dayParts, qibla } from '@qurangallery/prayer-times';
 
 const makkah = { lat: 21.4225, lng: 39.8262, timeZone: 'Asia/Riyadh', method: 'umm-al-qura' } as const;
 
@@ -50,7 +50,8 @@ times.fajr; // a Date, or null
 times.fajr?.toLocaleTimeString('en', { timeZone: 'Asia/Riyadh', timeStyle: 'short' });
 
 prayerAt(makkah); // { current, next, nextAt } right now
-nightParts(makkah); // { midnight, lastThird } of the night that begins today, from sunset to the next Fajr
+nightParts(makkah); // { firstThird, midnight, lastThird, lastSixth } of the night that begins today, from sunset to the next Fajr
+dayParts(makkah); // { quarter, middle } of the day from Fajr to sunset
 qibla(51.5074, -0.1278); // 118.99, degrees clockwise from true north
 ```
 
@@ -65,10 +66,11 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 | `method` | A method id from the table below, or your own parameters: `{ fajrAngle: 18, ishaAngle: 17 }` |
 | `date` | Local date `'YYYY-MM-DD'` or a `Date`; default now |
 | `asr` | `'standard'` (default) or `'hanafi'`. The method never decides this for you |
-| `highLatitude` | `'none'`, `'one-seventh'`, `'one-seventh-isha-summer'`, `'middle-of-night'`, `'angle-based'`, `'nearest-latitude'`, `'tatarstan'`, `'wifaq-ul-ulama'` |
+| `highLatitude` | `'none'`, `'one-seventh'`, `'one-seventh-isha-summer'`, `'middle-of-night'`, `'angle-based'`, `'nearest-latitude'`, `'nearest-latitude-minutes'`, `'tatarstan'`, `'wifaq-ul-ulama'` |
+| `ishaRoom` | Minutes you need to pray Isha before the next Fajr, 0 to 120. With a `nearest-latitude` rule, an Isha found by its angle that leaves no more than this is taken from latitude 45° as well. An Isha of fixed minutes stays |
 | `match` | `'cautious'` (default) or `'closest'`; see [Accuracy](#accuracy) |
 | `elevation` | Metres; used only by `morocco` and `jordan`, whose tables correct for it |
-| `height` | Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft, who sees the sun longer. Moves sunrise, sunset and Maghrib, and what a method counts from them, with every method. Where the sun sets below but never for that person, only Dhuhr and Asr are given |
+| `height` | Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft, who sees the sun longer. Moves sunrise, sunset, Maghrib and `suhoorEnd`, and what a method counts from them, with every method. A Fajr found by its angle stays the dawn on the ground. Where the sun sets below but never for that person, only Dhuhr and Asr are given |
 | `imsakMinutes` | Imsak as minutes before Fajr. Most methods round it down, so it can be up to a minute earlier; it moves with a Fajr you adjust. Without it `imsak` is `null` |
 | `ramadan` | Override Ramadan detection (Umm al-Qura calendar, 1883 to 2174; needed outside those years); changes only `umm-al-qura` and, with `match: 'closest'`, Maghrib of `muis` |
 | `adjustments` | Minutes to add per time, for example `{ dhuhr: 2 }` |
@@ -79,9 +81,14 @@ had no 30 December 2011.
 
 The result has `date`, `imsak`, `suhoorEnd`, `fajr`, `sunrise`, `dhuhr`, `asr`, `sunset`, `maghrib` and `isha`.
 
-`nightParts` takes the same options and gives `midnight`, rounded down, and `lastThird`, rounded up. Scholars differ on whether the
-night ends at Fajr or at sunrise; it uses Fajr, which gives the earlier `midnight`. Where Fajr is only estimated by a
-high-latitude rule, so are these. [Sources](grounding/README.md#night-parts).
+`nightParts` takes the same options. `firstThird` is where the preferred time of Isha ends, by one view in all four schools; `midnight` is
+where it ends by another; `lastThird` and `lastSixth` are when those parts begin. Scholars differ on whether the night ends at Fajr
+or at sunrise; it uses Fajr, which gives the earlier `midnight`. [Sources](grounding/README.md#night-parts).
+
+`dayParts` divides the day of fasting. `quarter` is when Duha is at its best. `middle` is the Hanafi limit for intending a fast of
+Ramadan, which must be done before it. [Sources](grounding/README.md#day-parts).
+
+Where Fajr is only estimated by a high-latitude rule, so are these.
 
 ### High latitudes
 
@@ -94,13 +101,15 @@ ignore the option.
 `'nearest-latitude'` has the best support in the books: it follows the Islamic Fiqh Council's decision of 1406 AH (1986) and al-Nawawī's
 rule of the nearest place. A Fajr or Isha that never comes takes the share of the night it has at latitude 45° on that date. One that
 does come is kept, however late, so the time can jump by an hour or more on the day twilight stops ending.
+`ishaRoom` makes it borrow a late Isha too: one that leaves no more than that many minutes before Fajr. What is borrowed can still leave less. `'nearest-latitude-minutes'` borrows the length of twilight in minutes, as al-Ramlī has it, and
+the share only where Isha and Fajr would then meet.
 [Sources](grounding/README.md#nearest-latitude).
 
 `umm-al-qura` has no Isha before 29 December 2008: we found no record of the rule used then, and `highLatitude` does not fill it.
 
-Where the sun does not rise or set at all, every time is `null`; with `'nearest-latitude'` the whole day, sunrise and sunset
+Where the sun does not rise or set at all, every time is `null`; with either `nearest-latitude` rule the whole day, sunrise and sunset
 included, is that of latitude 45°. On the shortest days, when the sun is too low to cast a shadow, Asr is `null` too; with
-`'nearest-latitude'` it takes its usual share of the afternoon. The Council uses latitude 45° above 66° without that condition; this library keeps a real sunrise
+either it takes its usual share of the afternoon. The Council uses latitude 45° above 66° without that condition; this library keeps a real sunrise
 and sunset wherever there is one. A time is also `null` where it would fall out of order on the shortest
 days and nights near the polar circles. With `'middle-of-night'`, Isha is never later than the next day's Fajr, but the
 two can coincide.
@@ -156,6 +165,7 @@ give each method's name and country.
 sometimes the angles, were worked out from the published times. It is our own judgement: `high` where the rule
 and the published times agree well, `medium` where the sample is small or a detail is unexplained, `low` where we found
 only secondary sources or could not confirm the rule.
+[One record per authority](grounding/METHODS.md) lists each method’s angles, margins, rounding, rule for high latitudes, document and certainty.
 `mwl` and `karachi` are widely used conventions for which we found no document from the body they are named after.
 
 ## Accuracy

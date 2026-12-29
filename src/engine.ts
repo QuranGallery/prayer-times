@@ -123,6 +123,8 @@ export interface HighLatitudeStep {
 	triggerAngle?: number;
 	/** Where to take the share of the night from, in the place's own hemisphere. */
 	latitude?: number;
+	/** 'minutes': twilight lasts as many minutes as there, unless both twilights would not fit into the night. */
+	take?: 'minutes';
 	/** 'coming': the share is of the night that follows sunset, up to tomorrow's sunrise, not today's. */
 	night?: 'coming';
 	prayers: string;
@@ -144,6 +146,8 @@ export interface ComputeOptions {
 	imsakMinutes?: number | null;
 	/** Margins for a Fajr or Isha set by `highLatitude`, where fitted ones belong to a twilight that is not used then. */
 	ruleMargins?: { fajr?: number; isha?: number };
+	/** Give Isha as if its twilight did not end, where a `nearest_latitude` step can replace it, and leave this many minutes for it. */
+	borrowIsha?: number;
 }
 
 const DAY_MS = 86_400_000;
@@ -681,6 +685,7 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 			mg + (v.maghribSafetyMinutes ?? 0) + extra + ((ramadan && v.maghribRamadanMinutes) || 0);
 
 	let fj = v.fajrAngle !== undefined ? local(solve(-v.fajrAngle, true, 'fajr')) : null;
+	const byAngle = fj;
 	let ish: number | null = null;
 	if (v.ishaAngle !== undefined) ish = local(solve(-v.ishaAngle, false, 'isha'));
 	else if (v.ishaMinutes !== undefined)
@@ -749,15 +754,17 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 			const rise = there(horizon, true);
 			const set = there(horizon, false);
 			if (rise === null || set === null) continue;
-			const scale = (sr + 1440 - ss) / (rise + 24 - set);
-			if (fj === null && v.fajrAngle !== undefined) {
-				const first = there(-v.fajrAngle, true);
-				if (first !== null) fj = sr - (rise - first) * scale;
-			}
-			if (ish === null && v.ishaAngle !== undefined) {
-				const last = there(-v.ishaAngle, false);
-				if (last !== null) ish = ss + (last - set) * scale;
-			}
+			const night = sr + 1440 - ss;
+			const first = v.fajrAngle === undefined ? null : there(-v.fajrAngle, true);
+			const last = v.ishaAngle === undefined ? null : there(-v.ishaAngle, false);
+			const morning = first === null ? 0 : rise - first;
+			const evening = last === null ? 0 : last - set;
+			const borrow = ish === null || opts.borrowIsha !== undefined;
+			const taken = (borrow ? evening * 60 : ish! - ss) + (fj === null ? morning * 60 : sr - fj);
+			const fits = rule.take === 'minutes' && taken + (opts.borrowIsha ?? 0) < night;
+			const scale = fits ? 60 : night / (rise + 24 - set);
+			if (fj === null && first !== null) fj = sr - morning * scale;
+			if (borrow && last !== null) ish = ss + evening * scale;
 			// Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
 			// afternoon.
 			const usual = (r.asr ?? -Infinity) < r.dhuhr! + 1 ? there(shadow, false) : null;
@@ -790,7 +797,13 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 		const margin = (ruleMargins && fj !== dawn ? ruleMargins.fajr : v.fajrSafetyMinutes) ?? 0;
 		r.fajr = fj + margin;
 		if (imsakMinutes !== undefined && imsakMinutes !== null) r.imsak = r.fajr - imsakMinutes;
-		r.suhoorEnd = Math.min(r.imsak ?? Infinity, fj + Math.min(0, margin));
+		// Whoever is high up sees the dawn earlier too. Only the end of eating follows it: Fajr is the dawn on the ground.
+		// Where no night is dark enough for that, eating ends when the sun is lowest.
+		const seen =
+			lower > 0 && fj === byAngle
+				? (local(solve(-v.fajrAngle! - lower, true, 'fajr')) ?? (transit + opts.offset) * 60 - 720)
+				: fj;
+		r.suhoorEnd = Math.min(r.imsak ?? Infinity, seen + Math.min(0, margin));
 	}
 	if (ish !== null) r.isha = ish + ((ruleMargins && ish !== dusk ? ruleMargins.isha : v.ishaSafetyMinutes) ?? 0);
 	return r;

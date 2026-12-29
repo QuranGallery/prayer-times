@@ -104,6 +104,7 @@ final class PrayerOptions {
     this.imsakMinutes,
     this.ramadan,
     this.adjustments,
+    this.ishaRoom,
   });
 
   /// Degrees, from -90 to 90.
@@ -125,7 +126,8 @@ final class PrayerOptions {
   final String asr;
 
   /// `'none'`, `'one-seventh'`, `'one-seventh-isha-summer'`, `'middle-of-night'`, `'angle-based'`,
-  /// `'nearest-latitude'`, `'tatarstan'` or `'wifaq-ul-ulama'`. Null means the method's own rule if it has one, else `'none'`.
+  /// `'nearest-latitude'`, `'nearest-latitude-minutes'`, `'tatarstan'` or `'wifaq-ul-ulama'`. Null means the method's own
+  /// rule if it has one, else `'none'`.
   final String? highLatitude;
 
   /// `'cautious'`: never before the authority's published time. `'closest'`: nearest to it.
@@ -135,7 +137,7 @@ final class PrayerOptions {
   final double? elevation;
 
   /// Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft. Moves sunrise,
-  /// sunset and Maghrib, and what a method counts from them.
+  /// sunset, Maghrib and the end of suhoor, and what a method counts from them.
   final double? height;
 
   /// Imsak as minutes before Fajr, from 0 to 120, rounded down by most methods. Without it [PrayerTimes.imsak] is null.
@@ -146,6 +148,10 @@ final class PrayerOptions {
 
   /// Minutes to add to each time, for example `{'dhuhr': 2}`. Null values are ignored.
   final Map<String, num?>? adjustments;
+
+  /// Minutes needed to pray Isha before the next Fajr, from 0 to 120. With a nearest-latitude rule, an Isha angle
+  /// that leaves no more is replaced as if twilight lasted all night. Null means 0: only one that leaves nothing.
+  final double? ishaRoom;
 }
 
 /// Your own calculation parameters, for a place whose authority has no method id here. Null fields are left out.
@@ -320,13 +326,30 @@ final class PrayerNow {
 
 /// Parts of the night that begins on one local date, as UTC instants.
 final class NightParts {
-  const NightParts({required this.midnight, required this.lastThird});
+  const NightParts({required this.firstThird, required this.midnight, required this.lastThird, required this.lastSixth});
 
-  /// Halfway from sunset to the next Fajr, rounded down. Null where the date has no sunset or the night no Fajr.
+  /// When the first third ends, rounded down. All parts are null where the date has no sunset or the night no Fajr.
+  final DateTime? firstThird;
+
+  /// Halfway from sunset to the next Fajr, rounded down.
   final DateTime? midnight;
 
   /// When the last third of that night begins, rounded up.
   final DateTime? lastThird;
+
+  /// When the last sixth begins, rounded up.
+  final DateTime? lastSixth;
+}
+
+/// Parts of the day from Fajr to sunset on one local date, as UTC instants.
+final class DayParts {
+  const DayParts({required this.quarter, required this.middle});
+
+  /// When a quarter has passed, rounded up. Null where the date has no Fajr or no sunset.
+  final DateTime? quarter;
+
+  /// Halfway, rounded down.
+  final DateTime? middle;
 }
 
 /// Prayer times of one place on one local date.
@@ -336,18 +359,35 @@ PrayerTimes prayerTimes(PrayerOptions options) {
   return _result(_isoDate(day), options.date is String && _skipped(day, options.timeZone) ? {} : _timesOn(o, day));
 }
 
-/// The middle and the last third of the night that begins at the date's sunset. Options as for [prayerTimes].
+/// Parts of the night that begins at the date's sunset and ends at the next Fajr. Options as for [prayerTimes].
 NightParts nightParts(PrayerOptions options) {
   final o = _Options(options);
   final day = _dayAsked(options);
   final zone = options.timeZone;
   final start = options.date is String && _skipped(day, zone) ? null : _uncapped(o, day)['sunset'];
   final end = start == null ? null : _uncapped(o, _skipped(day + 1, zone) ? day + 2 : day + 1)['fajr'];
-  if (start == null || end == null || end <= start) return const NightParts(midnight: null, lastThird: null);
+  if (start == null || end == null || end <= start) {
+    return const NightParts(firstThird: null, midnight: null, lastThird: null, lastSixth: null);
+  }
   final night = end - start;
   return NightParts(
+    firstThird: _instant(((start + night / 3) / _msPerMinute).floorToDouble() * _msPerMinute),
     midnight: _instant(((start + night / 2) / _msPerMinute).floorToDouble() * _msPerMinute),
     lastThird: _instant(((end - night / 3) / _msPerMinute).ceilToDouble() * _msPerMinute),
+    lastSixth: _instant(((end - night / 6) / _msPerMinute).ceilToDouble() * _msPerMinute),
+  );
+}
+
+/// Parts of the day from the date's Fajr to its sunset. Options as for [prayerTimes].
+DayParts dayParts(PrayerOptions options) {
+  final times = prayerTimes(options);
+  final start = times.fajr?.millisecondsSinceEpoch;
+  final end = times.sunset?.millisecondsSinceEpoch;
+  if (start == null || end == null || end <= start) return const DayParts(quarter: null, middle: null);
+  final day = end - start;
+  return DayParts(
+    quarter: _instant(((start + day / 4) / _msPerMinute).ceilToDouble() * _msPerMinute),
+    middle: _instant(((start + day / 2) / _msPerMinute).floorToDouble() * _msPerMinute),
   );
 }
 
@@ -513,6 +553,8 @@ final class _Options {
     if (height != null) _inRange('height', height, 0, 100000);
     final imsakMinutes = options.imsakMinutes;
     if (imsakMinutes != null) _inRange('imsakMinutes', imsakMinutes, 0, 120);
+    final ishaRoom = options.ishaRoom;
+    if (ishaRoom != null) _inRange('ishaRoom', ishaRoom, 0, 120);
     final adjustments = <String, double>{};
     for (final MapEntry(:key, :value) in (options.adjustments ?? const {}).entries) {
       if (value == null) continue;
@@ -674,11 +716,17 @@ List<Map<String, dynamic>> _steps(_Options o, Map<String, dynamic> v) {
 Map<String, double> _timesOn(_Options o, int day) {
   final times = _uncapped(o, day);
   final dhuhr = times['dhuhr'];
-  final isha = times['isha'];
+  var isha = times['isha'];
   // On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
   if (isha != null && !(dhuhr != null && isha - dhuhr < 9 * _msPerHour)) {
     final fajr = _uncapped(o, day + 1)['fajr'];
-    if (fajr != null && fajr < isha) {
+    if (fajr != null && fajr - isha <= (o.options.ishaRoom ?? 0) * _msPerMinute) {
+      // Too little is left to pray it in: a rule that borrows a twilight borrows this one too.
+      isha = _uncapped(o, day, borrowIsha: o.options.ishaRoom ?? 0)['isha'];
+      times.remove('isha');
+      if (isha != null) times['isha'] = isha;
+    }
+    if (fajr != null && isha != null && fajr < isha) {
       final evening = times['maghrib'] ?? times['sunset'];
       // No Isha is left where the next Fajr comes before this evening's Maghrib.
       if (evening != null && fajr > evening) {
@@ -691,7 +739,7 @@ Map<String, double> _timesOn(_Options o, int day) {
   return times;
 }
 
-Map<String, double> _uncapped(_Options o, int day) {
+Map<String, double> _uncapped(_Options o, int day, {double? borrowIsha}) {
   final place = _settings(o, day);
   final own = o.options.highLatitude == null || o.options.highLatitude == o.method['highLatitude'];
   final v = own ? ({...place.settings}..remove('ruleMargins')) : place.settings;
@@ -712,6 +760,7 @@ Map<String, double> _uncapped(_Options o, int day) {
     elevation: o.options.elevation,
     height: o.options.height,
     imsakMinutes: o.options.imsakMinutes,
+    borrowIsha: borrowIsha,
   ));
 
   final roundings = (v['roundings'] as Map<String, dynamic>?) ?? const {};
@@ -793,6 +842,7 @@ typedef _Sky = ({
   double? elevation,
   double? height,
   double? imsakMinutes,
+  double? borrowIsha,
 });
 
 /// A prayer, or sunrise when `prayer` is null, at milliseconds since 1970.
@@ -1157,6 +1207,7 @@ Map<String, double> _monthlyTimes(Map<String, dynamic> v, Map<String, dynamic> m
     elevation: sky.elevation,
     height: sky.height,
     imsakMinutes: sky.imsakMinutes,
+    borrowIsha: sky.borrowIsha,
   );
   final plain = <String, dynamic>{
     for (final name in ['fajrAngle', 'ishaAngle', 'ishaMinutes'])
@@ -1174,6 +1225,7 @@ Map<String, double> _monthlyTimes(Map<String, dynamic> v, Map<String, dynamic> m
     elevation: null,
     height: null,
     imsakMinutes: null,
+    borrowIsha: null,
   );
   final there = _computeOn(plain, middle, printed);
   final here = _computeOn({...plain, 'latitudes': monthly['latitudes']}, middle, printed);
@@ -1218,6 +1270,7 @@ Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
           elevation: sky.elevation,
           height: height,
           imsakMinutes: sky.imsakMinutes,
+          borrowIsha: sky.borrowIsha,
         ));
     // The sun sets for the ground below, but never for someone this high: Dhuhr and Asr are all they have.
     if (lower > 0 &&
@@ -1253,6 +1306,7 @@ Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
   }
 
   var fajr = v.containsKey('fajrAngle') ? solve(_Altitude(-_num(v, 'fajrAngle')), true, 'fajr') : null;
+  final dawn = fajr;
   double? isha;
   if (v.containsKey('ishaAngle')) {
     isha = solve(_Altitude(-_num(v, 'ishaAngle')), false, 'isha');
@@ -1311,15 +1365,19 @@ Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
       final rise = there.solve(_Altitude(horizon), true);
       final set = there.solve(_Altitude(horizon), false);
       if (rise == null || set == null) continue;
-      final scale = (sunrise + 1440 - sunset) / (rise + 24 - set);
-      if (fajr == null && v.containsKey('fajrAngle')) {
-        final dawn = there.solve(_Altitude(-_num(v, 'fajrAngle')), true);
-        if (dawn != null) fajr = sunrise - (rise - dawn) * scale;
-      }
-      if (isha == null && v.containsKey('ishaAngle')) {
-        final dusk = there.solve(_Altitude(-_num(v, 'ishaAngle')), false);
-        if (dusk != null) isha = sunset + (dusk - set) * scale;
-      }
+      final night = sunrise + 1440 - sunset;
+      final first = v.containsKey('fajrAngle') ? there.solve(_Altitude(-_num(v, 'fajrAngle')), true) : null;
+      final last = v.containsKey('ishaAngle') ? there.solve(_Altitude(-_num(v, 'ishaAngle')), false) : null;
+      final morning = first == null ? 0.0 : rise - first;
+      final evening = last == null ? 0.0 : last - set;
+      // As many minutes as there, or the same share of the night: also where the minutes do not fit beside the other sign.
+      final setIsha = sky.borrowIsha == null ? isha : null;
+      final taken =
+          (setIsha == null ? evening * 60 : setIsha - sunset) + (fajr == null ? morning * 60 : sunrise - fajr);
+      final fits = step['take'] == 'minutes' && taken + (sky.borrowIsha ?? 0) < night;
+      final scale = fits ? 60.0 : night / (rise + 24 - set);
+      if (fajr == null && first != null) fajr = sunrise - morning * scale;
+      if (setIsha == null && last != null) isha = sunset + evening * scale;
       // Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
       // afternoon.
       final usual = (r['asr'] ?? double.negativeInfinity) < r['dhuhr']! + 1 ? there.solve(shadow, false) : null;
@@ -1355,7 +1413,12 @@ Map<String, double> _computeOn(Map<String, dynamic> v, int day, _Sky sky) {
     r['fajr'] = fajrTime;
     final imsakMinutes = sky.imsakMinutes;
     if (imsakMinutes != null) r['imsak'] = fajrTime - imsakMinutes;
-    r['suhoorEnd'] = min(r['imsak'] ?? double.infinity, fajr + min(0.0, margin));
+    // Whoever is high up sees the dawn earlier too. Only the end of eating follows it: Fajr is the dawn on the ground.
+    // Where no night is dark enough for that, eating ends when the sun is lowest.
+    final seen = lower > 0 && fajr == dawn
+        ? solve(_Altitude(-_num(v, 'fajrAngle') - lower), true, 'fajr') ?? (solver.transit + sky.offset) * 60 - 720
+        : fajr;
+    r['suhoorEnd'] = min(r['imsak'] ?? double.infinity, seen + min(0.0, margin));
   }
   if (isha != null) {
     r['isha'] = isha + (margins == null || isha == ishaByAngle ? _num(v, 'ishaSafetyMinutes') : _num(margins, 'isha'));
@@ -1970,38 +2033,39 @@ const String _data =
     r'nd":"fixed_minutes","anchor":"sunrise","minutes":-120,"prayers":"fajr"},{"kind":"fixed_minutes","anchor":"suns'
     r'et","minutes":90,"triggerAngle":18,"prayers":"isha"}],"wifaq-ul-ulama":[{"kind":"night_fraction","fraction":0.'
     r'14285714285714285,"prayers":"isha"},{"kind":"night_fraction","fraction":0.496,"prayers":"fajr"}],"nearest-lati'
-    r'tude":[{"kind":"nearest_latitude","latitude":45,"prayers":"both"}]},"ramadan":[[-31590,30],[-31235,29],[-30881'
-    r',30],[-30526,29],[-30172,30],[-29818,30],[-29464,30],[-29109,29],[-28755,30],[-28400,29],[-28046,30],[-27691,2'
-    r'9],[-27337,30],[-26983,30],[-26629,30],[-26274,29],[-25920,30],[-25565,29],[-25211,30],[-24857,30],[-24503,30]'
-    r',[-24149,30],[-23794,29],[-23440,30],[-23085,29],[-22730,29],[-22376,29],[-22022,30],[-21668,30],[-21314,30],['
-    r'-20959,29],[-20604,29],[-20250,30],[-19895,29],[-19541,30],[-19187,30],[-18833,30],[-18478,29],[-18124,30],[-1'
-    r'7769,30],[-17414,29],[-17060,29],[-16706,29],[-16352,29],[-15998,30],[-15643,29],[-15288,29],[-14934,30],[-145'
-    r'80,30],[-14226,30],[-13872,30],[-13517,29],[-13162,29],[-12808,29],[-12453,29],[-12099,29],[-11745,29],[-11391'
-    r',29],[-11037,30],[-10682,29],[-10327,29],[-9973,29],[-9619,30],[-9265,30],[-8911,30],[-8556,29],[-8202,30],[-7'
-    r'847,29],[-7493,30],[-7138,29],[-6784,29],[-6430,30],[-6076,30],[-5721,29],[-5366,29],[-5012,30],[-4657,29],[-4'
-    r'303,29],[-3949,29],[-3595,30],[-3240,29],[-2886,30],[-2531,29],[-2177,30],[-1823,30],[-1469,30],[-1114,29],[-7'
-    r'60,30],[-405,29],[-50,29],[304,29],[658,30],[1012,30],[1366,30],[1721,29],[2075,30],[2430,29],[2785,29],[3139,'
-    r'29],[3493,29],[3847,29],[4201,29],[4556,29],[4910,30],[5265,29],[5619,30],[5973,30],[6327,30],[6682,29],[7036,'
-    r'30],[7391,29],[7746,29],[8100,30],[8454,30],[8808,30],[9162,30],[9517,29],[9871,30],[10226,29],[10580,30],[109'
-    r'34,30],[11288,30],[11642,30],[11997,29],[12351,30],[12706,30],[13060,30],[13415,29],[13769,30],[14123,30],[144'
-    r'78,29],[14832,30],[15187,29],[15541,30],[15895,30],[16249,30],[16604,29],[16958,30],[17313,29],[17667,30],[180'
-    r'22,29],[18376,30],[18730,30],[19084,30],[19439,29],[19793,30],[20148,29],[20502,30],[20857,29],[21211,29],[215'
-    r'65,29],[21919,30],[22274,29],[22629,29],[22983,30],[23337,30],[23691,30],[24045,30],[24400,29],[24754,30],[251'
-    r'09,29],[25463,30],[25818,29],[26172,30],[26526,30],[26880,30],[27235,29],[27590,29],[27944,30],[28299,29],[286'
-    r'53,30],[29007,30],[29361,30],[29716,29],[30070,30],[30425,29],[30779,30],[31134,29],[31488,29],[31842,29],[321'
-    r'96,30],[32551,29],[32906,29],[33260,30],[33614,30],[33968,30],[34322,30],[34677,29],[35031,30],[35386,29],[357'
-    r'41,29],[36095,29],[36449,29],[36803,29],[37157,29],[37512,29],[37866,30],[38221,29],[38575,30],[38929,30],[392'
-    r'83,30],[39637,30],[39992,29],[40347,29],[40701,30],[41056,29],[41410,30],[41764,30],[42118,30],[42473,29],[428'
-    r'28,29],[43182,30],[43537,29],[43891,29],[44245,29],[44599,30],[44953,30],[45308,29],[45663,29],[46017,30],[463'
-    r'71,30],[46725,30],[47080,29],[47434,29],[47789,29],[48143,30],[48498,29],[48852,30],[49206,30],[49560,30],[499'
-    r'15,29],[50269,30],[50624,29],[50978,30],[51333,29],[51687,29],[52041,29],[52395,29],[52750,29],[53104,30],[534'
-    r'59,29],[53813,30],[54167,30],[54521,30],[54876,29],[55230,30],[55585,29],[55939,30],[56294,29],[56648,30],[570'
-    r'02,30],[57356,30],[57710,30],[58065,30],[58420,29],[58774,30],[59128,30],[59482,30],[59836,30],[60191,30],[605'
-    r'46,29],[60901,29],[61255,30],[61609,30],[61963,30],[62317,30],[62672,29],[63027,29],[63381,30],[63736,29],[640'
-    r'90,30],[64444,30],[64798,30],[65152,30],[65507,29],[65862,29],[66216,30],[66570,30],[66924,30],[67279,29],[676'
-    r'33,29],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30],[70113,30],[70468,29],[70822,30],[711'
-    r'77,29],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29],[73657,30],[74012,29],[74366,30],[747'
-    r'20,30]]}';
+    r'tude":[{"kind":"nearest_latitude","latitude":45,"prayers":"both"}],"nearest-latitude-minutes":[{"kind":"neares'
+    r't_latitude","latitude":45,"take":"minutes","prayers":"both"}]},"ramadan":[[-31590,30],[-31235,29],[-30881,30],'
+    r'[-30526,29],[-30172,30],[-29818,30],[-29464,30],[-29109,29],[-28755,30],[-28400,29],[-28046,30],[-27691,29],[-'
+    r'27337,30],[-26983,30],[-26629,30],[-26274,29],[-25920,30],[-25565,29],[-25211,30],[-24857,30],[-24503,30],[-24'
+    r'149,30],[-23794,29],[-23440,30],[-23085,29],[-22730,29],[-22376,29],[-22022,30],[-21668,30],[-21314,30],[-2095'
+    r'9,29],[-20604,29],[-20250,30],[-19895,29],[-19541,30],[-19187,30],[-18833,30],[-18478,29],[-18124,30],[-17769,'
+    r'30],[-17414,29],[-17060,29],[-16706,29],[-16352,29],[-15998,30],[-15643,29],[-15288,29],[-14934,30],[-14580,30'
+    r'],[-14226,30],[-13872,30],[-13517,29],[-13162,29],[-12808,29],[-12453,29],[-12099,29],[-11745,29],[-11391,29],'
+    r'[-11037,30],[-10682,29],[-10327,29],[-9973,29],[-9619,30],[-9265,30],[-8911,30],[-8556,29],[-8202,30],[-7847,2'
+    r'9],[-7493,30],[-7138,29],[-6784,29],[-6430,30],[-6076,30],[-5721,29],[-5366,29],[-5012,30],[-4657,29],[-4303,2'
+    r'9],[-3949,29],[-3595,30],[-3240,29],[-2886,30],[-2531,29],[-2177,30],[-1823,30],[-1469,30],[-1114,29],[-760,30'
+    r'],[-405,29],[-50,29],[304,29],[658,30],[1012,30],[1366,30],[1721,29],[2075,30],[2430,29],[2785,29],[3139,29],['
+    r'3493,29],[3847,29],[4201,29],[4556,29],[4910,30],[5265,29],[5619,30],[5973,30],[6327,30],[6682,29],[7036,30],['
+    r'7391,29],[7746,29],[8100,30],[8454,30],[8808,30],[9162,30],[9517,29],[9871,30],[10226,29],[10580,30],[10934,30'
+    r'],[11288,30],[11642,30],[11997,29],[12351,30],[12706,30],[13060,30],[13415,29],[13769,30],[14123,30],[14478,29'
+    r'],[14832,30],[15187,29],[15541,30],[15895,30],[16249,30],[16604,29],[16958,30],[17313,29],[17667,30],[18022,29'
+    r'],[18376,30],[18730,30],[19084,30],[19439,29],[19793,30],[20148,29],[20502,30],[20857,29],[21211,29],[21565,29'
+    r'],[21919,30],[22274,29],[22629,29],[22983,30],[23337,30],[23691,30],[24045,30],[24400,29],[24754,30],[25109,29'
+    r'],[25463,30],[25818,29],[26172,30],[26526,30],[26880,30],[27235,29],[27590,29],[27944,30],[28299,29],[28653,30'
+    r'],[29007,30],[29361,30],[29716,29],[30070,30],[30425,29],[30779,30],[31134,29],[31488,29],[31842,29],[32196,30'
+    r'],[32551,29],[32906,29],[33260,30],[33614,30],[33968,30],[34322,30],[34677,29],[35031,30],[35386,29],[35741,29'
+    r'],[36095,29],[36449,29],[36803,29],[37157,29],[37512,29],[37866,30],[38221,29],[38575,30],[38929,30],[39283,30'
+    r'],[39637,30],[39992,29],[40347,29],[40701,30],[41056,29],[41410,30],[41764,30],[42118,30],[42473,29],[42828,29'
+    r'],[43182,30],[43537,29],[43891,29],[44245,29],[44599,30],[44953,30],[45308,29],[45663,29],[46017,30],[46371,30'
+    r'],[46725,30],[47080,29],[47434,29],[47789,29],[48143,30],[48498,29],[48852,30],[49206,30],[49560,30],[49915,29'
+    r'],[50269,30],[50624,29],[50978,30],[51333,29],[51687,29],[52041,29],[52395,29],[52750,29],[53104,30],[53459,29'
+    r'],[53813,30],[54167,30],[54521,30],[54876,29],[55230,30],[55585,29],[55939,30],[56294,29],[56648,30],[57002,30'
+    r'],[57356,30],[57710,30],[58065,30],[58420,29],[58774,30],[59128,30],[59482,30],[59836,30],[60191,30],[60546,29'
+    r'],[60901,29],[61255,30],[61609,30],[61963,30],[62317,30],[62672,29],[63027,29],[63381,30],[63736,29],[64090,30'
+    r'],[64444,30],[64798,30],[65152,30],[65507,29],[65862,29],[66216,30],[66570,30],[66924,30],[67279,29],[67633,29'
+    r'],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30],[70113,30],[70468,29],[70822,30],[71177,29'
+    r'],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29],[73657,30],[74012,29],[74366,30],[74720,30'
+    r']]}';
 // END DATA
 
 final Map<String, dynamic> _rules = jsonDecode(_data) as Map<String, dynamic>;

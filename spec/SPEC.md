@@ -28,7 +28,7 @@ An implementation is correct when every case passes. Do not loosen the compariso
 
 `lat`, `lng`, `timeZone`, `method` are required. `date` (a local date, or an instant converted to the local date; default now),
 `asr` (`standard`, `hanafi`), `highLatitude` (`none` or a key of `highLatitudeRules`), `match` (`cautious` default, `closest`),
-`elevation`, `height`, `imsakMinutes`, `ramadan`, `adjustments` (`fajr sunrise dhuhr asr maghrib isha`) are optional.
+`elevation`, `height`, `imsakMinutes`, `ishaRoom`, `ramadan`, `adjustments` (`fajr sunrise dhuhr asr maghrib isha`) are optional.
 
 `timeZone` is an IANA name (write it exactly: some platforms refuse `asia/riyadh`; refuse abbreviations such as `AST`, which some platforms
 read as another zone), or an offset `±HH:MM` (beyond ±18:00 a
@@ -36,7 +36,7 @@ platform may refuse it; no place needs it). In a language without a time zone da
 the offset at an instant. Before about 1900 platforms differ on a place's own offset, so times for a zone name can differ there; with
 a `±HH:MM` offset they do not.
 
-Ranges: years 1 to 9999 (Python cannot represent the neighbours of the first day and the last two, and refuses them); lat ±90; lng ±180; elevation -1000 to 100000; height 0 to 100000; imsakMinutes 0 to 120; adjustments ±1440.
+Ranges: years 1 to 9999 (Python cannot represent the neighbours of the first day and the last two, and refuses them); lat ±90; lng ±180; elevation -1000 to 100000; height 0 to 100000; imsakMinutes 0 to 120; ishaRoom 0 to 120; adjustments ±1440.
 
 `method` is an id, or the caller's own parameters: `fajrAngle ishaAngle maghribAngle` (0 to 90), `sunriseAltitude` (±90),
 `ishaMinutes ishaRamadanMinutes maghribMinutes` (0 to 1440), `{fajr,sunrise,dhuhr,asr,maghrib,isha}SafetyMinutes` (±1440),
@@ -66,14 +66,18 @@ after 00:00 UTC on `date`; it can be negative or above 1440.
 6. **Round** each time by `roundings[name]`, else `rounding`, else nearest. `suhoorEnd` always rounds down.
 7. **Hold sunset** at Maghrib if only the rounding put it later. Then **drop** times that fall out of order (`_uncapped`).
 8. **Convert** to an instant with the caller's adjustment; imsak takes Fajr's. Imsak and suhoorEnd are never after Fajr.
-9. **Cap Isha** at the next day's Fajr (`_times_on`).
+9. **Cap Isha** at the next day's Fajr (`_times_on`). First, if that Fajr is `ishaRoom` minutes (default 0) or less after Isha,
+   calculate the day again with Isha borrowed: a `nearest_latitude` step then sets an Isha that has an angle even where it is not
+   null. Only Isha is taken from this second calculation.
 
 Only when a local date is asked for: if the offset of the next day is 24 hours or more ahead of this day's, the place skipped the
 date, and every time is null. For the current and next prayer, if the day before
 was skipped, take the day before that in its place.
 
 A `nearest_latitude` step fills only a Fajr or Isha that has an angle and is null: solve sunrise, sunset and the angle at `latitude`
-without any fitted settings, and give the twilight the same share of the place's own night.
+without any fitted settings, and give the twilight the same share of the place's own night. With `take: "minutes"` it lasts as many
+minutes as there instead, unless that does not fit into the place's night: then the share. It fits if the evening, the morning and, when Isha is borrowed
+(step 9), `ishaRoom` add up to less than the night. A sign that is already set, and not being replaced, counts with its own length.
 Where the sun does not rise or set there either, it changes nothing.
 The same step gives Asr, where it is null or less than a minute after Dhuhr (both with their margins), the share of the time from noon
 to sunset that it has at `latitude`, then adds Asr's margin.
@@ -88,6 +92,9 @@ Asr is null where the sun is 90° or more from the zenith at noon (`|lat - decli
 `height` lowers the horizon of every method by 0.0347° × √metres. With `elevationCorrection`, an `elevation` above 0 is added to it
 under the same root. A Maghrib set by `maghribAngle` is lowered by the same amount, less the part that `elevation` alone would give.
 Where the sun would set without `height` but never does with it, only Dhuhr and Asr are given, both as without `height`.
+`suhoorEnd` is the dawn seen from there, the sun at -`fajrAngle` less the amount that `height` adds, with Fajr's margin; that
+Fajr does not move. If the sun does not get that low, take 12 hours before
+noon, when it is lowest. Where a rule and not the angle has set Fajr, `suhoorEnd` goes by Fajr as always.
 
 `ramadan` lists `[first day, number of days]` in days since 1970-01-01, by the Umm al-Qura calendar. It is needed only when the
 settings have `ishaRamadanMinutes` or `maghribRamadanMinutes` and the caller has not passed `ramadan`.
@@ -130,8 +137,16 @@ the last event at or before the instant; when that event is sunrise there is non
 ## Parts of the night
 
 The night of a date runs from its sunset to the next day's Fajr, both as shown, a Fajr given by a high-latitude rule
-included (if the next day was skipped, the day after). `midnight` is halfway, rounded down to the minute; `lastThird` is a third of the night before Fajr, rounded up. Both are null when the date was
-skipped, either end is null, or Fajr is not after sunset. In `cases.json`, `night` has the options and the two in minutes.
+included (if the next day was skipped, the day after). `firstThird` and
+`midnight` are a third and half of the night after sunset, rounded down to the minute; `lastThird` and `lastSixth` are a third and a
+sixth of it before Fajr, rounded up. All are null when the date was skipped, either end is null, or Fajr is not after sunset. In
+`cases.json`, `night` has the options and the four in minutes.
+
+## Parts of the day
+
+The day runs from a date's Fajr to its sunset, both as shown. `quarter` is a quarter of it after Fajr, rounded up; `middle` is
+halfway, rounded down. Both are null when Fajr or sunset is, or sunset is not after Fajr. In `cases.json`, `day` has the options and
+the two in minutes.
 
 ## Check
 

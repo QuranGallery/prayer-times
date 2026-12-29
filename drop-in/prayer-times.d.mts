@@ -1,6 +1,6 @@
 /** Types for prayer-times.mjs, 0.1.1. MIT License, Copyright (c) 2026 Quran Gallery. */
 export type MethodId = 'afghanistan' | 'algeria' | 'awqaf-ae' | 'awqaf-quds' | 'bangladesh' | 'bosnia' | 'brunei' | 'diyanet' | 'dum-rf' | 'egypt' | 'grande-mosquee-paris' | 'iraq' | 'isna' | 'jakim' | 'jordan' | 'karachi' | 'kazakhstan' | 'kemenag' | 'kuwait' | 'libya-awqaf' | 'mjc' | 'moonsighting-committee' | 'morocco' | 'muftiyat-kg' | 'muhammadiyah' | 'muis' | 'mwl' | 'oman-mara' | 'qatar' | 'qmi-azerbaijan' | 'tatarstan' | 'tunisia' | 'umm-al-qura' | 'uoif' | 'uzbekistan' | 'wifaq-ul-ulama' | 'yemen-awqaf';
-export type HighLatitudeRule = 'angle-based' | 'one-seventh' | 'middle-of-night' | 'one-seventh-isha-summer' | 'tatarstan' | 'wifaq-ul-ulama' | 'nearest-latitude';
+export type HighLatitudeRule = 'angle-based' | 'one-seventh' | 'middle-of-night' | 'one-seventh-isha-summer' | 'tatarstan' | 'wifaq-ul-ulama' | 'nearest-latitude' | 'nearest-latitude-minutes';
 export type AsrSchool = 'standard' | 'hanafi';
 export type Prayer = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 /** Who issues a method and where each version of it comes from. */
@@ -39,11 +39,17 @@ export interface PrayerTimesOptions {
      * Methods using the seasonal Moonsighting curves carry their own rule and ignore this.
      */
     highLatitude?: HighLatitudeRule | 'none';
+    /**
+     * Minutes needed to pray Isha before the next Fajr. With a `nearest-latitude` rule, an Isha angle that leaves no more is replaced
+     * as if twilight lasted all night. Default 0: only one that leaves nothing.
+     */
+    ishaRoom?: number;
     /** Metres above sea level. Used only by methods that correct for elevation. */
     elevation?: number;
     /**
      * Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: they see the sun
-     * longer than the people below. Moves sunrise, sunset and Maghrib, and what a method counts from them. Default 0.
+     * longer than the people below. Moves sunrise, sunset, Maghrib and the end of suhoor, and what a method counts from
+     * them. Default 0.
      */
     height?: number;
     /** Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is null. */
@@ -74,13 +80,26 @@ export interface PrayerTimes extends Record<Prayer, Date | null> {
 export declare function prayerTimes(options: PrayerTimesOptions): PrayerTimes;
 /** Parts of the night that begins on the given date. */
 export interface NightParts {
+    /** When the first third ends, rounded down: the preferred time of Isha ends here, in all four schools by one view. */
+    firstThird: Date | null;
     /** Halfway from sunset to the next Fajr, rounded down. */
     midnight: Date | null;
     /** When the last third of that night begins, rounded up. */
     lastThird: Date | null;
+    /** When the last sixth begins, rounded up: the time of suhoor. The best night prayer is from `midnight` until here. */
+    lastSixth: Date | null;
 }
-/** The middle and the last third of the night that begins at this date's sunset. Null where it has no sunset or no next Fajr. */
+/** Parts of the night that begins at this date's sunset and ends at the next Fajr. Null where one of the two is missing. */
 export declare function nightParts(options: PrayerTimesOptions): NightParts;
+/** Parts of the day of fasting, from Fajr to sunset. */
+export interface DayParts {
+    /** When a quarter has passed, rounded up: from here Duha is at its best. */
+    quarter: Date | null;
+    /** Halfway, rounded down: in the Hanafi school a fast of Ramadan can be intended until just before it. */
+    middle: Date | null;
+}
+/** Parts of the day from this date's Fajr to its sunset. Null where one of the two is missing. */
+export declare function dayParts(options: PrayerTimesOptions): DayParts;
 export interface PrayerNow {
     /** The prayer whose time it is; null between sunrise and Dhuhr. */
     current: Prayer | null;

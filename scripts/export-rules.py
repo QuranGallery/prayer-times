@@ -64,6 +64,8 @@ for name, code in CHAINS.items():
         code = hl[code]["next_rule"]
 # Not an authority's timetable rule, so not in the registry: Islamic Fiqh Council, decision 6 of 1406 AH. See grounding/.
 chains["nearest-latitude"] = [{"kind": "nearest_latitude", "latitude": 45, "prayers": "both"}]
+# Al-Ramli's reading of the same rule: the minutes of twilight there, not its share of the night.
+chains["nearest-latitude-minutes"] = [{"kind": "nearest_latitude", "latitude": 45, "take": "minutes", "prayers": "both"}]
 
 (root / "src/rules.ts").write_text(
     HEAD + "import type { HighLatitudeStep, MethodVersion } from './engine.js';\n\n"

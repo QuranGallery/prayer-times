@@ -7,6 +7,9 @@ Each rule in the engine, next to the words of the books it can be checked agains
 or a quotation in another book, the table of books says so. Where a book disagrees with the engine, or we found no book, this
 page says so.
 
+[Case by case](CASES.md) lists the 69 situations those books describe, and what the engine does in each.
+[One record per authority](METHODS.md) lists what each method uses, from which document, and how sure we are.
+
 This is about the calculation. It is not a fatwa, and it does not make any method official. English meanings are ours; the
 original words decide.
 
@@ -30,17 +33,23 @@ original words decide.
 | [Which days are Ramadan is taken from the Umm al-Qurā calendar, unless you say so yourself](#ramadan) | Differs from the book |
 | [Where the sun never reaches the angle, Fajr and Isha are `null` until you choose a rule, unless the method has its own](#no-twilight-end) | Agrees with the books |
 | [`nearest-latitude`](#nearest-latitude) | Partly |
+| [`nearest-latitude-minutes`](#nearest-latitude-minutes) | Partly |
+| [`ishaRoom`](#isha-room) | Agrees with the books |
 | [On a day so short that nothing casts a shadow, there is no ʿAṣr; with `nearest-latitude` it takes the share of the afternoon it has at latitude 45°](#asr-no-shadow) | Partly |
 | [Twilight capped at one seventh of the night, the night being from sunset to sunrise](#one-seventh) | Partly |
+| [`middle-of-night`](#middle-of-night) | Partly |
 | [The other rules for short nights](#modern-night-rules) | No book found |
 | [For two authorities, the horizon is lowered by 0.0347° × √metres](#elevation) | Partly |
 | [`height`](#height) | Partly |
 | [`nightParts`](#night-parts) | Partly |
+| [`dayParts`](#day-parts) | Agrees with the books |
 | [Cases the books describe that the engine leaves to you](#left-to-you) | Partly |
 | [Imsāk is a number of minutes before Fajr that you give; without it there is none](#imsak) | Partly |
 | [Minutes of margin added to a time](#margins) | An authority’s practice |
 | [Rounding to whole minutes, and the settings behind `match: closest`](#engineering) | No book found |
 | [The qibla is the direction of the great circle to the Kaʿba](#qibla) | Agrees with the books |
+
+<a id="worked-examples"></a>
 
 ## The books’ own worked examples
 
@@ -48,9 +57,13 @@ The number printed in the book, and what this engine gives for the same input. `
 
 | Book | Page | What | Printed | Engine |
 |---|---|---|---|---|
+| IslamQA | 5/902 | The sun over Makka, 28 May, GMT | 9:18.0 | 9:18.0 |
+| IslamQA | 5/902 | The sun over Makka, 16 July, GMT | 9:27.0 | 9:26.8 |
+| IslamQA | 5/902 | The sun opposite Makka, 28 November, GMT | 21:09.0 | 21:08.8 |
+| IslamQA | 5/902 | The sun opposite Makka, 13 January, GMT | 21:09.0 (note 1) | 21:29.5 |
 | al-Marrākushī | p. 297 | Dawn to sunrise, sun entering Aries | 23.27° | 23.23° |
 | al-Marrākushī | p. 297 | Dawn to sunrise, sun entering Cancer | 28.48° | 28.41° |
-| al-Marrākushī | p. 297 | Dawn to sunrise, sun entering Capricorn | 24.25° (note 1) | 24.88° |
+| al-Marrākushī | p. 297 | Dawn to sunrise, sun entering Capricorn | 24.25° (note 2) | 24.88° |
 | al-Marrākushī | p. 298 | Sunset to end of twilight, Capricorn | 20.07° | 20.05° |
 | al-Marrākushī | p. 298 | Sunset to end of twilight, Aries | 18.55° | 18.57° |
 | al-Marrākushī | p. 298 | Sunset to end of twilight, Cancer | 22.22° | 22.18° |
@@ -61,12 +74,13 @@ The number printed in the book, and what this engine gives for the same input. `
 | Majallat al-Buḥūth | 3/328 | ʿAṣr | 15:21.0 | 15:21.5 |
 | Majallat al-Buḥūth | 3/328 | Maghrib (centre of the sun) | 17:42.0 | 17:42.4 |
 | Majallat al-Buḥūth | 3/328 | Isha | 19:03.0 | 19:03.1 |
-| al-Bīrūnī, Taḥdīd | p. 274 | Qibla of Ghazna, from south towards west | 70.80° (note 2) | 70.33° |
+| al-Bīrūnī, Taḥdīd | p. 274 | Qibla of Ghazna, from south towards west | 70.80° (note 3) | 70.33° |
 | Meeus | p. 153, example 24.a | Sun’s declination, 13 October 1992 | -7.7851° | -7.7851° |
 | Meeus | p. 173, example 27.b | Equation of time, the same day | 13.7117 min | 13.7109 min |
 
-1. A misprint: the page’s own steps give 24°54′ (24.90°), which is what we compare with: half the night is 84°32′ + 20°4′ = 104°36′ (p. 298), less 79°42′.
-2. With his latitude and longitude difference. He puts Makka at latitude 21°40′; the engine has 21°25′, which explains the difference: with his figure the same formula gives 70.78°. The page prints the longitude difference as 26;22,24, but his longitudes (94;22,24 and 67;0) and his sine need 27;22,24.
+1. The page repeats the time of November. Noon in January is about 20 minutes later there, because of the equation of time; we compare with 21:29.
+2. A misprint: the page’s own steps give 24°54′ (24.90°), which is what we compare with: half the night is 84°32′ + 20°4′ = 104°36′ (p. 298), less 79°42′.
+3. With his latitude and longitude difference. He puts Makka at latitude 21°40′; the engine has 21°25′, which explains the difference: with his figure the same formula gives 70.78°. The page prints the longitude difference as 26;22,24, but his longitudes (94;22,24 and 67;0) and his sine need 27;22,24.
 
 Al-Marrākushī’s arcs are degrees of the sky’s turning; one degree is four minutes of time. The sky’s tilt was a little
 larger in his day, which explains the last few hundredths.
@@ -79,7 +93,7 @@ larger in his day, which explains the last few hundredths.
 
 Code: `solver(): transit`
 
-The books begin Dhuhr once the sun has passed the meridian, by however little; the formula is the one printed in the Riyadh journal. Any minute of margin comes from the authority, not from this rule.
+The books begin Dhuhr once the sun has passed the meridian, by however little; the formula is the one printed in the Riyadh journal. Al-Ḥaṭṭāb counts the noon of the law about two minutes later, once the whole disc has passed: [see the case](CASES.md#legal-noon). Any minute of margin comes from the authority, not from this rule.
 
 > وقت الظهر إذا زالت الشمس
 >
@@ -327,7 +341,7 @@ The schools differ on whether twilight means the red or the white. That differen
 
 > وأجمعوا على أن وقت العشاء الآخرة للمقيم مغيب الشفق، والشفق: الحمرة التي تكون في المغرب، تبقى في الأفق بعد مغيب الشمس. هذا قول مالك، والشافعي، والثوري، والأوزاعي، وأكثر العلماء
 >
-> All agree that Isha is when twilight disappears. Twilight is the redness left after sunset: so Mālik, al-Shāfiʿī, al-Thawrī, al-Awzāʿī and most scholars.
+> All agree that for one who is not travelling Isha is when twilight disappears. Twilight is the redness left after sunset: so Mālik, al-Shāfiʿī, al-Thawrī, al-Awzāʿī and most scholars.
 >
 > — [Ibn ʿAbd al-Barr, *التمهيد (al-Tamhīd)*, 5/390](https://shamela.ws/book/236/2889)
 
@@ -439,7 +453,7 @@ Searched for in al-Maktaba al-Shāmila: «زاوية الفجر الشمس تح�
 
 Code: `compute(): ishaMinutes`
 
-This is a documented practice of Saudi Arabia, not the definition of Isha: the books define it by twilight, and the Riyadh journal itself says that the fixed interval is contrary to the astronomy. Qatar and the Grande Mosquée de Paris also use 90 minutes; we found no source for theirs.
+This is a documented practice of Saudi Arabia, not the definition of Isha: the books define it by twilight, and the Riyadh journal itself says that the fixed interval is contrary to the astronomy. Qatar and the Grande Mosquée de Paris also use 90 minutes; we found no source for theirs. Al-ʿArʿūr rejects the later time in Ramadan: the call should stay at its time and only the congregation wait.
 
 > العشاء في غير رمضان يؤذن لها بعد غروب الشمس بساعة ونصف أي تسعين دقيقة
 >
@@ -465,6 +479,12 @@ This is a documented practice of Saudi Arabia, not the definition of Isha: the b
 >
 > — [General Presidency of Scholarly Research and Iftāʾ, *مجلة البحوث الإسلامية (Majallat al-Buḥūth al-Islāmiyya)*, 3/330](https://shamela.ws/book/8322/1647)
 
+> أن يبقى أذان العشاء في وقته، ولا يغير في التقويم أبدا، وتؤخر الإقامة على قدر مصلحة الناس
+>
+> That the ʿIshāʾ call stays at its time, the calendar is never changed, and the start of the prayer is delayed as far as is good for the people.
+>
+> — [ʿAdnān al-ʿArʿūr, *مسألة تقديم وقت أذان الفجر، وتأخير توقيت العشاء (on the early Fajr call and the late ʿIshāʾ)*, p. 11](https://shamela.ws/book/147098/11)
+
 <a id="ramadan"></a>
 
 ### Differs from the book: Which days are Ramadan is taken from the Umm al-Qurā calendar, unless you say so yourself.
@@ -485,7 +505,7 @@ By the ḥadīth, Ramadan begins with the sighting of the moon, not with a calen
 
 Code: `solver(): iterate() returns null`
 
-Al-Marrākushī says the same: on such a night there is no end of twilight and no dawn. Whether Isha is then still due is disputed: some Ḥanafīs held that it is not, others that it is prayed after dawn. Al-Nawawī and the Fiqh Council estimate its time, and their rule is **to go by the nearest place where twilight does end**. The Saudi Council of Senior Scholars gives the nearest-land rule for a different case, where the sun does not set in summer or rise in winter. The Fiqh Council names latitude 45° and carries over the share of the night. That is the option `nearest-latitude`, next. Methods with a rule of their own (`kazakhstan`, `tatarstan`, `wifaq-ul-ulama`, and the two with seasonal curves) use that unless told otherwise; none of them is this one.
+Al-Marrākushī says the same: on such a night there is no end of twilight and no dawn. Whether Isha is then still due is disputed: some Ḥanafīs held that it is not, others that it is prayed after dawn. Al-Nawawī and the Fiqh Council estimate its time, and their rule is **to go by the nearest place where twilight does end**. The Saudi Council of Senior Scholars gives the nearest-land rule for a different case, where the sun does not set in summer or rise in winter. The Fiqh Council names latitude 45° and carries over the share of the night. That is the option `nearest-latitude`, next. Methods with a rule of their own (`kazakhstan`, `tatarstan`, `wifaq-ul-ulama`, and the two with seasonal curves) use that; the first three follow `highLatitude` if you pass it, the two with seasonal curves never do. None of these rules is this one.
 
 > si le crépuscule ne finit pas, il n’y a pas de lever de l’aurore
 >
@@ -505,7 +525,7 @@ Al-Marrākushī says the same: on such a night there is no end of twilight and n
 
 Code: `compute(): nearest_latitude`
 
-Between 48° and 66° this is the Fiqh Council’s decision, built on the nearest-place rule of al-Nawawī; carrying over a share of the night rather than minutes is also in Ibn Ḥajar. Where the sun does not rise or does not set, the whole day, sunrise and sunset included, is that of latitude 45°. **Here we differ:** the Council orders that for everywhere above 66°, without that condition. We keep a real sunrise and sunset wherever there is one, because the Council of Senior Scholars holds that whoever has day and night must pray by their signs. So near the polar circle the times jump on the day the sun stops setting, and the days before it have a very long fast. Three choices are ours: a sign that does appear is always kept, however late, so times can jump by an hour or more on the day it disappears; the longitude stays that of the place; and in the south it is 45° south. With `qmi-azerbaijan`, whose Maghrib has an angle of its own, Maghrib or Isha can still be `null` above about 60°.
+Between 48° and 66° this is the Fiqh Council’s decision, built on the nearest-place rule of al-Nawawī. He speaks of the time that passes there, which al-Ramlī takes as minutes (next rule); carrying over a share of the night is in Ibn Ḥajar, for the case where those minutes would run past dawn. Where the sun does not rise or does not set, the whole day, sunrise and sunset included, is that of latitude 45°. **Here we differ:** the Council orders that for everywhere above 66°, without that condition. We keep a real sunrise and sunset wherever there is one, because the Council of Senior Scholars holds that whoever has day and night must pray by their signs. So near the polar circle the times jump on the day the sun stops setting, and the days before it have a very long fast. Three choices are ours: a sign that does appear is kept, however late, unless you pass `ishaRoom` ([below](#isha-room)), so times can jump by an hour or more on the day it disappears; the longitude stays that of the place; and in the south it is 45° south. With `qmi-azerbaijan`, whose Maghrib has an angle of its own, Maghrib or Isha can still be `null` above about 60°.
 
 > فأول وقت العشاء عندهم أن يمضي من الزمان بعد غروب الشمس قدر يغيب الشفق في مثله في أقرب البلاد إليهم
 >
@@ -542,6 +562,46 @@ Between 48° and 66° this is the Fiqh Council’s decision, built on the neares
 > (Above latitude 66°) All the times are estimated by those of latitude 45°.
 >
 > — [Islamic Fiqh Council of the Muslim World League, *Decision 6 of the 9th session, Makka, 12–19 Rajab 1406 AH (1986)*, decision 6, sixth](https://shamela.ws/book/894/8350)
+
+<a id="nearest-latitude-minutes"></a>
+
+### Partly: `nearest-latitude-minutes`: the same, but twilight lasts as many minutes as it does at latitude 45°.
+
+Code: `compute(): nearest_latitude`
+
+Al-Ramlī’s reading of the nearest-land rule. Al-Ḥalabī adds the limit: where the minutes would run past dawn, the share of the night is taken instead. We do that when ʿIshāʾ and Fajr would then meet, or leave less than the `ishaRoom` you ask for. Neither author names a latitude: 45° is carried over from the Fiqh Council, whose own rule is the share. In a short night the minutes put ʿIshāʾ later and Fajr earlier than the share does: in London on 21 June, with 18° for both, by about 19 minutes each. ʿAṣr, and days without a sunrise or a sunset, are as with `nearest-latitude`.
+
+> تكون العشاء في حقهم بمضي زمن يغيب فيه الشفق في أقرب البلاد إليهم
+>
+> ʿIshāʾ for them is when as much time has passed as twilight takes to end in the nearest land.
+>
+> — [al-Ramlī, *نهاية المحتاج إلى شرح المنهاج (Nihāyat al-muḥtāj), with the gloss of al-Shabrāmallisī*, 1/369](https://shamela.ws/book/3565/367)
+
+> محل اعتبار النسبة إذا كان اعتبار مغيب شفق أقرب البلاد إليهم يؤدي إلى طلوع الفجر عندهم، وإلا فلا تعتبر بالنسبة بل يصبرون بقدر مغيب شفق أقرب البلاد إليهم
+>
+> The share counts only where the nearest land’s twilight would run into their dawn; otherwise they wait as long as twilight lasts there.
+>
+> — [al-Bujayrimī, *تحفة الحبيب على شرح الخطيب (gloss on al-Khaṭīb)*, 1/393](https://shamela.ws/book/21599/389)
+
+<a id="isha-room"></a>
+
+### Agrees with the books: `ishaRoom`: where too little of the night is left after twilight to pray ʿIshāʾ, its time is that of the nearest latitude.
+
+Code: `timesOn(); compute(): borrowIsha`
+
+Al-Shabrāmallisī and Ibn ʿUthaymīn both say it. Neither gives a number of minutes, so you do; without one, ʿIshāʾ is replaced only where nothing at all is left. It works with the two `nearest-latitude` rules, and only for a method that finds ʿIshāʾ by an angle. Fajr stays the dawn that appears.
+
+> فينبغي أن يعتبر كون الباقي من الليل بعد غيبوبة الشفق عندهم زمنا يسع العشاء وإلا فينبغي أن يعتبر شفق أقرب البلاد إليهم خوفا من فوات العشاء
+>
+> What is left of the night after their twilight should be long enough for ʿIshāʾ; if not, the nearest land’s twilight should be used, lest ʿIshāʾ be missed.
+>
+> — [al-Ramlī, *نهاية المحتاج إلى شرح المنهاج (Nihāyat al-muḥtāj), with the gloss of al-Shabrāmallisī*, 1/369](https://shamela.ws/book/3565/367)
+
+> أو يغيب في زمن لا يتسع لصلاة العشاء قبل طلوع الفجر فهؤلاء في حكم من لا وقت للعشاء عندهم فيقدرون وقته بأقرب البلاد إليهم
+>
+> Or it ends at a time that leaves no room for ʿIshāʾ before dawn: they count as having no time for it, and estimate it by the nearest land.
+>
+> — [Ibn ʿUthaymīn, *مجموع فتاوى ورسائل العثيمين (collected fatwas)*, 12/206](https://shamela.ws/book/12293/4490)
 
 <a id="asr-no-shadow"></a>
 
@@ -583,9 +643,23 @@ The seventh, and the night it is a share of, are in al-Ḥaḍramī, but as a ru
 >
 > — [ʿAbd Allāh b. ʿUmar al-Ḥaḍramī, *السيوف البواتر (al-Suyūf al-bawātir)*, p. 259](https://shamela.ws/book/38162/259)
 
+<a id="middle-of-night"></a>
+
+### Partly: `middle-of-night`: twilight capped at half of the night.
+
+Code: `compute(): night_fraction`
+
+No book we read gives this rule. It comes close to one that does exist: in 1402 AH the Fiqh Council decided that where the two twilights run together, ʿIshāʾ and Fajr go by the last nights on which they could still be told apart. On the last such night both signs are near the middle of it. We worked out that night for latitudes 48.6° to 65.5° and angles from 15° to 19.5°: the signs come at 43 to 50 % of the night, and this rule is mostly within half an hour of the time on that last night, and within 45 minutes on every night we compared. In 1406 the Council chose latitude 45° for 48° to 66° instead, which is `nearest-latitude`.
+
+> ففي هذه الجهات يقدر وقت العشاء الآخرة والإمساك في الصوم، ووقت صلاة الفجر، بحسب آخر فترة يتمايز فيها الشفقان
+>
+> In these places ʿIshāʾ, the start of the fast and Fajr are estimated by the last period in which the two twilights were distinct.
+>
+> — [Islamic Fiqh Council of the Muslim World League, *Decision 3 of the 5th session, Makka, 10 Rabīʿ II 1402 AH (1982)*, decision 3, second](https://shamela.ws/book/894/8353)
+
 <a id="modern-night-rules"></a>
 
-### No book found: The other rules for short nights: middle of the night, angle/60 of the night, the Moonsighting Committee’s seasonal curves, and those of Tatarstan and Wifaq ul Ulama.
+### No book found: The other rules for short nights: angle/60 of the night, the Moonsighting Committee’s seasonal curves, and those of Tatarstan and Wifaq ul Ulama.
 
 Code: `compute(): angle_based, night_fraction, fixed_minutes; mc()`
 
@@ -615,11 +689,11 @@ That a person high up sees the sun longer, and is bound by what they see, is in 
 
 <a id="height"></a>
 
-### Partly: `height`: whoever is up a tower or a mountain, or in an aircraft, has the sunrise, sunset and Maghrib of what they see from there.
+### Partly: `height`: whoever is up a tower or a mountain, or in an aircraft, has the sunrise, sunset, Maghrib and end of suḥūr of what they see from there.
 
 Code: `compute(): above`
 
-The rule is in the books: the jurist Abū Mūsā answered it for the lighthouse of Alexandria, and the Saudi Standing Committee for passengers in the air. Where the sun sets on the ground but never for the person, they get only Dhuhr and ʿAṣr: no Maghrib is made up while they still see the sun. The number is the same as for `elevation` (above), a little lower than the horizon in Smart, which makes sunset later and sunrise earlier: the careful side for both. A time that a method counts from sunset or sunrise moves with them. In an aircraft give the position at that moment. The Committee adds that whoever broke the fast on the ground after sunset, and then sees the sun again from the air, need not fast on or repeat Maghrib.
+The rule is in the books: the jurist Abū Mūsā answered it for the lighthouse of Alexandria, and the Saudi Standing Committee for passengers in the air. Where the sun sets on the ground but never for the person, they get only Dhuhr and ʿAṣr: no Maghrib is made up while they still see the sun. The number is the same as for `elevation` (above), a little lower than the horizon in Smart, which makes sunset later and sunrise earlier: the careful side for both. A time that a method counts from sunset or sunrise moves with them. Dawn is seen earlier from up there too, and the books take that both ways: Ibn ʿĀbidīn has the person’s own rising count for Fajr and suḥūr, while al-Qarāfī has Ṣubḥ wait for the dawn on the ground. We follow both on the careful side: `suhoorEnd` moves to the dawn seen from the height, and `fajr` stays, where it is set by an angle. A Fajr counted from sunrise moves with the sunrise. Where the sky up there never gets dark enough, `suhoorEnd` is when the sun is lowest, which is our own choice. In an aircraft give the position at that moment. The Committee adds that whoever broke the fast on the ground after sunset, and then sees the sun again from the air, need not fast on or repeat Maghrib.
 
 > فسئل عمن صعد على منارة الإسكندرية فيرى الشمس بزمان طويل بعدما غربت عندهم في البلد أيحل له أن يفطر فقال لا ويحل لأهل البلد
 >
@@ -639,13 +713,25 @@ The rule is in the books: the jurist Abū Mūsā answered it for the lighthouse 
 >
 > — [Permanent Committee for Scholarly Research and Iftāʾ, *فتاوى اللجنة الدائمة، المجموعة الأولى (fatwas of the Standing Committee, 1st series)*, 10/296](https://shamela.ws/book/8381/7428)
 
+> لا يفطر ما لم تغرب الشمس عنده ولأهل البلدة الفطر إن غربت عندهم قبله وكذا العبرة في الطلوع في حق صلاة الفجر أو السحور
+>
+> He does not break the fast until the sun has set for him, while the people of the town may if it set for them before; and so it is for the rising, as regards the Fajr prayer and suḥūr.
+>
+> — [Ibn ʿĀbidīn, *رد المحتار على الدر المختار (Radd al-muḥtār), with al-Durr al-mukhtār above it*, 2/420](https://shamela.ws/book/21613/1076)
+
+> لأن الفجر الذي نصبه الله - تعالى - سببا لوجوب الصبح إنما هو الفجر الذي نراه على سطح الأرض
+>
+> Because the dawn that God made the cause of Ṣubḥ is only the dawn we see on the face of the earth.
+>
+> — [al-Ḥaṭṭāb, *مواهب الجليل في شرح مختصر خليل (Mawāhib al-jalīl)*, 1/386](https://shamela.ws/book/569/385)
+
 <a id="night-parts"></a>
 
-### Partly: `nightParts`: the middle and the last third of the night, the night being from sunset to the next Fajr.
+### Partly: `nightParts`: the first third, the middle, the last third and the last sixth of the night, the night being from sunset to the next Fajr.
 
 Code: `nightParts()`
 
-The ḥadīth ends the time of Isha at the middle of the night. **Scholars differ on where the night ends.** Ibn ʿUthaymīn counts to dawn. Ibn Taymiyya counts to sunrise when halving the night, and to dawn for the other shares. We count to dawn for both; that gives the earlier middle, the careful side for whoever must finish Isha by it. Counted to sunrise, the middle is about 36 to 43 minutes later in Makka. It is not given as the end of Isha: Ibn Ḥajar has the preferred time end at a third of the night, or at half by the view he says most hold, and the time itself last until dawn. The middle is rounded down and the last third up. On short summer nights dawn itself comes near the middle of the dark hours, so half of the night until dawn is early: 22:57 in London on 22 May with Fajr at 18°. Where a high-latitude rule estimates Fajr, these are estimates too.
+The ḥadīth ends the time of Isha at the middle of the night. **Scholars differ on where the night ends.** Ibn ʿUthaymīn counts to dawn. Ibn Taymiyya counts to sunrise when halving the night, and to dawn for the other shares. We count to dawn for both; that gives the earlier middle, the careful side for whoever must finish Isha by it. Counted to sunrise, the middle is about 36 to 43 minutes later in Makka. It is not given as the end of Isha: Ibn Ḥajar has the preferred time end at a third of the night, or at half by the view he says most hold, and the time itself last until dawn. The first third is where the preferred time of ʿIshāʾ ends, in all four schools by one view. The last sixth is the saḥar, the time of suḥūr, and the night prayer is best from the middle until it begins ([the cases](CASES.md#night-prayer)). Ends are rounded down and beginnings up. On short summer nights dawn itself comes near the middle of the dark hours, so half of the night until dawn is early: 23:06 in London on the night of 21 May 2026 with Fajr at 18°. Where a high-latitude rule estimates Fajr, these are estimates too.
 
 > ووقت صلاة العشاء إلى نصف الليل الأوسط
 >
@@ -677,13 +763,51 @@ The ḥadīth ends the time of Isha at the middle of the night. **Scholars diffe
 >
 > — [Ibn Ḥajar al-Haytamī, *تحفة المحتاج (Tuḥfat al-muḥtāj)*, 1/424](https://shamela.ws/book/9059/425)
 
+> وهو اسم للمأكول في السحر وهو السدس الأخير من الليل
+>
+> (Suḥūr) is the name for what is eaten in the saḥar, the last sixth of the night.
+>
+> — [Ibn ʿĀbidīn, *رد المحتار على الدر المختار (Radd al-muḥtār), with al-Durr al-mukhtār above it*, 2/419](https://shamela.ws/book/21613/1075)
+
+> وأفضل من ذلك السدس الرابع والخامس
+>
+> Better than that (for prayer) are the fourth and the fifth sixth.
+>
+> — [al-Bujayrimī, *تحفة الحبيب على شرح الخطيب (gloss on al-Khaṭīb)*, 1/431](https://shamela.ws/book/21599/427)
+
+<a id="day-parts"></a>
+
+### Agrees with the books: `dayParts`: a quarter and the middle of the day of fasting, which runs from Fajr to sunset.
+
+Code: `dayParts()`
+
+The middle is the “greater forenoon”: in the Ḥanafī school a fast of Ramadan can be intended until just before it. It is rounded down. The quarter is where Ḍuḥā is at its best. A gloss on al-Ramlī gives the first quarter to Ṣubḥ, so the day is counted from Fajr; other pages do not say where theirs begins. It is rounded up.
+
+> المراد بها نصف النهار الشرعي والنهار الشرعي من استطارة الضوء في أفق المشرق إلى غروب الشمس والغاية غير داخلة في المغيا
+>
+> It means half the legal day, which runs from the light’s spreading in the east until sunset; the limit itself is not included.
+>
+> — [Ibn ʿĀbidīn, *رد المحتار على الدر المختار (Radd al-muḥtār), with al-Durr al-mukhtār above it*, 2/377](https://shamela.ws/book/21613/1033)
+
+> ووقتها المختار إذا مضى ربع النهار ليكون في كل ربع منه صلاة
+>
+> (Ḍuḥā) Its chosen time is when a quarter of the day has passed, so that each quarter has a prayer.
+>
+> — [al-Ramlī, *نهاية المحتاج إلى شرح المنهاج (Nihāyat al-muḥtāj), with the gloss of al-Shabrāmallisī*, 2/118](https://shamela.ws/book/3565/668)
+
+> أي ففي الربع الأول الصبح، وفي الثاني الضحى، وفي الثالث الظهر، وفي الرابع العصر
+>
+> That is: Ṣubḥ in the first quarter, Ḍuḥā in the second, Dhuhr in the third, ʿAṣr in the fourth.
+>
+> — [al-Ramlī, *نهاية المحتاج إلى شرح المنهاج (Nihāyat al-muḥtāj), with the gloss of al-Shabrāmallisī*, 2/118, gloss](https://shamela.ws/book/3565/668)
+
 <a id="left-to-you"></a>
 
 ### Partly: Cases the books describe that the engine leaves to you.
 
 Code: `no code`
 
-We looked for these too and give no time for them, because the books give a judgement or a rough figure rather than a sign that can be calculated exactly. **After sunrise,** prayer is forbidden until the sun is a spear’s length up: about 12 minutes, or 15 to be careful. Count them from the real sunrise: some methods show it early as a margin, `diyanet` and `bosnia` by up to 8 minutes. **Before Dhuhr,** prayer is forbidden while the sun stands at its height; Ibn Bāz puts that at about 15 to 20 minutes before Dhuhr. **ʿAṣr’s preferred time** ends when the sun turns yellow; we found no angle for that. **Where dawn breaks as the sun sets,** Isha has no time. The engine gives `null` unless a high-latitude rule, yours or the method’s own, fills it; Ibn Ḥajar holds that it is made up. **If you can see the sky,** the sign itself comes before any calculated angle.
+These are the ones asked about most; [every case we found](CASES.md) is on its own page. We give no time for them, because the books give a judgement or a rough figure rather than a sign that can be calculated exactly. **After sunrise,** prayer is forbidden until the sun is a spear’s length up: about 12 minutes, or 15 to be careful. Count them from the real sunrise: some methods show it early as a margin, `diyanet` and `bosnia` by up to 8 minutes. **Before Dhuhr,** prayer is forbidden while the sun stands at its height; Ibn Bāz puts that at about 15 to 20 minutes before Dhuhr, others at a moment, and Mālik’s main report does not forbid it: [the views](CASES.md#noon-pause). **ʿAṣr’s preferred time** ends when the sun turns yellow; we found no angle for that. **Where dawn breaks as the sun sets,** Isha has no time. The engine gives `null` unless a high-latitude rule, yours or the method’s own, fills it; Ibn Ḥajar holds that it is made up. **If you can see the sky,** the sign itself comes before any calculated angle.
 
 > حوالي اثنتي عشرة دقيقة، ولنجعله ربع ساعة خمس عشرة دقيقة؛ لأنه أحوط
 >
@@ -715,7 +839,7 @@ We looked for these too and give no time for them, because the books give a judg
 
 Code: `compute(): imsakMinutes`
 
-The ḥadīth describes the time between the meal and the prayer as about fifty verses. It gives no minutes and does not forbid eating before Fajr, so the library has no default and gives `suhoorEnd` separately.
+The ḥadīth describes the time between the meal and the prayer as about fifty verses. An Egyptian mufti puts that at about ten minutes ([the views](CASES.md#imsak-minutes)). It gives no minutes and does not forbid eating before Fajr, so the library has no default and gives `suhoorEnd` separately.
 
 > كم كان قدر ما بينهما؟ قال: خمسين آية
 >
@@ -729,7 +853,7 @@ The ḥadīth describes the time between the meal and the prayer as about fifty 
 
 Code: `compute(): …SafetyMinutes`
 
-A known practice (tamkīn). The Fiqh Council considers two minutes enough; the Riyadh journal describes five. How many minutes a method has is its authority’s decision, or was worked out from its timetable.
+A known practice (tamkīn). The Fiqh Council considers two minutes enough; `mwl` has the Council’s angles without them ([how to add them](CASES.md#two-minutes)); the Riyadh journal describes five. How many minutes a method has is its authority’s decision, or was worked out from its timetable.
 
 > عند التمكين للأوقات يكتفي بإضافة دقيقتين زمنيتين على كل من أوقات الظهر والعصر والمغرب والعشاء وإنقاص دقيقتين زمنيتين من كل من وقتي الفجر والشروق
 >
@@ -749,7 +873,7 @@ A known practice (tamkīn). The Fiqh Council considers two minutes enough; the R
 
 Code: `roundMin(); src/closest.ts`
 
-Not religious or astronomical rules. They reproduce how authorities print their timetables, and were fitted to those timetables.
+Not religious or astronomical rules. They reproduce how authorities print their timetables, and were fitted to those timetables. The Riyadh journal does take times to the nearest minute ([the page](CASES.md#nearest-minute)), which is the default here.
 
 <a id="qibla"></a>
 
@@ -814,11 +938,32 @@ Al-Bīrūnī proves it with spherical geometry and works it out for Ghazna; the 
 | الشرح الممتع (al-Sharḥ al-mumtiʿ) | Ibn ʿUthaymīn, d. 1421 AH | as paged by Shamela, vol. 4 |
 | فتاوى اللجنة الدائمة، المجموعة الأولى (fatwas of the Standing Committee, 1st series) | Permanent Committee for Scholarly Research and Iftāʾ, Saudi Arabia | as paged by Shamela, vol. 10 |
 | مجموع فتاوى ابن باز (collected fatwas) | Ibn Bāz, d. 1420 AH | as paged by Shamela, vol. 10 |
+| رد المحتار على الدر المختار (Radd al-muḥtār), with al-Durr al-mukhtār above it | Ibn ʿĀbidīn, d. 1252 AH | Muṣṭafā al-Bābī al-Ḥalabī, Cairo, 2nd ed. 1386/1966 |
+| حاشية الطحطاوي على مراقي الفلاح (gloss on Marāqī l-falāḥ) | al-Ṭaḥṭāwī, d. 1231 AH | Dār al-Kutub al-ʿIlmiyya, 1st ed. 1418/1997 |
+| مواهب الجليل في شرح مختصر خليل (Mawāhib al-jalīl) | al-Ḥaṭṭāb, d. 954 AH | Dār al-Fikr, 3rd ed. 1412/1992 |
+| حاشية الدسوقي على الشرح الكبير (gloss on al-Sharḥ al-kabīr) | al-Dusūqī, d. 1230 AH | Dār al-Fikr, undated |
+| الذخيرة (al-Dhakhīra) | al-Qarāfī, d. 684 AH | Dār al-Gharb al-Islāmī, 1st ed. 1994 |
+| الفروق (al-Furūq) | al-Qarāfī, d. 684 AH | ʿĀlam al-Kutub, undated |
+| بلغة السالك لأقرب المسالك (Bulghat al-sālik) | al-Ṣāwī, d. 1241 AH | Dār al-Maʿārif, undated |
+| شرح الخرشي على مختصر خليل (Sharḥ Mukhtaṣar Khalīl) | al-Khirshī, d. 1101 AH | Būlāq, 2nd ed. 1317 |
+| نهاية المحتاج إلى شرح المنهاج (Nihāyat al-muḥtāj), with the gloss of al-Shabrāmallisī | al-Ramlī, d. 1004 AH | Dār al-Fikr, 1404/1984 |
+| تحفة الحبيب على شرح الخطيب (gloss on al-Khaṭīb) | al-Bujayrimī, d. 1221 AH | Dār al-Fikr, 1415/1995 |
+| كشاف القناع عن الإقناع (Kashshāf al-qināʿ) | al-Buhūtī, d. 1051 AH | Ministry of Justice, Saudi Arabia, 1st ed. 1421–1429 |
+| المغني (al-Mughnī) | Ibn Qudāma, d. 620 AH | Maktabat al-Qāhira, 1st ed. 1388–1389 |
+| مجموع فتاوى ورسائل العثيمين (collected fatwas) | Ibn ʿUthaymīn, d. 1421 AH | Dār al-Waṭan and Dār al-Thurayyā, 1st ed. |
+| مجلة مجمع الفقه الإسلامي (journal of the International Islamic Fiqh Academy, Jeddah) | various authors | as paged by Shamela |
+| Decision 3 of the 5th session, Makka, 10 Rabīʿ II 1402 AH (1982) | Islamic Fiqh Council of the Muslim World League | full text in فتاوى واستشارات الإسلام اليوم, as numbered by Shamela |
+| فتاوى اللجنة الدائمة، المجموعة الثانية (fatwas of the Standing Committee, 2nd series) | Permanent Committee for Scholarly Research and Iftāʾ, Saudi Arabia | as paged by Shamela |
+| فتاوى دار الإفتاء المصرية (fatwas of Dār al-Iftāʾ, Egypt) | several muftis of Egypt | as paged by Shamela |
+| مسألة تقديم وقت أذان الفجر، وتأخير توقيت العشاء (on the early Fajr call and the late ʿIshāʾ) | ʿAdnān al-ʿArʿūr | as paged by Shamela |
+| موقع الإسلام سؤال وجواب (islamqa.info, answers) | Muḥammad Ṣāliḥ al-Munajjid | as paged by Shamela |
+| فتاوى الشبكة الإسلامية (islamweb.net, fatwas) | Islamweb fatwa centre, Qatar | as paged by Shamela |
+| البحر الرائق شرح كنز الدقائق (Ḥanafī) | Ibn Nujaym | with Minḥat al-khāliq |
 
 Page numbers are those of the printed edition, except where the edition column says otherwise.
 
 ## Check it yourself
 
-`npm run grounding -- --check` opens each quoted page and looks for the quote: 70 of the 80 quotes. The other 10 are on
+`npm run grounding -- --check` opens each quoted page and looks for the quote: 243 of the 253 quotes here and in CASES.md. The other 10 are on
 scanned pages whose machine-read text is too poor to search, or in a book still in copyright that we do not link to. We
 read those by eye.

@@ -31,8 +31,13 @@ for (const [name, api] of [
 	}
 	for (const [o, ...expected] of cases.night) {
 		const parts = api.nightParts(o);
-		const got = [parts.midnight, parts.lastThird].map((at) => at && (+at - Date.parse(o.date)) / 6e4);
-		check(got[0] === expected[0] && got[1] === expected[1], 'night', o, expected, got);
+		const got = [parts.firstThird, parts.midnight, parts.lastThird, parts.lastSixth].map((at) => at && (+at - Date.parse(o.date)) / 6e4);
+		check(String(got) === String(expected), 'night', o, expected, got);
+	}
+	for (const [o, ...expected] of cases.day) {
+		const parts = api.dayParts(o);
+		const got = [parts.quarter, parts.middle].map((at) => at && (+at - Date.parse(o.date)) / 6e4);
+		check(String(got) === String(expected), 'day', o, expected, got);
 	}
 	for (const [lat, lng, degrees] of cases.qibla) check(Math.abs(api.qibla(lat, lng) - degrees) < 1e-5, lat, lng);
 	for (const bad of cases.invalid) {
@@ -45,7 +50,7 @@ for (const [name, api] of [
 		check(refused, 'accepted', bad);
 	}
 	console.log(failures.slice(0, 20).join('\n'));
-	const total = cases.times.length + cases.now.length + cases.night.length + cases.qibla.length + cases.invalid.length;
+	const total = cases.times.length + cases.now.length + cases.night.length + cases.day.length + cases.qibla.length + cases.invalid.length;
 	console.log(`javascript (${name}): ${total} cases, ${failures.length} failures`);
 	failed += failures.length;
 }

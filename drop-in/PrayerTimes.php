@@ -14,8 +14,8 @@
  *     // A DateTimeImmutable in the place's own zone, or null where the method gives no such time.
  *     echo $t['fajr'] === null ? '-' : $t['fajr']->format('H:i');
  *
- * Also PrayerTimes::now($options, $instant), PrayerTimes::nightParts($options), PrayerTimes::qibla($lat, $lng),
- * PrayerTimes::methods() and PrayerTimes::version().
+ * Also PrayerTimes::now($options, $instant), PrayerTimes::nightParts($options), PrayerTimes::dayParts($options),
+ * PrayerTimes::qibla($lat, $lng), PrayerTimes::methods() and PrayerTimes::version().
  *
  * https://github.com/QuranGallery/prayer-times - MIT License, Copyright (c) 2026 Quran Gallery.
  * The coefficients of the seasonal Fajr and Isha curves come from adhan-js, MIT License, Copyright (c) 2016 Batoul Apps.
@@ -629,38 +629,39 @@ final class PrayerTimes
         . 'nd":"fixed_minutes","anchor":"sunrise","minutes":-120,"prayers":"fajr"},{"kind":"fixed_minutes","anchor":"suns'
         . 'et","minutes":90,"triggerAngle":18,"prayers":"isha"}],"wifaq-ul-ulama":[{"kind":"night_fraction","fraction":0.'
         . '14285714285714285,"prayers":"isha"},{"kind":"night_fraction","fraction":0.496,"prayers":"fajr"}],"nearest-lati'
-        . 'tude":[{"kind":"nearest_latitude","latitude":45,"prayers":"both"}]},"ramadan":[[-31590,30],[-31235,29],[-30881'
-        . ',30],[-30526,29],[-30172,30],[-29818,30],[-29464,30],[-29109,29],[-28755,30],[-28400,29],[-28046,30],[-27691,2'
-        . '9],[-27337,30],[-26983,30],[-26629,30],[-26274,29],[-25920,30],[-25565,29],[-25211,30],[-24857,30],[-24503,30]'
-        . ',[-24149,30],[-23794,29],[-23440,30],[-23085,29],[-22730,29],[-22376,29],[-22022,30],[-21668,30],[-21314,30],['
-        . '-20959,29],[-20604,29],[-20250,30],[-19895,29],[-19541,30],[-19187,30],[-18833,30],[-18478,29],[-18124,30],[-1'
-        . '7769,30],[-17414,29],[-17060,29],[-16706,29],[-16352,29],[-15998,30],[-15643,29],[-15288,29],[-14934,30],[-145'
-        . '80,30],[-14226,30],[-13872,30],[-13517,29],[-13162,29],[-12808,29],[-12453,29],[-12099,29],[-11745,29],[-11391'
-        . ',29],[-11037,30],[-10682,29],[-10327,29],[-9973,29],[-9619,30],[-9265,30],[-8911,30],[-8556,29],[-8202,30],[-7'
-        . '847,29],[-7493,30],[-7138,29],[-6784,29],[-6430,30],[-6076,30],[-5721,29],[-5366,29],[-5012,30],[-4657,29],[-4'
-        . '303,29],[-3949,29],[-3595,30],[-3240,29],[-2886,30],[-2531,29],[-2177,30],[-1823,30],[-1469,30],[-1114,29],[-7'
-        . '60,30],[-405,29],[-50,29],[304,29],[658,30],[1012,30],[1366,30],[1721,29],[2075,30],[2430,29],[2785,29],[3139,'
-        . '29],[3493,29],[3847,29],[4201,29],[4556,29],[4910,30],[5265,29],[5619,30],[5973,30],[6327,30],[6682,29],[7036,'
-        . '30],[7391,29],[7746,29],[8100,30],[8454,30],[8808,30],[9162,30],[9517,29],[9871,30],[10226,29],[10580,30],[109'
-        . '34,30],[11288,30],[11642,30],[11997,29],[12351,30],[12706,30],[13060,30],[13415,29],[13769,30],[14123,30],[144'
-        . '78,29],[14832,30],[15187,29],[15541,30],[15895,30],[16249,30],[16604,29],[16958,30],[17313,29],[17667,30],[180'
-        . '22,29],[18376,30],[18730,30],[19084,30],[19439,29],[19793,30],[20148,29],[20502,30],[20857,29],[21211,29],[215'
-        . '65,29],[21919,30],[22274,29],[22629,29],[22983,30],[23337,30],[23691,30],[24045,30],[24400,29],[24754,30],[251'
-        . '09,29],[25463,30],[25818,29],[26172,30],[26526,30],[26880,30],[27235,29],[27590,29],[27944,30],[28299,29],[286'
-        . '53,30],[29007,30],[29361,30],[29716,29],[30070,30],[30425,29],[30779,30],[31134,29],[31488,29],[31842,29],[321'
-        . '96,30],[32551,29],[32906,29],[33260,30],[33614,30],[33968,30],[34322,30],[34677,29],[35031,30],[35386,29],[357'
-        . '41,29],[36095,29],[36449,29],[36803,29],[37157,29],[37512,29],[37866,30],[38221,29],[38575,30],[38929,30],[392'
-        . '83,30],[39637,30],[39992,29],[40347,29],[40701,30],[41056,29],[41410,30],[41764,30],[42118,30],[42473,29],[428'
-        . '28,29],[43182,30],[43537,29],[43891,29],[44245,29],[44599,30],[44953,30],[45308,29],[45663,29],[46017,30],[463'
-        . '71,30],[46725,30],[47080,29],[47434,29],[47789,29],[48143,30],[48498,29],[48852,30],[49206,30],[49560,30],[499'
-        . '15,29],[50269,30],[50624,29],[50978,30],[51333,29],[51687,29],[52041,29],[52395,29],[52750,29],[53104,30],[534'
-        . '59,29],[53813,30],[54167,30],[54521,30],[54876,29],[55230,30],[55585,29],[55939,30],[56294,29],[56648,30],[570'
-        . '02,30],[57356,30],[57710,30],[58065,30],[58420,29],[58774,30],[59128,30],[59482,30],[59836,30],[60191,30],[605'
-        . '46,29],[60901,29],[61255,30],[61609,30],[61963,30],[62317,30],[62672,29],[63027,29],[63381,30],[63736,29],[640'
-        . '90,30],[64444,30],[64798,30],[65152,30],[65507,29],[65862,29],[66216,30],[66570,30],[66924,30],[67279,29],[676'
-        . '33,29],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30],[70113,30],[70468,29],[70822,30],[711'
-        . '77,29],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29],[73657,30],[74012,29],[74366,30],[747'
-        . '20,30]]}';
+        . 'tude":[{"kind":"nearest_latitude","latitude":45,"prayers":"both"}],"nearest-latitude-minutes":[{"kind":"neares'
+        . 't_latitude","latitude":45,"take":"minutes","prayers":"both"}]},"ramadan":[[-31590,30],[-31235,29],[-30881,30],'
+        . '[-30526,29],[-30172,30],[-29818,30],[-29464,30],[-29109,29],[-28755,30],[-28400,29],[-28046,30],[-27691,29],[-'
+        . '27337,30],[-26983,30],[-26629,30],[-26274,29],[-25920,30],[-25565,29],[-25211,30],[-24857,30],[-24503,30],[-24'
+        . '149,30],[-23794,29],[-23440,30],[-23085,29],[-22730,29],[-22376,29],[-22022,30],[-21668,30],[-21314,30],[-2095'
+        . '9,29],[-20604,29],[-20250,30],[-19895,29],[-19541,30],[-19187,30],[-18833,30],[-18478,29],[-18124,30],[-17769,'
+        . '30],[-17414,29],[-17060,29],[-16706,29],[-16352,29],[-15998,30],[-15643,29],[-15288,29],[-14934,30],[-14580,30'
+        . '],[-14226,30],[-13872,30],[-13517,29],[-13162,29],[-12808,29],[-12453,29],[-12099,29],[-11745,29],[-11391,29],'
+        . '[-11037,30],[-10682,29],[-10327,29],[-9973,29],[-9619,30],[-9265,30],[-8911,30],[-8556,29],[-8202,30],[-7847,2'
+        . '9],[-7493,30],[-7138,29],[-6784,29],[-6430,30],[-6076,30],[-5721,29],[-5366,29],[-5012,30],[-4657,29],[-4303,2'
+        . '9],[-3949,29],[-3595,30],[-3240,29],[-2886,30],[-2531,29],[-2177,30],[-1823,30],[-1469,30],[-1114,29],[-760,30'
+        . '],[-405,29],[-50,29],[304,29],[658,30],[1012,30],[1366,30],[1721,29],[2075,30],[2430,29],[2785,29],[3139,29],['
+        . '3493,29],[3847,29],[4201,29],[4556,29],[4910,30],[5265,29],[5619,30],[5973,30],[6327,30],[6682,29],[7036,30],['
+        . '7391,29],[7746,29],[8100,30],[8454,30],[8808,30],[9162,30],[9517,29],[9871,30],[10226,29],[10580,30],[10934,30'
+        . '],[11288,30],[11642,30],[11997,29],[12351,30],[12706,30],[13060,30],[13415,29],[13769,30],[14123,30],[14478,29'
+        . '],[14832,30],[15187,29],[15541,30],[15895,30],[16249,30],[16604,29],[16958,30],[17313,29],[17667,30],[18022,29'
+        . '],[18376,30],[18730,30],[19084,30],[19439,29],[19793,30],[20148,29],[20502,30],[20857,29],[21211,29],[21565,29'
+        . '],[21919,30],[22274,29],[22629,29],[22983,30],[23337,30],[23691,30],[24045,30],[24400,29],[24754,30],[25109,29'
+        . '],[25463,30],[25818,29],[26172,30],[26526,30],[26880,30],[27235,29],[27590,29],[27944,30],[28299,29],[28653,30'
+        . '],[29007,30],[29361,30],[29716,29],[30070,30],[30425,29],[30779,30],[31134,29],[31488,29],[31842,29],[32196,30'
+        . '],[32551,29],[32906,29],[33260,30],[33614,30],[33968,30],[34322,30],[34677,29],[35031,30],[35386,29],[35741,29'
+        . '],[36095,29],[36449,29],[36803,29],[37157,29],[37512,29],[37866,30],[38221,29],[38575,30],[38929,30],[39283,30'
+        . '],[39637,30],[39992,29],[40347,29],[40701,30],[41056,29],[41410,30],[41764,30],[42118,30],[42473,29],[42828,29'
+        . '],[43182,30],[43537,29],[43891,29],[44245,29],[44599,30],[44953,30],[45308,29],[45663,29],[46017,30],[46371,30'
+        . '],[46725,30],[47080,29],[47434,29],[47789,29],[48143,30],[48498,29],[48852,30],[49206,30],[49560,30],[49915,29'
+        . '],[50269,30],[50624,29],[50978,30],[51333,29],[51687,29],[52041,29],[52395,29],[52750,29],[53104,30],[53459,29'
+        . '],[53813,30],[54167,30],[54521,30],[54876,29],[55230,30],[55585,29],[55939,30],[56294,29],[56648,30],[57002,30'
+        . '],[57356,30],[57710,30],[58065,30],[58420,29],[58774,30],[59128,30],[59482,30],[59836,30],[60191,30],[60546,29'
+        . '],[60901,29],[61255,30],[61609,30],[61963,30],[62317,30],[62672,29],[63027,29],[63381,30],[63736,29],[64090,30'
+        . '],[64444,30],[64798,30],[65152,30],[65507,29],[65862,29],[66216,30],[66570,30],[66924,30],[67279,29],[67633,29'
+        . '],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30],[70113,30],[70468,29],[70822,30],[71177,29'
+        . '],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29],[73657,30],[74012,29],[74366,30],[74720,30'
+        . ']]}';
     // END DATA
 
     private const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -669,7 +670,7 @@ final class PrayerTimes
     private const SETTLED = 1e-6;
     private const OPTIONS = [
         'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'match', 'elevation', 'height', 'imsakMinutes',
-        'ramadan', 'adjustments',
+        'ramadan', 'adjustments', 'ishaRoom',
     ];
     private const REQUIRED = ['lat', 'lng', 'timeZone', 'method'];
     private const ADJUSTABLE = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'sunrise'];
@@ -717,10 +718,12 @@ final class PrayerTimes
      * match         'cautious': never before the authority's published time; 'closest': nearest to it
      * elevation     metres; used only by methods that correct for it
      * height        metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: moves
-     *               sunrise, sunset and Maghrib, and what a method counts from them
+     *               sunrise, sunset, Maghrib and the end of suhoor, and what a method counts from them
      * imsakMinutes  imsak as minutes before Fajr, rounded down by most methods; without it 'imsak' is null
      * ramadan       true or false, overrides Ramadan detection (Umm al-Qura calendar)
      * adjustments   minutes to add per time: ['dhuhr' => 2]
+     * ishaRoom      minutes needed to pray Isha before the next Fajr, 0 to 120. With a nearest-latitude rule, an Isha
+     *               angle that leaves no more is replaced as if twilight lasted all night; default 0: only one that leaves nothing
      *
      * @return array date, then imsak suhoorEnd fajr sunrise dhuhr asr sunset maghrib isha: DateTimeImmutable or null
      * @throws \InvalidArgumentException naming the wrong option
@@ -806,10 +809,10 @@ final class PrayerTimes
     }
 
     /**
-     * The middle and the last third of the night that begins at this date's sunset. Options as for times().
+     * Parts of the night that begins at this date's sunset and ends at the next Fajr. Options as for times().
      *
-     * @return array midnight (halfway from sunset to the next Fajr, rounded down) and lastThird (when the last third
-     *               begins, rounded up): DateTimeImmutable, or null where the date has no sunset or the night no Fajr
+     * @return array firstThird (its end) and midnight, rounded down, lastThird and lastSixth (their beginning), rounded
+     *               up: DateTimeImmutable, or null where the date has no sunset or the night no Fajr
      * @throws \InvalidArgumentException naming the wrong option
      */
     public static function nightParts(array $options): array
@@ -823,12 +826,36 @@ final class PrayerTimes
             : self::uncapped($o, self::skipped($tomorrow, $o['zone']) ? $tomorrow + 1 : $tomorrow)['fajr'] ?? null;
         $start = $sunset === null ? null : self::millis($sunset);
         if ($end === null || $end <= $start) {
-            return ['midnight' => null, 'lastThird' => null];
+            return ['firstThird' => null, 'midnight' => null, 'lastThird' => null, 'lastSixth' => null];
         }
         $night = $end - $start;
         return [
+            'firstThird' => self::at($o, (int) floor(($start + $night / 3) / 60000) * 60000),
             'midnight' => self::at($o, (int) floor(($start + $night / 2) / 60000) * 60000),
             'lastThird' => self::at($o, (int) ceil(($end - $night / 3) / 60000) * 60000),
+            'lastSixth' => self::at($o, (int) ceil(($end - $night / 6) / 60000) * 60000),
+        ];
+    }
+
+    /**
+     * Parts of the day from this date's Fajr to its sunset. Options as for times().
+     *
+     * @return array quarter (when a quarter has passed, rounded up) and middle (halfway, rounded down):
+     *               DateTimeImmutable, or null where the date has no Fajr or no sunset
+     * @throws \InvalidArgumentException naming the wrong option
+     */
+    public static function dayParts(array $options): array
+    {
+        $times = self::times($options);
+        if ($times['fajr'] === null || $times['sunset'] === null || $times['sunset'] <= $times['fajr']) {
+            return ['quarter' => null, 'middle' => null];
+        }
+        $o = self::parse($options);
+        $start = self::millis($times['fajr']);
+        $day = self::millis($times['sunset']) - $start;
+        return [
+            'quarter' => self::at($o, (int) ceil(($start + $day / 4) / 60000) * 60000),
+            'middle' => self::at($o, (int) floor(($start + $day / 2) / 60000) * 60000),
         ];
     }
 
@@ -926,6 +953,7 @@ final class PrayerTimes
         if ($imsakMinutes !== null) {
             $imsakMinutes = self::number('imsakMinutes', $imsakMinutes, 0, 120);
         }
+        $ishaRoom = self::number('ishaRoom', $options['ishaRoom'] ?? 0, 0, 120);
         $ramadan = $options['ramadan'] ?? null;
         if ($ramadan !== null && !is_bool($ramadan)) {
             throw new \InvalidArgumentException('ramadan must be true or false, got ' . self::show($ramadan));
@@ -943,6 +971,7 @@ final class PrayerTimes
             'elevation' => $elevation,
             'height' => $height,
             'imsakMinutes' => $imsakMinutes,
+            'ishaRoom' => $ishaRoom,
             'ramadan' => $ramadan,
             'adjustments' => self::adjustments($options['adjustments'] ?? null),
         ];
@@ -1253,7 +1282,15 @@ final class PrayerTimes
         // On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
         if ($isha !== null && !($dhuhr !== null && $isha - $dhuhr < 9 * 3600000)) {
             $fajr = (self::uncapped($o, $day + 1)['fajr'] ?? null);
-            if ($fajr !== null && $fajr < $isha) {
+            if ($fajr !== null && $fajr - $isha <= $o['ishaRoom'] * 60000) {
+                // Too little is left to pray it in: a rule that borrows a twilight borrows this one too.
+                $isha = self::uncapped($o, $day, $o['ishaRoom'])['isha'] ?? null;
+                unset($times['isha']);
+                if ($isha !== null) {
+                    $times['isha'] = $isha;
+                }
+            }
+            if ($fajr !== null && $isha !== null && $fajr < $isha) {
                 $evening = $times['maghrib'] ?? $times['sunset'] ?? null;
                 // No Isha is left where the next Fajr comes before this evening's Maghrib.
                 if ($evening !== null && $fajr > $evening) {
@@ -1267,7 +1304,7 @@ final class PrayerTimes
     }
 
     /** One day's times in milliseconds, before the Isha cap, with the date. */
-    private static function uncapped(array $o, int $day): array
+    private static function uncapped(array $o, int $day, ?float $borrowIsha = null): array
     {
         [$v, $lat, $lng] = self::settings($o, $day);
         if ($o['highLatitude'] === null || $o['highLatitude'] === ($o['method']['highLatitude'] ?? null)) {
@@ -1289,6 +1326,7 @@ final class PrayerTimes
             'elevation' => $o['elevation'],
             'height' => $o['height'],
             'imsakMinutes' => $o['imsakMinutes'],
+            'borrowIsha' => $borrowIsha,
         ]);
 
         $late = ($t['maghrib'] ?? -INF) >= ($t['sunset'] ?? INF);
@@ -1443,7 +1481,7 @@ final class PrayerTimes
     {
         ['lat' => $lat, 'lng' => $lng, 'offset' => $offset, 'asr' => $asr, 'ramadan' => $ramadan,
             'steps' => $steps, 'elevation' => $elevation, 'height' => $height,
-            'imsakMinutes' => $imsakMinutes] = $place;
+            'imsakMinutes' => $imsakMinutes, 'borrowIsha' => $borrowIsha] = $place;
         $atMidnight = ($v['sunPosition'] ?? null) === 'daily_0h_ut';
         $solver = self::solver($day, $lat, $lng, $atMidnight, $v);
         $solve = function ($altitude, $morning, $event = '') use ($solver, $offset) {
@@ -1498,6 +1536,7 @@ final class PrayerTimes
         }
 
         $fajr = isset($v['fajrAngle']) ? $solve(-$v['fajrAngle'], true, 'fajr') : null;
+        $dawn = $fajr;
         $isha = null;
         if (isset($v['ishaAngle'])) {
             $isha = $solve(-$v['ishaAngle'], false, 'isha');
@@ -1559,14 +1598,21 @@ final class PrayerTimes
                 if ($rise === null || $set === null) {
                     continue;
                 }
-                $scale = ($sunrise + 1440 - $sunset) / ($rise + 24 - $set);
-                if ($fajr === null && isset($v['fajrAngle'])) {
-                    $dawn = self::solve($there, -$v['fajrAngle'], true);
-                    $fajr = $dawn === null ? null : $sunrise - ($rise - $dawn) * $scale;
+                $night = $sunrise + 1440 - $sunset;
+                $first = isset($v['fajrAngle']) ? self::solve($there, -$v['fajrAngle'], true) : null;
+                $last = isset($v['ishaAngle']) ? self::solve($there, -$v['ishaAngle'], false) : null;
+                $morning = $first === null ? 0 : $rise - $first;
+                $evening = $last === null ? 0 : $last - $set;
+                // As many minutes as there, or the same share of the night: also where the minutes do not fit beside the other sign.
+                $borrow = $isha === null || $borrowIsha !== null;
+                $taken = ($borrow ? $evening * 60 : $isha - $sunset) + ($fajr === null ? $morning * 60 : $sunrise - $fajr);
+                $fits = ($step['take'] ?? null) === 'minutes' && $taken + ($borrowIsha ?? 0) < $night;
+                $scale = $fits ? 60 : $night / ($rise + 24 - $set);
+                if ($fajr === null && $first !== null) {
+                    $fajr = $sunrise - $morning * $scale;
                 }
-                if ($isha === null && isset($v['ishaAngle'])) {
-                    $dusk = self::solve($there, -$v['ishaAngle'], false);
-                    $isha = $dusk === null ? null : $sunset + ($dusk - $set) * $scale;
+                if ($borrow && $last !== null) {
+                    $isha = $sunset + $evening * $scale;
                 }
                 // Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
                 // afternoon.
@@ -1611,7 +1657,12 @@ final class PrayerTimes
             if ($imsakMinutes !== null) {
                 $r['imsak'] = $r['fajr'] - $imsakMinutes;
             }
-            $r['suhoorEnd'] = min($r['imsak'] ?? INF, $fajr + min(0, $margin));
+            // Whoever is high up sees the dawn earlier too. Only the end of eating follows it: Fajr is the dawn on the ground.
+            // Where no night is dark enough for that, eating ends when the sun is lowest.
+            $seen = $lower > 0 && $fajr === $dawn
+                ? $solve(-$v['fajrAngle'] - $lower, true, 'fajr') ?? ($solver['transit'] + $offset) * 60 - 720
+                : $fajr;
+            $r['suhoorEnd'] = min($r['imsak'] ?? INF, $seen + min(0, $margin));
         }
         if ($isha !== null) {
             $r['isha'] = $isha

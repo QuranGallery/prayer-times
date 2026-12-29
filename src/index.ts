@@ -61,11 +61,17 @@ export interface PrayerTimesOptions {
 	 * Methods using the seasonal Moonsighting curves carry their own rule and ignore this.
 	 */
 	highLatitude?: HighLatitudeRule | 'none';
+	/**
+	 * Minutes needed to pray Isha before the next Fajr. With a `nearest-latitude` rule, an Isha angle that leaves no more is replaced
+	 * as if twilight lasted all night. Default 0: only one that leaves nothing.
+	 */
+	ishaRoom?: number;
 	/** Metres above sea level. Used only by methods that correct for elevation. */
 	elevation?: number;
 	/**
 	 * Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: they see the sun
-	 * longer than the people below. Moves sunrise, sunset and Maghrib, and what a method counts from them. Default 0.
+	 * longer than the people below. Moves sunrise, sunset, Maghrib and the end of suhoor, and what a method counts from
+	 * them. Default 0.
 	 */
 	height?: number;
 	/** Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is null. */
@@ -318,7 +324,7 @@ function checkParameters(method: MethodParameters): void {
 const ABBREVIATIONS = 'ACT AET AGT ART AST BET BST CAT CNT CST CTT EAT ECT IET IST JST MIT NET NST PLT PNT PRT PST SST VST'.split(' ');
 
 const OPTIONS = [
-	'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'match', 'elevation', 'height', 'imsakMinutes',
+	'lat', 'lng', 'timeZone', 'method', 'date', 'asr', 'highLatitude', 'ishaRoom', 'match', 'elevation', 'height', 'imsakMinutes',
 	'ramadan', 'adjustments'
 ];
 /** Names other libraries use. Left unnoticed they would give another school's Asr, or unadjusted times. */
@@ -360,6 +366,7 @@ function checkOptions(o: PrayerTimesOptions): void {
 	if (o.match !== undefined) checkOneOf('match', o.match, ['cautious', 'closest']);
 	if (o.highLatitude !== undefined)
 		checkOneOf('highLatitude', o.highLatitude, ['none', ...Object.keys(HIGH_LATITUDE_RULES)]);
+	if (o.ishaRoom !== undefined) checkNumber('ishaRoom', o.ishaRoom, 0, 120);
 	if (o.elevation !== undefined) checkNumber('elevation', o.elevation, -1000, 100_000);
 	if (o.height !== undefined) checkNumber('height', o.height, 0, 100_000);
 	if (o.ramadan !== undefined) checkBoolean('ramadan', o.ramadan);
@@ -411,14 +418,15 @@ function timesOn(options: PrayerTimesOptions, day: number): PrayerTimes {
 	// On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
 	if (isha && !(dhuhr && isha.getTime() - dhuhr.getTime() < 9 * 60 * MIN_MS)) {
 		const next = uncappedTimesOn(options, day + 1).fajr;
+		if (next && +next - +isha <= (options.ishaRoom ?? 0) * MIN_MS) times.isha = uncappedTimesOn(options, day, options.ishaRoom ?? 0).isha;
 		const evening = times.maghrib ?? times.sunset;
 		// No Isha is left where the next Fajr comes before this evening's Maghrib.
-		if (next && next < isha) times.isha = evening && next > evening ? next : null;
+		if (next && times.isha && next < times.isha) times.isha = evening && next > evening ? next : null;
 	}
 	return times;
 }
 
-function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes {
+function uncappedTimesOn(options: PrayerTimesOptions, day: number, borrowIsha?: number): PrayerTimes {
 	const { timeZone, method, adjustments } = options;
 	const date = isoDate(day);
 	const { version, town }: Applied =
@@ -441,7 +449,8 @@ function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes 
 			elevation: options.elevation,
 			height: options.height,
 			imsakMinutes: options.imsakMinutes,
-			ruleMargins: ruleMargins(options, version)
+			ruleMargins: ruleMargins(options, version),
+			borrowIsha
 		});
 	} catch (e) {
 		if (!(e instanceof Error && e.message === NO_SUNRISE)) throw e;
@@ -492,23 +501,47 @@ function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes 
 
 /** Parts of the night that begins on the given date. */
 export interface NightParts {
+	/** When the first third ends, rounded down: the preferred time of Isha ends here, in all four schools by one view. */
+	firstThird: Date | null;
 	/** Halfway from sunset to the next Fajr, rounded down. */
 	midnight: Date | null;
 	/** When the last third of that night begins, rounded up. */
 	lastThird: Date | null;
+	/** When the last sixth begins, rounded up: the time of suhoor. The best night prayer is from `midnight` until here. */
+	lastSixth: Date | null;
 }
 
-/** The middle and the last third of the night that begins at this date's sunset. Null where it has no sunset or no next Fajr. */
+const toMinute = (ms: number, round: (x: number) => number) => new Date(round(ms / MIN_MS) * MIN_MS);
+
+/** Parts of the night that begins at this date's sunset and ends at the next Fajr. Null where one of the two is missing. */
 export function nightParts(options: PrayerTimesOptions): NightParts {
 	const { date, sunset } = prayerTimes(options);
 	const tomorrow = dayNumber(date) + 1;
 	const end = sunset && uncappedTimesOn(options, skipped(tomorrow, options.timeZone) ? tomorrow + 1 : tomorrow).fajr;
-	if (!end || end <= sunset) return { midnight: null, lastThird: null };
+	if (!end || end <= sunset) return { firstThird: null, midnight: null, lastThird: null, lastSixth: null };
 	const night = +end - +sunset;
 	return {
-		midnight: new Date(Math.floor((+sunset + night / 2) / MIN_MS) * MIN_MS),
-		lastThird: new Date(Math.ceil((+end - night / 3) / MIN_MS) * MIN_MS)
+		firstThird: toMinute(+sunset + night / 3, Math.floor),
+		midnight: toMinute(+sunset + night / 2, Math.floor),
+		lastThird: toMinute(+end - night / 3, Math.ceil),
+		lastSixth: toMinute(+end - night / 6, Math.ceil)
 	};
+}
+
+/** Parts of the day of fasting, from Fajr to sunset. */
+export interface DayParts {
+	/** When a quarter has passed, rounded up: from here Duha is at its best. */
+	quarter: Date | null;
+	/** Halfway, rounded down: in the Hanafi school a fast of Ramadan can be intended until just before it. */
+	middle: Date | null;
+}
+
+/** Parts of the day from this date's Fajr to its sunset. Null where one of the two is missing. */
+export function dayParts(options: PrayerTimesOptions): DayParts {
+	const { fajr, sunset } = prayerTimes(options);
+	if (!fajr || !sunset || sunset <= fajr) return { quarter: null, middle: null };
+	const day = +sunset - +fajr;
+	return { quarter: toMinute(+fajr + day / 4, Math.ceil), middle: toMinute(+fajr + day / 2, Math.floor) };
 }
 
 export interface PrayerNow {

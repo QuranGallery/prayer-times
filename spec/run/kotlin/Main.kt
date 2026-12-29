@@ -27,11 +27,16 @@ fun main(args: Array<String>) {
     val failures = ArrayList<String>()
     checkTimes(cases.rows("times"), failures)
     checkNow(cases.rows("now"), failures)
-    checkNight(cases.rows("night"), failures)
+    checkParts("night", cases.rows("night"), failures) { options ->
+        PrayerCalculator.nightParts(options).let { listOf(it.firstThird, it.midnight, it.lastThird, it.lastSixth) }
+    }
+    checkParts("day", cases.rows("day"), failures) { options ->
+        PrayerCalculator.dayParts(options).let { listOf(it.quarter, it.middle) }
+    }
     checkQibla(cases.rows("qibla"), failures)
     checkInvalid(cases, failures)
     failures.take(MAX_PRINTED_FAILURES).forEach(::println)
-    val total = listOf("times", "now", "night", "qibla", "invalid").sumOf { cases.rows(it).size }
+    val total = listOf("times", "now", "night", "day", "qibla", "invalid").sumOf { cases.rows(it).size }
     println("kotlin: $total cases, ${failures.size} failures")
     exitProcess(if (failures.isEmpty()) 0 else 1)
 }
@@ -99,18 +104,18 @@ private fun checkNow(rows: List<Any?>, failures: MutableList<String>) {
     }
 }
 
-/** The middle and the last third of each night, in minutes after 00:00 UTC of its date. */
-private fun checkNight(rows: List<Any?>, failures: MutableList<String>) {
+/** The parts of each night or day, in minutes after 00:00 UTC of its date. */
+private fun checkParts(kind: String, rows: List<Any?>, failures: MutableList<String>, parts: (PrayerOptions) -> List<Date?>) {
     for (row in rows) {
-        val (optionsJson, middle, last) = row as List<*>
+        val optionsJson = (row as List<*>).first()
+        val expected = row.drop(1)
         try {
             val o = options(asObject(optionsJson))
-            val parts = PrayerCalculator.nightParts(o)
             val midnight = LocalDate.parse(o.date as String).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-            val got = listOf(parts.midnight, parts.lastThird).map { at -> at?.let { (it.time - midnight) / MS_PER_MINUTE } }
-            if (got != listOf(middle, last)) failures.add("night $optionsJson: expected $middle, $last, got $got")
+            val got = parts(o).map { at -> at?.let { (it.time - midnight) / MS_PER_MINUTE } }
+            if (got != expected) failures.add("$kind $optionsJson: expected $expected, got $got")
         } catch (e: Exception) {
-            failures.add("night $optionsJson: $e")
+            failures.add("$kind $optionsJson: $e")
         }
     }
 }
@@ -160,6 +165,7 @@ private fun options(json: Map<String, Any?>): PrayerOptions = PrayerOptions(
     imsakMinutes = (json["imsakMinutes"] as Number?)?.toDouble(),
     ramadan = json["ramadan"] as Boolean?,
     adjustments = adjustments(json),
+    ishaRoom = (json["ishaRoom"] as Number?)?.toDouble(),
 )
 
 private fun methodOf(value: Any?): Any = when (value) {

@@ -13,7 +13,7 @@ function random(seed) {
 const TIMES = ['imsak', 'suhoorEnd', 'fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha'];
 
 export function makeCases(engine, data) {
-	const next = random(20261229);
+	let next = random(20261229);
 	const between = (a, b) => a + next() * (b - a);
 	const pick = (list) => list[Math.floor(next() * list.length)];
 	const round = (x, n = 4) => +x.toFixed(n);
@@ -46,7 +46,8 @@ export function makeCases(engine, data) {
 		...(next() < 0.1 && { ramadan: next() < 0.5 }),
 		...(next() < 0.1 && { adjustments: { [pick(['fajr', 'sunrise', 'dhuhr', 'isha'])]: pick([-3, 2, 5]) } })
 	});
-	const rules = [...Object.keys(data.highLatitudeRules), 'none'];
+	// The newest rule has its own cases below: here it would change every one drawn after it.
+	const rules = [...Object.keys(data.highLatitudeRules).filter((name) => name !== 'nearest-latitude-minutes'), 'none'];
 
 	for (const [method, { versions }] of Object.entries(data.methods))
 		for (const { from, until, cautious, closest } of versions) {
@@ -278,11 +279,11 @@ export function makeCases(engine, data) {
 		}
 
 	// The night that begins on a date, the one before a skipped day and the two of a skipped day included.
+	const minutesAfter = (day, at) => at && (+at - Date.parse(day)) / 6e4;
 	const night = [];
 	const addNight = (options) => {
 		const parts = engine.nightParts(options);
-		const minutes = (at) => at && (+at - Date.parse(options.date)) / 6e4;
-		night.push([options, minutes(parts.midnight), minutes(parts.lastThird)]);
+		night.push([options, ...['firstThird', 'midnight', 'lastThird', 'lastSixth'].map((name) => minutesAfter(options.date, parts[name]))]);
 	};
 	for (let i = 0; i < 80; i++)
 		addNight({
@@ -300,12 +301,59 @@ export function makeCases(engine, data) {
 		qibla.push([lat, lng, round(engine.qibla(lat, lng), 6)]);
 	}
 
+	// Added later, with their own random numbers, so that the cases above stay as they were.
+	next = random(20261230);
+
+	// The day from Fajr to sunset, a skipped day, a clock change and days without a Fajr or a sunset included.
+	const day = [];
+	const addDay = (options) => {
+		const parts = engine.dayParts(options);
+		day.push([options, minutesAfter(options.date, parts.quarter), minutesAfter(options.date, parts.middle)]);
+	};
+	for (let i = 0; i < 60; i++)
+		addDay({
+			...place(i % 4 ? 55 : 72), method: pick(Object.keys(data.methods)), date: date(2025, 2040),
+			...(next() < 0.4 && { highLatitude: pick(rules) }), ...extras()
+		});
+	addDay({ lat: -13.8333, lng: -171.7667, timeZone: 'Pacific/Apia', method: 'mwl', date: '2011-12-30' });
+	addDay({ lat: 51.5074, lng: -0.1278, timeZone: 'Europe/London', method: 'mwl', date: '2024-03-31' });
+	addDay({ lat: 69.65, lng: 18.96, timeZone: '+02:00', method: 'mwl', date: '2026-06-21' });
+
+	// The minutes of the twilight at latitude 45, and an Isha that leaves too little of the night to pray it in.
+	const summer = (options, from, to) => {
+		const lng = round(between(-180, 180));
+		const south = next() < 0.2;
+		add({
+			lat: round(between(from, to) * (south ? -1 : 1)), lng, timeZone: zone(lng),
+			date: `${pick([2024, 2026, 2031])}-${pick(south ? ['11-05', '11-20', '12-08', '12-21', '01-10', '02-01'] : ['05-05', '05-20', '06-05', '06-21', '07-11', '07-25', '08-08'])}`,
+			...options, ...extras()
+		});
+	};
+	for (let i = 0; i < 80; i++)
+		summer({ method: pick(Object.keys(data.methods)), match: pick(['cautious', 'closest']), highLatitude: 'nearest-latitude-minutes' }, 48.5, 72);
+	for (let i = 0; i < 120; i++) {
+		const highLatitude = pick(['nearest-latitude', 'nearest-latitude', 'nearest-latitude-minutes', 'nearest-latitude-minutes', undefined, 'none', 'middle-of-night']);
+		summer({
+			method: i % 3 ? pick(Object.keys(data.methods)) : { fajrAngle: pick([15, 18]), ishaAngle: pick([15, 17, 18]) },
+			match: pick(['cautious', 'closest']), ishaRoom: pick([0, 20, 45, 90, 120]), ...(highLatitude && { highLatitude })
+		}, 46, 58);
+	}
+	for (const lat of [47.9, 48.2, 48.5, 48.8, 51.5])
+		for (const ishaRoom of [0, 45, 120])
+			add({ lat, lng: 0, timeZone: '+00:00', method: { fajrAngle: 18, ishaAngle: 18 }, date: '2026-06-21', highLatitude: 'nearest-latitude', ishaRoom });
+	// Minutes that leave too little room, an Isha of fixed minutes beside a borrowed Fajr, and a dawn too low to end for someone high up.
+	for (const lat of [58, 59.5, -59.5])
+		for (const ishaRoom of [0, 45])
+			add({ lat, lng: 0, timeZone: '+00:00', method: { fajrAngle: 18, ishaAngle: 18 }, date: lat < 0 ? '2026-12-21' : '2026-06-21', highLatitude: 'nearest-latitude-minutes', ishaRoom });
+	for (const lat of [60, 62, 64]) add({ lat, lng: 0, timeZone: '+00:00', method: 'qatar', date: '2026-06-21', highLatitude: 'nearest-latitude-minutes' });
+	for (const height of [100, 300, 10000]) add({ lat: 48, lng: 0, timeZone: '+00:00', method: 'mwl', date: '2026-06-21', height });
+
 	// Each replaces options of a valid call, and must be refused.
 	const valid = { lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'umm-al-qura', date: '2026-12-29' };
 	const invalid = [
 		{ lat: 91 }, { lng: -181 }, { date: '2026-02-30' }, { date: '29/12/2026' }, { date: '2026-1-2' }, { date: '0000-01-01' }, { method: 'nope' },
 		{ timeZone: 'Mars/Base' }, { timeZone: 'Factory' }, { timeZone: 'AST' }, { timeZone: 'BST' }, { timeZone: 'IST' }, { timeZone: 'PST' }, { timeZone: 'posixrules' }, { timeZone: '' }, { asr: 'other' }, { highLatitude: 'nope' }, { match: 'nope' },
-		{ elevation: 1e9 }, { height: -1 }, { height: 1e9 }, { imsakMinutes: -1 }, { imsakMinutes: 121 }, { adjustments: { zuhr: 5 } },
+		{ elevation: 1e9 }, { height: -1 }, { height: 1e9 }, { imsakMinutes: -1 }, { imsakMinutes: 121 }, { ishaRoom: -1 }, { ishaRoom: 121 }, { adjustments: { zuhr: 5 } },
 		{ adjustments: { fajr: 1e300 } }, { method: {} }, { method: { fajrAngle: 18 } }, { method: { ishaAngle: 18 } },
 		{ method: { fajrangle: 18, ishaAngle: 17 } }, { method: { fajrAngle: 95, ishaAngle: 17 } },
 		{ method: { fajrAngle: 18, ishaAngle: 17, rounding: 'sideways' } },
@@ -323,5 +371,5 @@ export function makeCases(engine, data) {
 	}
 
 	const rows = (list) => `[\n${list.map((x) => JSON.stringify(x)).join(',\n')}\n]`;
-	return `{\n"times": ${rows(times)},\n"now": ${rows(now)},\n"night": ${rows(night)},\n"qibla": ${rows(qibla)},\n"valid": ${JSON.stringify(valid)},\n"invalid": ${rows(invalid)}\n}\n`;
+	return `{\n"times": ${rows(times)},\n"now": ${rows(now)},\n"night": ${rows(night)},\n"day": ${rows(day)},\n"qibla": ${rows(qibla)},\n"valid": ${JSON.stringify(valid)},\n"invalid": ${rows(invalid)}\n}\n`;
 }

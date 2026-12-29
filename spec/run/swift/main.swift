@@ -110,7 +110,7 @@ func native(_ fields: [String: JSON]) -> [String: Any] {
 let optionNames: Set<String> = [
   "lat", "lng", "timeZone", "method", "date", "asr", "highLatitude", "match", "elevation", "height",
   "imsakMinutes", "ramadan",
-  "adjustments",
+  "adjustments", "ishaRoom",
 ]
 
 /// The options of one case, as a caller would pass them.
@@ -141,7 +141,7 @@ func options(_ object: [String: JSON]) throws -> PrayerOptions {
     match: object["match"]?.text ?? "cautious", elevation: object["elevation"]?.number,
     height: object["height"]?.number,
     imsakMinutes: object["imsakMinutes"]?.number, ramadan: object["ramadan"]?.flag,
-    adjustments: adjustments)
+    adjustments: adjustments, ishaRoom: object["ishaRoom"]?.number)
 }
 
 func section(_ cases: [String: JSON], _ name: String) throws -> [JSON] {
@@ -155,6 +155,7 @@ func runChecks(path: String) throws -> Int32 {
   let times = try section(cases, "times")
   let now = try section(cases, "now")
   let night = try section(cases, "night")
+  let day = try section(cases, "day")
   let qibla = try section(cases, "qibla")
   let invalid = try section(cases, "invalid")
   guard let valid = cases["valid"]?.dictionary else {
@@ -213,18 +214,25 @@ func runChecks(path: String) throws -> Int32 {
     }
   }
 
-  for entry in night {
-    guard let row = entry.list, row.count == 3, let object = row[0].dictionary,
-      let date = object["date"]?.text
-    else {
-      throw Failure("night entry is malformed")
+  func checkParts(_ kind: String, _ entries: [JSON], _ parts: (PrayerOptions) throws -> [Date?]) throws {
+    for entry in entries {
+      guard let row = entry.list, let object = row.first?.dictionary, let date = object["date"]?.text else {
+        throw Failure("\(kind) entry is malformed")
+      }
+      let midnight = Double(try dayNumber(date)) * 86_400
+      let got = try parts(try options(object)).map { $0.map { ($0.timeIntervalSince1970 - midnight) / 60 } }
+      if got != row.dropFirst().map(\.number) {
+        failures.append("\(kind) \(object): expected \(row.dropFirst()), got \(got)")
+      }
     }
-    let parts = try PrayerCalculator.nightParts(try options(object))
-    let midnight = Double(try dayNumber(date)) * 86_400
-    let got = [parts.midnight, parts.lastThird].map { $0.map { ($0.timeIntervalSince1970 - midnight) / 60 } }
-    if got != [row[1].number, row[2].number] {
-      failures.append("night \(object): expected \(row[1]), \(row[2]), got \(got)")
-    }
+  }
+  try checkParts("night", night) {
+    let parts = try PrayerCalculator.nightParts($0)
+    return [parts.firstThird, parts.midnight, parts.lastThird, parts.lastSixth]
+  }
+  try checkParts("day", day) {
+    let parts = try PrayerCalculator.dayParts($0)
+    return [parts.quarter, parts.middle]
   }
 
   for entry in qibla {
@@ -254,7 +262,7 @@ func runChecks(path: String) throws -> Int32 {
   if !failures.isEmpty {
     print(failures.prefix(20).joined(separator: "\n"))
   }
-  let total = times.count + now.count + night.count + qibla.count + invalid.count
+  let total = times.count + now.count + night.count + day.count + qibla.count + invalid.count
   print("swift: \(total) cases, \(failures.count) failures")
   return failures.isEmpty ? 0 : 1
 }

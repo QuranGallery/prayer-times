@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { HIGH_LATITUDE_RULES } from '../dist/rules.js';
 import { EXAMPLES } from '../grounding/examples.mjs';
-import { render, VERDICTS } from '../scripts/grounding.mjs';
+import { render, renderCases, renderMethods, RESULTS, VERDICTS } from '../scripts/grounding.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const { sources, claims } = JSON.parse(read('grounding/claims.json'));
+const { topics, read: pagesRead } = JSON.parse(read('grounding/cases.json'));
+const cases = topics.flatMap((t) => t.cases);
 
 test("the engine gives the results printed in the books' worked examples", () => {
 	for (const { book, what, printed, engine, corrected = printed, within } of EXAMPLES)
@@ -48,6 +50,25 @@ test('a claim of support has a quote, and every quote has a source and a place',
 	}
 });
 
-test('grounding/README.md is up to date (npm run grounding)', () => {
+test('every case says what the books and the engine do, with quotes whose source and page are known', () => {
+	for (const { id, result, books, engine, quotes } of cases) {
+		assert.ok(RESULTS[result] && books && engine && quotes.length, id);
+		for (const q of quotes) assert.ok(sources[q.source]?.shamela && q.page && q.at && q.text && q.means, `${id}: ${q.source}`);
+	}
+	const ids = [...claims, ...cases].map((c) => c.id);
+	assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+	for (const r of pagesRead) assert.ok(sources[r.source] && r.what, r.source);
+});
+
+test('the grounding pages are up to date (npm run grounding), and links to them lead somewhere', () => {
 	assert.equal(read('grounding/README.md'), render(EXAMPLES));
+	assert.equal(read('grounding/CASES.md'), renderCases());
+	assert.equal(read('grounding/METHODS.md'), renderMethods());
+	const anchors = (path) => [...read(path).matchAll(/<a id="([^"]+)">/g)].map((m) => m[1]);
+	const targets = { 'README.md': anchors('grounding/README.md'), 'CASES.md': anchors('grounding/CASES.md') };
+	for (const page of ['README.md', 'grounding/README.md', 'grounding/CASES.md'])
+		for (const [, file, id] of read(page).matchAll(/\]\((?:grounding\/)?(README\.md|CASES\.md)?#([\w-]+)\)/g)) {
+			if (page === 'README.md' && !file) continue;
+			assert.ok(targets[file ?? page.split('/')[1]].includes(id), `${page}: ${file ?? ''}#${id}`);
+		}
 });

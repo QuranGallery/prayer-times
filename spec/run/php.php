@@ -64,19 +64,22 @@ foreach ($cases['now'] as [$options, $instant, $current, $following, $at]) {
     }
 }
 
-foreach ($cases['night'] as [$options, $middle, $last]) {
-    $total++;
-    try {
-        $parts = PrayerTimes::nightParts($options);
-        $midnight = (new DateTimeImmutable($options['date'] . ' 00:00:00', $utc))->getTimestamp();
-        foreach (['midnight' => $middle, 'lastThird' => $last] as $name => $minutes) {
-            $got = $parts[$name] === null ? null : ((int) $parts[$name]->format('U') - $midnight) / 60;
-            if ($got != $minutes || ($got === null) !== ($minutes === null)) {
-                $failures[] = 'night ' . json_encode($options) . " $name: expected " . json_encode($minutes) . ', got ' . json_encode($got);
+foreach (['night' => ['firstThird', 'midnight', 'lastThird', 'lastSixth'], 'day' => ['quarter', 'middle']] as $kind => $names) {
+    foreach ($cases[$kind] as $row) {
+        $total++;
+        $options = array_shift($row);
+        try {
+            $parts = $kind === 'night' ? PrayerTimes::nightParts($options) : PrayerTimes::dayParts($options);
+            $midnight = (new DateTimeImmutable($options['date'] . ' 00:00:00', $utc))->getTimestamp();
+            foreach (array_combine($names, $row) as $name => $minutes) {
+                $got = $parts[$name] === null ? null : ((int) $parts[$name]->format('U') - $midnight) / 60;
+                if ($got != $minutes || ($got === null) !== ($minutes === null)) {
+                    $failures[] = "$kind " . json_encode($options) . " $name: expected " . json_encode($minutes) . ', got ' . json_encode($got);
+                }
             }
+        } catch (Throwable $e) {
+            $failures[] = "$kind " . json_encode($options) . ': ' . get_class($e) . ': ' . $e->getMessage();
         }
-    } catch (Throwable $e) {
-        $failures[] = 'night ' . json_encode($options) . ': ' . get_class($e) . ': ' . $e->getMessage();
     }
 }
 

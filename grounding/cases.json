@@ -1,0 +1,1911 @@
+{
+	"topics": [
+		{
+			"title": "Dhuhr",
+			"cases": [
+				{
+					"id": "legal-noon",
+					"case": "How far past the meridian the sun must be",
+					"result": "you",
+					"books": "For the timekeepers noon is the sun’s centre on the meridian. Al-Ḥaṭṭāb says the noon of the law is when the whole disc has passed, about half a degree of the sky’s turning, or two minutes, later. Al-Dusūqī has the same half degree for sunset: the timekeepers’ sunset is the centre’s. Al-Nawawī and al-Ramlī do not give a number: what counts is what can be seen.",
+					"engine": "Sunset here is that of the whole disc, never of its centre. For Dhuhr the engine gives the astronomers’ noon, as the Fiqh Council defines it, and adds a margin only where the authority does. For al-Ḥaṭṭāb’s two minutes pass `adjustments: { dhuhr: 2 }`.",
+					"quotes": [
+						{
+							"source": "hattab",
+							"at": "1/383",
+							"page": 382,
+							"text": "فإن الزوال عند أهل الميقات يحصل بميل مركز الشمس عند خط وسط السماء، والزوال الشرعي إنما يحصل بميل قرص الشمس عن خط وسط السماء",
+							"means": "The timekeepers’ noon is the sun’s centre leaving mid-sky; the noon of the law is its disc leaving mid-sky."
+						},
+						{
+							"source": "hattab",
+							"at": "1/383",
+							"page": 382,
+							"text": "ويحصل الشرعي من ذلك كله بعد الاصطلاحي بنحو نصف درجة",
+							"means": "In each case the legal moment comes about half a degree after the technical one."
+						},
+						{
+							"source": "dusuqi",
+							"at": "1/178",
+							"page": 177,
+							"text": "والغروب الميقاتي قبل الشرعي بنصف درجة",
+							"means": "The timekeepers’ sunset is half a degree before the legal one."
+						},
+						{
+							"source": "nihaya",
+							"at": "1/363",
+							"page": 361,
+							"text": "لأن مواقيت الشرع مبنية على ما يدرك بالحس",
+							"means": "The times of the law rest on what the senses perceive."
+						}
+					]
+				},
+				{
+					"id": "no-noon-shadow",
+					"case": "Places where the shadow vanishes at noon, or hardly changes",
+					"result": "yes",
+					"books": "Within the tropics there are days without a noon shadow, and in some lands it barely shortens. So Dhuhr hangs on the sun passing mid-sky, not on watching a shadow grow.",
+					"engine": "Dhuhr is worked out from the meridian, so it is right there too.",
+					"quotes": [
+						{
+							"source": "kashshaf",
+							"at": "2/86",
+							"page": 639,
+							"text": "ولذلك أنيط الحكم بالزوال، دون زيادة الظل",
+							"means": "That is why the ruling hangs on the sun’s passing, not on the shadow’s growth."
+						}
+					]
+				},
+				{
+					"id": "dhuhr-congregation",
+					"case": "A mosque that waits for people prays Dhuhr later",
+					"result": "no",
+					"books": "Mālikīs: when the shadow has grown by a quarter of the object’s height, and up to a half in great heat. Al-Nawawī quotes al-Qāḍī Ḥusayn with the same quarter and half, as grades of merit.",
+					"engine": "This is about when to pray within the time, not when the time begins or ends, so there is no output for it. It is the ʿAṣr formula with 0.25 or 0.5 in place of 1.",
+					"quotes": [
+						{
+							"source": "sawi",
+							"at": "1/227",
+							"page": 225,
+							"text": "إلا الظهر لجماعة فلربع القامة، ويزاد لشدة الحر لنصفها",
+							"means": "Except Dhuhr in congregation: to a quarter of the height, and in great heat to half of it."
+						},
+						{
+							"source": "majmu",
+							"at": "3/24",
+							"page": 1154,
+							"text": "فوقت الفضيلة إذا صار ظل الشئ مثل ربعه والاختيار إذا صار مثل نصفه والجواز إذا صار ظله مثله",
+							"means": "Merit until the shadow is a quarter of the thing, choice until a half, permission until its full length."
+						}
+					]
+				},
+				{
+					"id": "heat",
+					"case": "In severe heat Dhuhr is delayed",
+					"result": "you",
+					"books": "All four schools have it, with conditions that differ. The Shāfiʿī limit is the middle of Dhuhr’s time; Ibn ʿUthaymīn says until near ʿAṣr. Friday prayer is not delayed.",
+					"engine": "It depends on the weather and the people. The middle of the time is halfway between `dhuhr` and `asr`, with `asr: 'standard'`.",
+					"quotes": [
+						{
+							"source": "nihaya",
+							"at": "1/377",
+							"page": 375,
+							"text": "ولا يجاوز به نصف الوقت",
+							"means": "It is not taken past half of the time."
+						},
+						{
+							"source": "uthaymin",
+							"at": "12/213",
+							"page": 4497,
+							"text": "يعني إلى قرب صلاة العصر",
+							"means": "That is, until close to the ʿAṣr prayer."
+						}
+					]
+				},
+				{
+					"id": "dhuhr-caution",
+					"case": "Finishing Dhuhr early enough for both opinions",
+					"result": "yes",
+					"books": "For Abū Ḥanīfa Dhuhr lasts until the shadow has grown by two lengths, for his two companions and the other schools by one. Ibn ʿĀbidīn: the cautious course is to pray Dhuhr before one length and ʿAṣr after two.",
+					"engine": "`asr: 'standard'` gives the first moment and `asr: 'hanafi'` the second.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "1/359",
+							"page": 354,
+							"text": "الاحتياط أن لا يؤخر الظهر إلى المثل، وأن لا يصلي العصر حتى يبلغ المثلين",
+							"means": "Caution is not to delay Dhuhr to one length, and not to pray ʿAṣr until it reaches two."
+						}
+					]
+				},
+				{
+					"id": "friday-before-noon",
+					"case": "Friday prayer before noon",
+					"result": "no",
+					"books": "In the Ḥanbalī school it is valid before the sun has passed. Al-Buhūtī lets it begin when the Eid prayer does; Ibn Qudāma only in the sixth hour of the day. The other schools begin it with Dhuhr.",
+					"engine": "A ruling of one school, on whose start its own books differ. The library gives Dhuhr only.",
+					"quotes": [
+						{
+							"source": "kashshaf",
+							"at": "3/332",
+							"page": 1374,
+							"text": "أي أول وقت الجمعة (أول وقت صلاة العيد نصا)",
+							"means": "The first time of Friday prayer is the first time of the Eid prayer, by an explicit text."
+						},
+						{
+							"source": "mughni",
+							"at": "2/264",
+							"page": 712,
+							"text": "وإن صلوا الجمعة قبل الزوال في الساعة السادسة، أجزأتهم",
+							"means": "If they pray Friday prayer before noon, in the sixth hour, it counts."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "ʿAṣr",
+			"cases": [
+				{
+					"id": "asr-preferred-end",
+					"case": "When the preferred time of ʿAṣr ends",
+					"result": "yes",
+					"books": "Two answers: when the shadow has grown by two lengths, or when the sunlight turns yellow. Mālikīs and Ibn Qudāma say the two are close. Until sunset ʿAṣr is still on time.",
+					"engine": "The first is what `asr: 'hanafi'` gives. For the yellowing we found no angle in any book.",
+					"quotes": [
+						{
+							"source": "hattab",
+							"at": "1/389",
+							"page": 388,
+							"text": "وروى ابن عبد الحكم عن مالك أن آخر وقتها أن يصير ظل كل شيء مثليه",
+							"means": "Ibn ʿAbd al-Ḥakam reports from Mālik that its last time is when everything’s shadow is twice its length."
+						},
+						{
+							"source": "kashshaf",
+							"at": "2/91",
+							"page": 644,
+							"text": "إلى أن يصير ظل الشيء مثليه، سوى ظل الزوال، إن كان",
+							"means": "Until the shadow is twice the thing, not counting the shadow at noon, if there is one."
+						},
+						{
+							"source": "majmu",
+							"at": "3/27",
+							"page": 1157,
+							"text": "ووقت الاختيار إلى أن يصير مثلين والجواز بلا كراهة إلى اصفرار الشمس",
+							"means": "The time of choice is until two lengths; without dislike it is permitted until the sun yellows."
+						},
+						{
+							"source": "mughni",
+							"at": "1/273",
+							"page": 271,
+							"text": "أن آخره ما لم تصفر الشمس. وهي أصح عنه",
+							"means": "Its end is so long as the sun has not yellowed, and that is the sounder report from Aḥmad."
+						}
+					]
+				},
+				{
+					"id": "yellowing",
+					"case": "How the yellowing is recognised",
+					"result": "you",
+					"books": "On the ground and walls, not on the disc (Mālikīs); when the eye can rest on the disc (the soundest Ḥanafī view); or when less than a spear’s length is left before sunset.",
+					"engine": "A sign for the eye. No book we read gives it, or the spear, as an angle.",
+					"quotes": [
+						{
+							"source": "hattab",
+							"at": "1/389",
+							"page": 388,
+							"text": "وصفرتها إنما تعتبر في الأرض والجدر لا في عين الشمس",
+							"means": "Its yellowness is judged on the ground and walls, not on the sun itself."
+						},
+						{
+							"source": "radd",
+							"at": "1/367",
+							"page": 362,
+							"text": "(ما لم يتغير ذكاء) بأن لا تحار العين فيها في الأصح",
+							"means": "As long as the sun has not changed: changed means the eye is no longer dazzled by it, in the soundest view."
+						},
+						{
+							"source": "radd",
+							"at": "1/368",
+							"page": 363,
+							"text": "وقيل حد التغير أن يبقى للغروب أقل من رمح",
+							"means": "Some say the limit is that less than a spear is left before sunset."
+						}
+					]
+				},
+				{
+					"id": "shared-moment",
+					"case": "Dhuhr and ʿAṣr sharing a few minutes",
+					"result": "you",
+					"books": "Mālikīs: a span as long as one of the two prayers belongs to both. Whether it lies before or after one length is disputed, and some of them deny it.",
+					"engine": "The engine gives the moment itself.",
+					"quotes": [
+						{
+							"source": "dusuqi",
+							"at": "1/177",
+							"page": 176,
+							"text": "(واشتركا) أي الظهر والعصر (بقدر إحداهما)",
+							"means": "The two share, Dhuhr and ʿAṣr, as much time as one of them takes."
+						}
+					]
+				},
+				{
+					"id": "short-dhuhr",
+					"case": "Near the poles ʿAṣr can come minutes after Dhuhr",
+					"result": "yes",
+					"books": "The Kuwaiti Encyclopaedia says its editors found no text by the jurists on this.",
+					"engine": "The shadow is followed, however soon it comes. Where nothing casts a shadow see [ʿAṣr without a shadow](README.md#asr-no-shadow).",
+					"quotes": [
+						{
+							"source": "mawsua",
+							"at": "7/190",
+							"page": 4314,
+							"text": "فلم نجد في كتب الفقهاء نصا على حكم هذه المسألة",
+							"means": "We found no text in the books of the jurists on the ruling of this question."
+						}
+					]
+				},
+				{
+					"id": "feet",
+					"case": "Measuring the shadow with your own feet",
+					"result": "yes",
+					"books": "The old way: measure your shadow at noon with your feet; ʿAṣr is when it has grown by your height, counted as 7, 6⅔ or 6½ feet. Al-Buhūtī gives the noon shadow in Syria and Iraq by month: 1⅓ feet in mid-June, 10⅙ in mid-December.",
+					"engine": "His two extremes fit latitude 33.5°: the sun’s height there gives 1.2 and 10.2 feet.",
+					"quotes": [
+						{
+							"source": "hattab",
+							"at": "1/384",
+							"page": 383,
+							"text": "وإذا أردت آخر وقت الظهر فلتزد على ما كلته سبعة أقدام",
+							"means": "For the end of Dhuhr add seven feet to what you measured."
+						},
+						{
+							"source": "kashshaf",
+							"at": "2/87",
+							"page": 640,
+							"text": "وطول الإنسان ستة أقدام وثلثان بقدمه تقريبا",
+							"means": "A person is about six and two thirds of their own feet tall."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Sunset and Maghrib",
+			"cases": [
+				{
+					"id": "mountains",
+					"case": "A town among mountains",
+					"result": "you",
+					"books": "The sun going behind a mountain is not sunset. Al-Ḥaṭṭāb: it must have set for those on the summits, and what is relied on is the dark of night rising in the east. Al-Nawawī: until no ray is left on walls and peaks.",
+					"engine": "The calculated sunset ignores the mountain, which is right. For the summits as well, pass their height above the town as `height`; `sunrise` then comes earlier too.",
+					"quotes": [
+						{
+							"source": "hattab",
+							"at": "1/392",
+							"page": 391,
+							"text": "ولا عبرة بمغيب قرصها عمن في الأرض حتى تغيب عمن في رءوس الجبال والمعتمد في ذلك إنما هو إقبال ظلمة الليل من جهة المشرق",
+							"means": "Its disc vanishing for those on the ground does not count until it has set for those on the mountain tops; what is relied on is night’s darkness coming from the east."
+						},
+						{
+							"source": "majmu",
+							"at": "3/29",
+							"page": 1159,
+							"text": "وأما في العمران وقلل الجبال فالاعتبار بان لا يرى شئ من شعاعها على الجدران وقلل الجبال ويقبل الظلام من المشرق",
+							"means": "In towns and mountains what counts is that none of its rays is seen on walls and summits, and darkness comes from the east."
+						}
+					]
+				},
+				{
+					"id": "maghrib-end",
+					"case": "When Maghrib ends",
+					"result": "yes",
+					"books": "At the end of twilight for most. By another view, the well-known one of the Mālikīs and the later one of al-Shāfiʿī, it lasts only as long as it takes to prepare and pray. Al-Nawawī prefers the first.",
+					"engine": "`prayerAt` keeps Maghrib until ʿIshāʾ. The short span depends on the person.",
+					"quotes": [
+						{
+							"source": "kashshaf",
+							"at": "2/94",
+							"page": 647,
+							"text": "إلى مغيب الشفق الأحمر",
+							"means": "Until the red twilight has gone."
+						},
+						{
+							"source": "dusuqi",
+							"at": "1/177",
+							"page": 176,
+							"text": "وهو مضيق (يقدر بفعلها) ثلاث ركعات (بعد) تحصيل (شروطها)",
+							"means": "It is narrow: as long as it takes to pray its three rakʿas after meeting its conditions."
+						},
+						{
+							"source": "majmu",
+							"at": "3/31",
+							"page": 1161,
+							"text": "فهو إذا غربت الشمس ومضى قدر طهارة وستر العورة وأذان وإقامة وخمس ركعات",
+							"means": "When the sun has set and enough time has passed for washing, covering, the two calls and five rakʿas."
+						}
+					]
+				},
+				{
+					"id": "sun-returns",
+					"case": "The sun is seen again after it has set",
+					"result": "you",
+					"books": "Going west fast enough, or up. Shāfiʿīs: it is day again; Maghrib is repeated and the fast is not over. The Saudi Standing Committee and Ibn ʿUthaymīn: whoever broke the fast on the ground after a real sunset owes nothing more. Ḥanafīs discuss the sun brought back by a miracle, and report both answers; to apply that to travel is our step, not theirs.",
+					"engine": "The library gives the times of a place and height; it does not know what you have already prayed.",
+					"quotes": [
+						{
+							"source": "nihaya",
+							"at": "1/367",
+							"page": 365,
+							"text": "ولو غربت الشمس في بلد فصلى المغرب ثم سافر إلى بلد آخر فوجد الشمس لم تغرب فيه وجب عليه إعادة المغرب",
+							"means": "If the sun set in one town and he prayed Maghrib, then travelled to another where it had not set, he must repeat Maghrib."
+						},
+						{
+							"source": "committee1",
+							"at": "10/296",
+							"page": 7428,
+							"text": "فمن غربت عليه الشمس في مطار الظهران مثلا أفطر أو صلى المغرب وأقلعت به الطائرة متجهة إلى الغرب ورأى الشمس بعد باقية فلا يلزمه الإمساك، ولا إعادة صلاة المغرب",
+							"means": "Whoever had sunset at Dhahran airport, say, broke the fast or prayed Maghrib, then flew west and saw the sun still up, need not fast on or repeat Maghrib."
+						},
+						{
+							"source": "uthaymin",
+							"at": "19/333",
+							"page": 7599,
+							"text": "لا يلزمه الإمساك، لأنه أفطر بدليل شرعي وهو غروب الشمس",
+							"means": "He need not fast on, because he broke it by a sign of the law, the setting of the sun."
+						},
+						{
+							"source": "radd",
+							"at": "1/361",
+							"page": 356,
+							"text": "ويلزم على الأول بطلان صوم من أفطر قبل ردها وبطلان صلاته المغرب لو سلمنا عود الوقت بعودها للكل",
+							"means": "By the first view the fast of one who broke it before its return is void, and so is the Maghrib prayed, if we grant that the time returns with it for all."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Twilight and ʿIshāʾ",
+			"cases": [
+				{
+					"id": "red-white",
+					"case": "Red twilight or white",
+					"result": "yes",
+					"books": "Most: the red. Abū Ḥanīfa: the white after it, three degrees later, which the Encyclopaedia counts as 12 minutes. Those are degrees of the sky’s turning, not of the sun’s depth.",
+					"engine": "It is part of each method’s angle. With parameters of your own, choose `ishaAngle`.",
+					"quotes": [
+						{
+							"source": "mawsua",
+							"at": "7/175",
+							"page": 4284,
+							"text": "والفرق بين الشفقين يقدر بثلاث درجات، وهي تعدل اثنتي عشرة دقيقة",
+							"means": "The two twilights are taken to differ by three degrees, which equal twelve minutes."
+						},
+						{
+							"source": "radd",
+							"at": "1/359",
+							"page": 354,
+							"text": "أن التفاوت بين الفجرين وكذا بين الشفقين الأحمر والأبيض إنما هو بثلاث درج",
+							"means": "The two dawns differ by three degrees, and so do the red and the white twilight."
+						},
+						{
+							"source": "nihaya",
+							"at": "1/369",
+							"page": 367,
+							"text": "وينبغي ندب تأخيرها لزوال الأصفر ونحوه خروجا من خلاف من أوجبه",
+							"means": "It should be recommended to wait until the yellow has gone too, to be clear of the view that requires it."
+						}
+					]
+				},
+				{
+					"id": "twilight-degrees",
+					"case": "Twilight as a fixed stretch of time",
+					"result": "no",
+					"books": "Timekeepers used 20 degrees of the sky’s turning, 80 minutes, after sunset. Ibn Ḥajar, as al-Bujayrimī quotes him: the red may be seen to go earlier than that; the ḥadīths favour what is seen, the practice of all favours the figure. Al-Bujayrimī’s gloss decides for what is seen. Al-Nawawī passes on, without a name, a twelfth of the night.",
+					"engine": "Such figures were rules of thumb for one place. A fixed interval is used only where an authority does so itself.",
+					"quotes": [
+						{
+							"source": "bujayrimi",
+							"at": "1/392",
+							"page": 388,
+							"text": "والمعتمد أن العبرة بالشفق لا بالدرج ولا يعمل بقولهم",
+							"means": "What is relied on is the twilight, not the degrees, and one does not act on what they say."
+						},
+						{
+							"source": "majmu",
+							"at": "3/41",
+							"page": 1171,
+							"text": "قيل إن ما بين المغرب والعشاء نصف سدس الليل فإن طال الليل طال نصف السدس وإن قصر قصر",
+							"means": "It is said that between Maghrib and ʿIshāʾ is half a sixth of the night, longer or shorter as the night is."
+						}
+					]
+				},
+				{
+					"id": "isha-end",
+					"case": "When ʿIshāʾ ends",
+					"result": "yes",
+					"books": "Preferred until a third of the night in all four schools, or until half of it by another view in each. After that it is still on time until dawn by the main view. Al-Iṣṭakhrī counts it as missed once the preferred time is over; Ibn ʿUthaymīn ends it at the middle of the night, and the Standing Committee says to pray it before then. Ḥanafīs call it disliked past half of the night.",
+					"engine": "`nightParts` gives `firstThird` and `midnight`; the last end is the next Fajr.",
+					"quotes": [
+						{
+							"source": "majmu",
+							"at": "3/39",
+							"page": 1169,
+							"text": "إذا ذهب وقت الاختيار فاتت العشاء ويأثم بتركها وتصير قضاء",
+							"means": "(Al-Iṣṭakhrī) When the chosen time is gone, ʿIshāʾ is missed; one sins by leaving it, and it becomes a late prayer."
+						},
+						{
+							"source": "committee1",
+							"at": "6/131",
+							"page": 4149,
+							"text": "وإذا غاب الشفق دخل وقت العشاء ووجب عليه أداؤها في وقتها قبل انتهاء منتصف الليل",
+							"means": "When twilight ends the time of ʿIshāʾ has come, and it must be prayed in its time, before the middle of the night is over."
+						},
+						{
+							"source": "radd",
+							"at": "1/367",
+							"page": 362,
+							"text": "(و) تأخير (عشاء إلى ثلث الليل) قيده في الخانية وغيرها بالشتاء، أما الصيف فيندب تعجيلها",
+							"means": "Delaying ʿIshāʾ to a third of the night; some limit this to winter, and in summer it is better early."
+						},
+						{
+							"source": "hattab",
+							"at": "1/398",
+							"page": 397,
+							"text": "فمشهور المذهب أنه إلى ثلث الليل كما جاء في حديث عمر",
+							"means": "The well-known view of the school is until a third of the night, as in the ḥadīth of ʿUmar."
+						},
+						{
+							"source": "nihaya",
+							"at": "1/371",
+							"page": 369,
+							"text": "(والاختيار أن لا تؤخر عن ثلث الليل)",
+							"means": "The choice is not to delay it past a third of the night."
+						},
+						{
+							"source": "kashshaf",
+							"at": "2/96",
+							"page": 649,
+							"text": "(وآخر وقتها المختار: إلى ثلث الليل) الأول، نص عليه",
+							"means": "Its chosen time lasts until the first third of the night; he stated it."
+						},
+						{
+							"source": "bahr",
+							"at": "1/260",
+							"page": 259,
+							"text": "وأفاد أن التأخير إلى نصف الليل ليس بمستحب وقالوا إنه مباح وإلى ما بعده مكروه",
+							"means": "Delaying to half the night is not recommended; they say it is permitted, and past that disliked."
+						},
+						{
+							"source": "uthaymin",
+							"at": "12/210",
+							"page": 4494,
+							"text": "لأن آخر صلاة العشاء هو نصف الليل",
+							"means": "Because the end of the ʿIshāʾ prayer is the middle of the night."
+						}
+					]
+				},
+				{
+					"id": "hidden-twilight",
+					"case": "Twilight hidden by walls or mountains",
+					"result": "you",
+					"books": "Ibn Qudāma: where the horizon is hidden, wait until the white has gone, to be sure the red has.",
+					"engine": "The calculated angle does not depend on what hides the horizon.",
+					"quotes": [
+						{
+							"source": "mughni",
+							"at": "1/278",
+							"page": 276,
+							"text": "وإن كان في مكان يستتر عنه الأفق بالجدران والجبال، استظهر حتى يغيب البياض",
+							"means": "Where walls and mountains hide the horizon, one waits until the white has gone, to be sure."
+						}
+					]
+				},
+				{
+					"id": "isha-ramadan-minutes",
+					"case": "ʿIshāʾ half an hour later in Ramadan",
+					"result": "yes",
+					"books": "Al-ʿArʿūr reports the reason given for it, that people need time between breaking the fast and ʿIshāʾ, and rejects it: the call stays at its time, the calendar is not changed, and the mosque waits as long as people need.",
+					"engine": "With `umm-al-qura` it begins on the evening of 1 Ramadan, the first day of fasting, not the evening before. It is that authority’s practice; `ramadan: false` leaves it out. See [ʿIshāʾ at fixed minutes](README.md#isha-minutes).",
+					"quotes": [
+						{
+							"source": "arur",
+							"at": "p. 10",
+							"page": 10,
+							"text": "بدعوى أن الناس يحتاجون إلى وقت بين إفطارهم وصلاة العشاء",
+							"means": "On the claim that people need time between breaking the fast and the ʿIshāʾ prayer."
+						},
+						{
+							"source": "arur",
+							"at": "p. 11",
+							"page": 11,
+							"text": "أن يبقى أذان العشاء في وقته، ولا يغير في التقويم أبدا، وتؤخر الإقامة على قدر مصلحة الناس",
+							"means": "That the ʿIshāʾ call stays at its time, the calendar is never changed, and the start of the prayer is delayed as far as is good for the people."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Dawn and Fajr",
+			"cases": [
+				{
+					"id": "true-dawn",
+					"case": "True dawn and false dawn",
+					"result": "yes",
+					"books": "Only the light that spreads along the horizon counts. The false dawn stands upright and fades. The books do not agree how far apart they are: three degrees of turning (12 minutes), about an hour or three quarters of one (al-Ghāmidī), or the false one rises with a seventh of the night left.",
+					"engine": "A Fajr angle stands for the true dawn. The false one has no output, since nothing depends on it except a dislike of praying ʿIshāʾ so late.",
+					"quotes": [
+						{
+							"source": "mughni",
+							"at": "1/279",
+							"page": 277,
+							"text": "وأما الفجر الأول، فهو البياض المستدق صعدا من غير اعتراض، فلا يتعلق به حكم",
+							"means": "The first dawn is the thin whiteness that goes upward without spreading; no ruling hangs on it."
+						},
+						{
+							"source": "ghamidi",
+							"at": "p. 22",
+							"page": 18,
+							"text": "أن الفجر الكاذب يخرج قبل الفجر الصادق بنحو ساعة، أو ساعة، إلا ربعا، أو قريبا من ذلك",
+							"means": "The false dawn comes about an hour before the true one, or an hour less a quarter, or near that."
+						},
+						{
+							"source": "mawsua",
+							"at": "7/171",
+							"page": 4277,
+							"text": "والفرق بين الفجرين مقدر بثلاث درجات",
+							"means": "The two dawns are taken to differ by three degrees."
+						},
+						{
+							"source": "bujayrimi",
+							"at": "1/394",
+							"page": 390,
+							"text": "وهو يطلع إذا بقي من الليل السبع",
+							"means": "The false dawn rises when a seventh of the night is left."
+						}
+					]
+				},
+				{
+					"id": "fajr-first-light",
+					"case": "First light, or light that has spread",
+					"result": "yes",
+					"books": "Ibn ʿĀbidīn reports both, for the fast and the prayer: the first is safer, the second easier. Al-Nawawī: a prayer in a dawn no eye could yet see is not valid.",
+					"engine": "The angle marks the first light by the authority’s judgement. Which angle that is remains disputed: see [Fajr](README.md#fajr).",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "2/371",
+							"page": 1027,
+							"text": "وهل المراد أول زمان الطلوع أو انتشار الضوء؟ فيه خلاف كالخلاف في الصلاة والأول أحوط والثاني أوسع",
+							"means": "Is the first moment of its rising meant, or the light’s spreading? It is disputed, as for the prayer; the first is more cautious, the second wider."
+						},
+						{
+							"source": "majmu",
+							"at": "3/21",
+							"page": 1151,
+							"text": "لكن في وقت لا يتصور أن يبين الفجر للناظر لم تصح الصبح",
+							"means": "But at a time when dawn could not appear to an observer, Ṣubḥ is not valid."
+						}
+					]
+				},
+				{
+					"id": "isfar",
+					"case": "When the preferred time of Fajr ends",
+					"result": "you",
+					"books": "At full brightness, when faces are seen clearly and the stars have gone, or at sunrise. Ḥanafīs prefer to pray in the brightness, others in the dark.",
+					"engine": "No book we read gives an angle for that brightness. The end is `sunrise`.",
+					"quotes": [
+						{
+							"source": "sawi",
+							"at": "1/227",
+							"page": 225,
+							"text": "الذي تظهر فيه الوجوه ظهورا بينا وتختفي فيه النجوم",
+							"means": "In which faces show clearly and the stars disappear."
+						},
+						{
+							"source": "hattab",
+							"at": "1/399",
+							"page": 398,
+							"text": "فقيل: للإسفار الأعلى، وقيل: طلوع الشمس",
+							"means": "Some say until the greatest brightness, some until sunrise."
+						}
+					]
+				},
+				{
+					"id": "first-call",
+					"case": "The call before dawn",
+					"result": "yes",
+					"books": "Fajr is the only prayer that may be called before its time. From when: half the night (the soundest Shāfiʿī view, and the Ḥanbalī one), the last sixth, or the last seventh. Al-Buhūtī halves the night to sunrise here. Abū Ḥanīfa allows no call before dawn.",
+					"engine": "`nightParts` gives `midnight` and `lastSixth`, counted to dawn.",
+					"quotes": [
+						{
+							"source": "majmu",
+							"at": "3/88",
+							"page": 1218,
+							"text": "أصحها وقول أكثر أصحابنا وبه قطع معظم العراقيين يدخل وقت اذانها من نصف الليل",
+							"means": "The soundest, and the view of most of us, is that its call may be given from half the night."
+						},
+						{
+							"source": "nihaya",
+							"at": "1/419",
+							"page": 417,
+							"text": "واختير تحديده بالسحر وهو السدس الأخير",
+							"means": "It has been preferred to limit it to the saḥar, which is the last sixth."
+						},
+						{
+							"source": "kashshaf",
+							"at": "2/66",
+							"page": 619,
+							"text": "(والليل هنا ينبغي أن يكون أوله غروب الشمس، وآخره طلوعها",
+							"means": "The night here should begin at sunset and end at sunrise."
+						}
+					]
+				},
+				{
+					"id": "no-sight",
+					"case": "No dawn to be seen: city light, moonlight, haze",
+					"result": "you",
+					"books": "Moonlight hardly affects the true dawn (al-Ghāmidī). Where electric light hides the dawn, Ibn ʿUthaymīn says to go by what one thinks most likely: note when the sun rose the day before, and stop eating an hour and a half before that.",
+					"engine": "The calculation gives the dawn as if nothing hid it, by date and place, so it needs no such rule. We found no book that moves a calculated dawn for haze or city light.",
+					"quotes": [
+						{
+							"source": "uthaymin",
+							"at": "19/317",
+							"page": 7585,
+							"text": "لأن الغالب أن بين طلوع الفجر وطلوع الشمس ساعة ونصف ساعة",
+							"means": "Because between dawn and sunrise there is mostly an hour and a half."
+						},
+						{
+							"source": "ghamidi",
+							"at": "p. 22",
+							"page": 18,
+							"text": "أما الفجر الصادق فإن تأثير ضوء القمر عليه محدود وضعيف",
+							"means": "As for the true dawn, moonlight affects it little."
+						}
+					]
+				},
+				{
+					"id": "early-calendars",
+					"case": "Printed calendars that are early at Fajr",
+					"result": "you",
+					"books": "Ibn ʿUthaymīn: Umm al-Qurā was, in his time, five minutes early at Fajr all year. Al-Ghāmidī reports claims of 20 to 30 minutes. The Standing Committee knows of no error in it. In Egypt the same claim, 20 minutes, was examined in 1981 by a committee of astronomers for the Muftī: it found the way Egypt calculates sound.",
+					"engine": "Each method gives its authority’s times as they are. We do not correct them. Umm al-Qurā itself has since moved its Fajr from 19° to 18.5°, and `umm-al-qura` follows that by date.",
+					"quotes": [
+						{
+							"source": "uthaymin",
+							"at": "12/229",
+							"page": 4513,
+							"text": "فيه تقديم خمس دقائق في آذان الفجر على مدار السنة",
+							"means": "In it the Fajr call is five minutes early, all year round."
+						},
+						{
+							"source": "iftacases",
+							"at": "1/71",
+							"page": 71,
+							"text": "الأسلوب المتبع فى حساب مواقيت الصلاة فى جمهورية مصر العربية يتفق من الناحية الشرعية والفلكية مع رأى قدامى علماء الفلك المسلمين",
+							"means": "The way prayer times are calculated in Egypt agrees, in law and in astronomy, with the view of the early Muslim astronomers."
+						},
+						{
+							"source": "committee2",
+							"at": "5/66",
+							"page": 2630,
+							"text": "لأنه تقويم معتبر في المملكة، ولا نعلم عليه خطأ",
+							"means": "Because it is a recognised calendar in the Kingdom, and we know of no error in it."
+						},
+						{
+							"source": "ghamidi",
+							"at": "p. 32",
+							"page": 28,
+							"text": "الفجر الصادق يكون بعد وقت الأذان المحدد في التقاويم",
+							"means": "True dawn comes after the time of the call set in the calendars."
+						}
+					]
+				},
+				{
+					"id": "astronomers-twilights",
+					"case": "Astronomical, nautical and civil twilight",
+					"result": "yes",
+					"books": "The Standing Committee: these three have no standing in the law, which knows only the light on the horizon.",
+					"engine": "No angle is offered because it is one of those three.",
+					"quotes": [
+						{
+							"source": "committee1",
+							"at": "6/128",
+							"page": 4143,
+							"text": "وليس لتقسيم الفجر إلى ما ذكر من الأقسام أصل شرعي",
+							"means": "Dividing dawn into those kinds has no basis in the law."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Fasting",
+			"cases": [
+				{
+					"id": "legal-midday",
+					"case": "Until when a fast can be intended",
+					"result": "yes",
+					"books": "Ḥanafīs: for Ramadan, a voluntary fast or a vow for a set day, until the middle of the day that runs from dawn to sunset. It is always before Dhuhr, by half the time from dawn to sunrise. Other schools want the intention for Ramadan at night.",
+					"engine": "`dayParts` gives it as `middle`. The intention must come before it.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "2/377",
+							"page": 1033,
+							"text": "المراد بها نصف النهار الشرعي والنهار الشرعي من استطارة الضوء في أفق المشرق إلى غروب الشمس والغاية غير داخلة في المغيا",
+							"means": "It means half the legal day, which runs from the light’s spreading in the east until sunset; the limit itself is not included."
+						},
+						{
+							"source": "radd",
+							"at": "2/377",
+							"page": 1033,
+							"text": "أن كل قطر نصف نهاره قبل زواله بنصف حصة فجره",
+							"means": "In every land the middle of its day is before its noon by half the length of its dawn."
+						},
+						{
+							"source": "mawsua",
+							"at": "28/88",
+							"page": 17496,
+							"text": "إلى أن آخر وقت نية صوم التطوع الضحوة الكبرى",
+							"means": "That the last time to intend a voluntary fast is the greater forenoon."
+						}
+					]
+				},
+				{
+					"id": "suhoor-time",
+					"case": "When the time of suḥūr begins",
+					"result": "yes",
+					"books": "Al-Nawawī: at half the night. Ibn ʿĀbidīn: saḥar is the last sixth. Later is better, as long as dawn is certainly not in.",
+					"engine": "`nightParts` gives `midnight` and `lastSixth`; `suhoorEnd` is the end.",
+					"quotes": [
+						{
+							"source": "majmu",
+							"at": "6/360",
+							"page": 3266,
+							"text": "وقت السحور بين نصف الليل وطلوع الفجر",
+							"means": "The time of suḥūr is between half the night and dawn."
+						},
+						{
+							"source": "radd",
+							"at": "2/419",
+							"page": 1075,
+							"text": "وهو اسم للمأكول في السحر وهو السدس الأخير من الليل",
+							"means": "It is the name for what is eaten in the saḥar, the last sixth of the night."
+						}
+					]
+				},
+				{
+					"id": "imsak-minutes",
+					"case": "An imsāk some minutes before Fajr",
+					"result": "option",
+					"books": "An Egyptian mufti puts the fifty verses of the ḥadīth at about ten minutes and recommends leaving them. Ibn ʿUthaymīn calls a printed imsāk an innovation: one eats until dawn.",
+					"engine": "There is no imsāk unless you pass `imsakMinutes`.",
+					"quotes": [
+						{
+							"source": "iftacases",
+							"at": "1/101",
+							"page": 101,
+							"text": "قدر قراءة خمسين آية ويقدر ذلك زمنا بعشر دقائق تقريبا",
+							"means": "As long as reading fifty verses, which is about ten minutes."
+						},
+						{
+							"source": "uthaymin",
+							"at": "19/291",
+							"page": 7563,
+							"text": "هذا من البدع، وليس له أصل من السنة",
+							"means": "This is an innovation, with no basis in the Sunna."
+						}
+					]
+				},
+				{
+					"id": "fast-doubt",
+					"case": "In doubt about dawn or sunset",
+					"result": "yes",
+					"books": "In doubt at dawn, it is still night; in doubt at sunset, it is still day. So one may eat until dawn is clear (Mālik disagrees), and does not break the fast until sunset is sure or likely, whatever the call.",
+					"engine": "`suhoorEnd` is rounded down. For breaking the fast use `maghrib`, not `sunset`: it carries the authority’s margin.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "2/407",
+							"page": 1063,
+							"text": "لو شك في الغروب لا يحل له الفطر؛ لأن الأصل بقاء النهار",
+							"means": "In doubt about sunset he may not break the fast, for the day is presumed to last."
+						},
+						{
+							"source": "majmu",
+							"at": "6/306",
+							"page": 3212,
+							"text": "ولو شك في طلوع الفجر جاز له الأكل والشرب والجماع وغيرها بلا خلاف حتى يتحقق الفجر",
+							"means": "In doubt about dawn he may eat, drink and so on, without dispute, until dawn is certain."
+						}
+					]
+				},
+				{
+					"id": "long-fast",
+					"case": "Very long days",
+					"result": "yes",
+					"books": "Wherever day and night follow each other within 24 hours, the fast is from dawn to sunset, however long (Standing Committee, Senior Scholars, Ibn ʿUthaymīn). Whoever is harmed may break it and make it up. Two Egyptian muftis instead allowed fasting as many hours as Makka or a moderate land.",
+					"engine": "The engine gives the real sunset. It does not offer the shorter fast, because the councils quoted here reject it. Ask a scholar if you cannot fast so long.",
+					"quotes": [
+						{
+							"source": "committee1",
+							"at": "6/135",
+							"page": 4154,
+							"text": "ما دام النهار يتمايز في بلادهم من الليل وكان مجموع زمانهما أربعا وعشرين ساعة",
+							"means": "As long as day differs from night in their land and the two together make 24 hours."
+						},
+						{
+							"source": "uthaymin",
+							"at": "19/309",
+							"page": 7579,
+							"text": "لكن لو شق الصوم في الأيام الطويلة مشقة غير محتملة",
+							"means": "But if fasting on the long days is an unbearable hardship."
+						},
+						{
+							"source": "iftacases",
+							"at": "1/133",
+							"page": 133,
+							"text": "إلى صوم عدد الساعات التى يصومها المسلمون فى مكة أو المدينة، على أن يبدأ الصوم من طلوع الفجر الصادق حسب موقعهم على الأرض",
+							"means": "To fast as many hours as Muslims in Makka or Madina, beginning at true dawn where they are."
+						}
+					]
+				},
+				{
+					"id": "very-short-night",
+					"case": "A night too short to eat in",
+					"result": "you",
+					"books": "If only the meal or Maghrib fits, one eats and makes up the prayer. If not even the meal fits, the length of the night is borrowed from the nearest land. Ibn ʿĀbidīn lists the options and leaves it open.",
+					"engine": "No book gives a number of minutes, so there is no warning. Compare `sunset` with the next `suhoorEnd`.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "1/366",
+							"page": 361,
+							"text": "إذا كان يطلع الفجر عندهم كما تغيب الشمس أو بعده بزمان لا يقدر فيه الصائم على أكل ما يقيم بنيته",
+							"means": "If dawn comes as the sun sets, or so soon after that the faster cannot eat enough to live on."
+						},
+						{
+							"source": "nihaya",
+							"at": "1/369",
+							"page": 367,
+							"text": "أو أكل الصائم قدم أكله وقضى المغرب فيما يظهر",
+							"means": "Or for the faster’s meal: he eats first and makes up Maghrib, as it seems."
+						},
+						{
+							"source": "academy",
+							"at": "3/1204",
+							"page": 2428,
+							"text": "فأفتاهم فقهاء بخارى بالاشتغال بالفطر، وتفويت الصلاة لأن مصلحة الأجساد مقدمة على العبادات",
+							"means": "The jurists of Bukhārā told them to eat and let the prayer pass, since the body’s need comes first."
+						}
+					]
+				},
+				{
+					"id": "fast-travel",
+					"case": "Travelling to a place on another day of the month",
+					"result": "you",
+					"books": "If each town has its own ruling, one follows the place one arrives in, fasting on with its people or keeping Eid with them. If a sighting anywhere counts for all, it does not arise.",
+					"engine": "The library knows no moon sighting. Times follow the place and date you pass.",
+					"quotes": [
+						{
+							"source": "majmu",
+							"at": "6/275",
+							"page": 3181,
+							"text": "يلزمه إمساك بقية يومه إذا قلنا لكل بلد حكم نفسه",
+							"means": "He must fast the rest of the day, if we say each town has its own ruling."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Nights without darkness, and days without a sunset",
+			"cases": [
+				{
+					"id": "last-distinct",
+					"case": "Going by the last days on which twilight still ended",
+					"result": "option",
+					"books": "The Fiqh Council’s decision of 1402 AH: where evening twilight runs into dawn, ʿIshāʾ, imsāk and Fajr follow the last period in which the two could be told apart. In 1406 it decided on latitude 45° instead for 48° to 66°, and in 1428 it affirmed both. Ibn ʿUthaymīn says the same for places where the sun stays up or down for part of the year.",
+					"engine": "On the last such night both signs come close to the middle of the night, at 43 to 50 % of it. So `middle-of-night` comes near this rule: mostly within half an hour, and within 45 minutes on every night we compared (latitudes 48.6° to 65.5°, angles 15° to 19.5°). Where the sun does not set at all, no rule of ours goes by the last normal day; `nearest-latitude` goes by 45° instead.",
+					"quotes": [
+						{
+							"source": "council5",
+							"at": "decision 3, second",
+							"page": 8353,
+							"text": "ففي هذه الجهات يقدر وقت العشاء الآخرة والإمساك في الصوم، ووقت صلاة الفجر، بحسب آخر فترة يتمايز فيها الشفقان",
+							"means": "In these places ʿIshāʾ, the start of the fast and Fajr are estimated by the last period in which the two twilights were distinct."
+						},
+						{
+							"source": "ghamidi",
+							"at": "p. 30",
+							"page": 26,
+							"text": "يؤكد المجلس على ما جاء في القرار الثالث في دورته الخامسة، والقرار السادس في دورته التاسعة",
+							"means": "The Council affirms decision 3 of its fifth session and decision 6 of its ninth."
+						},
+						{
+							"source": "uthaymin",
+							"at": "12/240",
+							"page": 4524,
+							"text": "فتقدر أوقات الصلاة بقدرها في آخر يوم قبل استمرار الليل في الأربع والعشرين ساعة أو النهار",
+							"means": "The prayers are estimated as on the last day before night, or day, lasted all 24 hours."
+						}
+					]
+				},
+				{
+					"id": "minutes-or-share",
+					"case": "Borrowing twilight from the nearest land: its minutes, or its share of the night",
+					"result": "option",
+					"books": "Al-Ramlī takes the minutes twilight lasts there. Ibn Ḥajar and al-Ḥalabī do too, unless they would run past dawn; then they take its share of the night. Al-Shabrāmallisī prefers Ibn Ḥajar’s answer for that case. An example in al-Bujayrimī: a night of 20 degrees here, 80 there, twilight 20 there: ʿIshāʾ after a quarter of the night, 5 degrees.",
+					"engine": "`nearest-latitude` takes the share, as the Fiqh Council does. `nearest-latitude-minutes` takes the minutes, and the share where ʿIshāʾ and Fajr would then meet. On a night when the minutes only just fit, almost no time may be left between the two; `ishaRoom` asks for more where ʿIshāʾ is found by an angle.",
+					"quotes": [
+						{
+							"source": "nihaya",
+							"at": "1/369",
+							"page": 367,
+							"text": "تكون العشاء في حقهم بمضي زمن يغيب فيه الشفق في أقرب البلاد إليهم",
+							"means": "ʿIshāʾ for them is when as much time has passed as twilight takes to end in the nearest land."
+						},
+						{
+							"source": "bujayrimi",
+							"at": "1/393",
+							"page": 389,
+							"text": "محل اعتبار النسبة إذا كان اعتبار مغيب شفق أقرب البلاد إليهم يؤدي إلى طلوع الفجر عندهم، وإلا فلا تعتبر بالنسبة بل يصبرون بقدر مغيب شفق أقرب البلاد إليهم",
+							"means": "The share counts only where the nearest land’s twilight would run into their dawn; otherwise they wait as long as twilight lasts there."
+						},
+						{
+							"source": "bujayrimi",
+							"at": "1/393",
+							"page": 389,
+							"text": "فيعتبر لمن لا يغيب شفقهم مضي ربع ليلهم، وهو في مثالنا خمس درج",
+							"means": "For those whose twilight does not end, a quarter of their night: in our example five degrees."
+						}
+					]
+				},
+				{
+					"id": "late-isha",
+					"case": "Twilight ends, but too late to pray before Fajr",
+					"result": "option",
+					"books": "Al-Shabrāmallisī and Ibn ʿUthaymīn: if too little of the night is left to pray ʿIshāʾ, it is as if twilight had not ended, and the nearest land’s time is taken. If enough is left, one waits, however late.",
+					"engine": "Pass `ishaRoom`, the minutes you need, with a `nearest-latitude` rule, for a method that finds ʿIshāʾ by an angle. The books give no number, so the default replaces ʿIshāʾ only when nothing at all is left.",
+					"quotes": [
+						{
+							"source": "nihaya",
+							"at": "1/369",
+							"page": 367,
+							"text": "فينبغي أن يعتبر كون الباقي من الليل بعد غيبوبة الشفق عندهم زمنا يسع العشاء وإلا فينبغي أن يعتبر شفق أقرب البلاد إليهم خوفا من فوات العشاء",
+							"means": "What is left of the night after their twilight should be long enough for ʿIshāʾ; if not, the nearest land’s twilight should be used, lest ʿIshāʾ be missed."
+						},
+						{
+							"source": "uthaymin",
+							"at": "12/206",
+							"page": 4490,
+							"text": "أو يغيب في زمن لا يتسع لصلاة العشاء قبل طلوع الفجر فهؤلاء في حكم من لا وقت للعشاء عندهم فيقدرون وقته بأقرب البلاد إليهم",
+							"means": "Or it ends at a time that leaves no room for ʿIshāʾ before dawn: they count as having no time for it, and estimate it by the nearest land."
+						}
+					]
+				},
+				{
+					"id": "late-hardship",
+					"case": "Twilight ends so late that waiting for ʿIshāʾ is a hardship",
+					"result": "you",
+					"books": "The Fiqh Council (1428 AH), the Saudi councils and Ibn ʿUthaymīn: the time stays when twilight ends, however late. Whoever finds the wait hard may join ʿIshāʾ to Maghrib; the Council does not allow that as the general practice of a whole community. Islamweb sees no ground for residents to join them all summer. Ibn Jibrīn, asked from Britain, forbids joining them without a cause, but gives an hour and a half after sunset as the usual time, even before twilight ends, for those who find it hard to wait. Others estimate it, some by Makka.",
+					"engine": "We give the time at which twilight ends. Whether you may join the prayers is a question for a scholar, not for a timetable. A community that follows Ibn Jibrīn’s answer can pass a method of its own with `ishaMinutes: 90`.",
+					"quotes": [
+						{
+							"source": "islamqa",
+							"at": "5/1182",
+							"page": 3160,
+							"text": "لكن من كان يشق عليه الانتظار وأداؤها في وقتها - كالطلاب، والموظفين، والعمال أيام أعمالهم -: فله الجمع",
+							"means": "(The Council’s decision) But whoever finds it hard to wait and pray it in its time, such as students, employees and workers on working days, may join them."
+						},
+						{
+							"source": "islamqa",
+							"at": "5/1182",
+							"page": 3160,
+							"text": "على ألا يكون الجمع أصلا لجميع الناس في تلك البلاد، طيلة هذه الفترة",
+							"means": "Provided that joining does not become the rule for everyone in those lands for the whole of that period."
+						},
+						{
+							"source": "islamweb",
+							"at": "11/11573",
+							"page": 40531,
+							"text": "ولم يرد من الشرع ما يدل على جواز جمع المغرب والعشاء للمقيمين طوال فترة الصيف",
+							"means": "Nothing in the law shows that residents may join Maghrib and ʿIshāʾ throughout the summer."
+						},
+						{
+							"source": "jibrin",
+							"at": "13/63",
+							"page": 276,
+							"text": "والوقت المعتاد للعشاء بعد غروب الشمس بساعة ونصف، ولو قبل غروب الشفق",
+							"means": "The usual time of ʿIshāʾ is an hour and a half after sunset, even before twilight ends."
+						},
+						{
+							"source": "jibrin",
+							"at": "13/63",
+							"page": 276,
+							"text": "فإن شق على النساء والصبيان صلوا العشاء بعد الغروب بساعة ونصف أو ساعتين",
+							"means": "If it is hard for women and children, they pray ʿIshāʾ an hour and a half or two hours after sunset."
+						}
+					]
+				},
+				{
+					"id": "isha-not-due",
+					"case": "Whether ʿIshāʾ is due at all without its sign",
+					"result": "you",
+					"books": "Some Ḥanafīs: no, for its cause is missing. Others, and the other schools: yes. Ibn ʿĀbidīn sets out both at length.",
+					"engine": "Without a rule `isha` is `null`, which says only that the sign does not appear.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "1/363",
+							"page": 358,
+							"text": "(وقيل لا) يكلف بهما لعدم سببهما",
+							"means": "Some say he is not charged with the two, because their cause is missing."
+						},
+						{
+							"source": "dusuqi",
+							"at": "1/179",
+							"page": 178,
+							"text": "ولا نص عندنا ولكن استظهر بعضهم الرجوع في ذلك لمذهب الشافعي",
+							"means": "We have no text, but some thought it right to follow the Shāfiʿī school here."
+						}
+					]
+				},
+				{
+					"id": "fajr-of-neighbours",
+					"case": "Fajr by the neighbouring land although a dawn appears",
+					"result": "no",
+					"books": "A view reported from Imām al-Ḥaramayn: where dawn comes before twilight has ended, ʿIshāʾ waits for the twilight and Ṣubḥ for the next land’s dawn.",
+					"engine": "Where the sun rises and sets, neither `nearest-latitude` rule replaces a dawn that does appear, as the Council of Senior Scholars holds. In the polar night the whole day is borrowed, dawn included.",
+					"quotes": [
+						{
+							"source": "hattab",
+							"at": "1/388",
+							"page": 387,
+							"text": "ويتحرى بصلاة الصبح فجر من يليهم من البلاد، ولا يعتبر الفجر الذي لهم",
+							"means": "For Ṣubḥ one seeks the dawn of the lands next to them, and their own dawn does not count."
+						}
+					]
+				},
+				{
+					"id": "equator-twilight",
+					"case": "ʿIshāʾ after as long as twilight lasts at the equator",
+					"result": "no",
+					"books": "Al-Marjānī’s proposal, reported in the Academy’s journal: the length of twilight at the equinox at the equator, or less where that does not fit.",
+					"engine": "One scholar’s view; the councils chose the nearest land. For 18° it would be about 69 minutes after sunset.",
+					"quotes": [
+						{
+							"source": "academy",
+							"at": "11/564",
+							"page": 18071,
+							"text": "فيقدر وقت صلاة المغرب بمدة مغيب الشفق في الأيام الاعتدالية، والأقطار الاستوائية",
+							"means": "The time of Maghrib is estimated as long as twilight lasts on the days of the equinox in the lands of the equator."
+						}
+					]
+				},
+				{
+					"id": "polar",
+					"case": "No sunset, or no sunrise",
+					"result": "option",
+					"books": "Five prayers in every 24 hours, and the fast, by the nearest land where the times can be told apart (Senior Scholars, Standing Committee, both Fiqh Council decisions), as on the long day of the Dajjāl. The Council of 1406 names latitude 45°. An Egyptian mufti adds that the sun’s daily rise and fall still marks the day.",
+					"engine": "`nearest-latitude` gives the whole day of latitude 45°. The two methods with seasonal curves (`moonsighting-committee`, `grande-mosquee-paris`) ignore the option, so there every time stays `null`. By the words of the other decisions, the nearest land would usually be further north.",
+					"quotes": [
+						{
+							"source": "committee1",
+							"at": "6/138",
+							"page": 4157,
+							"text": "معتمدين في ذلك على أقرب بلاد إليهم يتمايز فيها الليل من النهار وتعرف فيها أوقات الصلوات الخمس بعلاماتها الشرعية",
+							"means": "Relying on the nearest land where night differs from day and the five times are known by their signs."
+						},
+						{
+							"source": "hattab",
+							"at": "1/388",
+							"page": 387,
+							"text": "أنه إذا مضى بعد طلوع الفجر قدر ما يكون بينه وبين الظهر كل يوم فصلوا الظهر",
+							"means": "When as much time has passed after dawn as there is before Dhuhr every day, pray Dhuhr."
+						},
+						{
+							"source": "council5",
+							"at": "decision 3, first",
+							"page": 8353,
+							"text": "تقدر مواقيت الصلاة والصيام وغيرهما في تلك الجهات، على حسب أقرب الجهات إليها، مما يكون فيها ليل ونهار متمايزان في ظرف أربع وعشرين ساعة",
+							"means": "The times of prayer and fasting there are estimated by the nearest places where night and day are distinct within 24 hours."
+						}
+					]
+				},
+				{
+					"id": "signs-however-close",
+					"case": "Signs that fall very close together, or far apart",
+					"result": "yes",
+					"books": "Every land follows its own noon, sunset and dawn, however near or far they are.",
+					"engine": "Where the sun rises and sets, and with no high-latitude rule, any sign that appears is used. The rules that share out the night (`one-seventh`, `middle-of-night`, `angle-based`), the seasonal methods and `ishaRoom` can replace a sign that does appear. `kazakhstan`, `tatarstan` and `wifaq-ul-ulama` apply their authority’s own rule unless you pass `highLatitude: 'none'`.",
+					"quotes": [
+						{
+							"source": "committee1",
+							"at": "6/117",
+							"page": 4122,
+							"text": "سواء تقارب ما بين أوقاتها المبينة أو تباعد",
+							"means": "Whether the times described are close together or far apart."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Parts of the night and the day",
+			"cases": [
+				{
+					"id": "night-prayer",
+					"case": "The best part of the night for prayer",
+					"result": "yes",
+					"books": "The fourth and fifth sixths, as Dāwūd prayed: from the middle of the night until a sixth is left. If the night is halved, the second half; if in thirds, the middle one. The ḥadīth of the last third is widely used too.",
+					"engine": "From `midnight` to `lastSixth` in `nightParts`; `lastThird` is there as well.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "2/25",
+							"page": 681,
+							"text": "وذكر أن الأفضل من الثلث الأوسط السدس الرابع والخامس",
+							"means": "He mentioned that better than the middle third are the fourth and fifth sixths."
+						},
+						{
+							"source": "bujayrimi",
+							"at": "1/431",
+							"page": 427,
+							"text": "وأفضل من ذلك السدس الرابع والخامس",
+							"means": "Better than that are the fourth and the fifth sixth."
+						},
+						{
+							"source": "kashshaf",
+							"at": "3/87",
+							"page": 1131,
+							"text": "(والثلث بعد النصف أفضل نصا)",
+							"means": "The third after the half is best, by an explicit text."
+						}
+					]
+				},
+				{
+					"id": "night-from-sunset",
+					"case": "Where the night begins when it is divided",
+					"result": "yes",
+					"books": "Al-Dusūqī: the third is counted from sunset. Al-Ṣāwī counts the night from sunset to dawn.",
+					"engine": "That is how `nightParts` counts. For the views on its end see [parts of the night](README.md#night-parts).",
+					"quotes": [
+						{
+							"source": "dusuqi",
+							"at": "1/178",
+							"page": 177,
+							"text": "أي محسوبا من الغروب",
+							"means": "That is, counted from sunset."
+						},
+						{
+							"source": "sawi",
+							"at": "1/225",
+							"page": 223,
+							"text": "ومدة الليل في ذلك المكان من الغروب للفجر",
+							"means": "The length of the night in that place is from sunset to dawn."
+						}
+					]
+				},
+				{
+					"id": "duha",
+					"case": "Ḍuḥā: from when, until when, and when best",
+					"result": "yes",
+					"books": "From the sun being a spear up until noon, best once a quarter of the day has passed. A gloss on al-Ramlī puts Ṣubḥ in the first quarter, so the day starts at dawn; other pages do not say.",
+					"engine": "`dayParts` gives `quarter`, counted from Fajr. For the start see the next section; the end is `dhuhr`.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "2/22",
+							"page": 678,
+							"text": "من بعد الطلوع إلى الزوال ووقتها المختار بعد ربع النهار",
+							"means": "From after sunrise until noon, and its chosen time is after a quarter of the day."
+						},
+						{
+							"source": "nihaya",
+							"at": "2/118",
+							"page": 668,
+							"text": "ووقتها المختار إذا مضى ربع النهار ليكون في كل ربع منه صلاة",
+							"means": "Its chosen time is when a quarter of the day has passed, so that each quarter has a prayer."
+						},
+						{
+							"source": "nihaya",
+							"at": "2/118, gloss",
+							"page": 668,
+							"text": "أي ففي الربع الأول الصبح، وفي الثاني الضحى، وفي الثالث الظهر، وفي الرابع العصر",
+							"means": "That is: Ṣubḥ in the first quarter, Ḍuḥā in the second, Dhuhr in the third, ʿAṣr in the fourth."
+						},
+						{
+							"source": "majmu",
+							"at": "4/36",
+							"page": 1693,
+							"text": "ووقتها من ارتفاع الشمس إلى الزوال قال صاحب الحاوي وقتها المختار قال إذا مضى ربع النهار",
+							"means": "Its time is from the sun’s being up until noon; its chosen time is when a quarter of the day has passed."
+						}
+					]
+				},
+				{
+					"id": "eid",
+					"case": "The Eid prayer",
+					"result": "you",
+					"books": "From sunrise or, for most, the sun being a spear up, until noon. Aḍḥā is prayed early and Fiṭr later. Al-Ramlī has the imam come at about a sixth of the day for Aḍḥā and a quarter for Fiṭr.",
+					"engine": "Mosques set this time themselves. It ends at `dhuhr`; for a quarter of the day see `dayParts`.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "2/171",
+							"page": 827,
+							"text": "(ووقتها من الارتفاع) قدر رمح فلا تصح قبله بل تكون نفلا محرما (إلى الزوال)",
+							"means": "Its time is from the sun being a spear up, and before that it is not valid, until noon."
+						},
+						{
+							"source": "nihaya",
+							"at": "2/396",
+							"page": 946,
+							"text": "وليكن في الفطر كربع النهار، وفي الأضحى كسدسه",
+							"means": "Let it be at about a quarter of the day for Fiṭr and a sixth of it for Aḍḥā."
+						},
+						{
+							"source": "majmu",
+							"at": "5/4",
+							"page": 2317,
+							"text": "واتفق الأصحاب على أن آخر وقت صلاة العيد زوال الشمس وفي أول وقتها وجهان",
+							"means": "We agree that the Eid prayer’s time ends at noon; on its beginning there are two views."
+						}
+					]
+				},
+				{
+					"id": "friday-hour",
+					"case": "The hour of Friday when prayers are answered",
+					"result": "no",
+					"books": "Most hoped for in the last hour of the day, among many views.",
+					"engine": "Too disputed to give as a time. A twelfth of the time from sunrise to sunset is one such hour.",
+					"quotes": [
+						{
+							"source": "kashshaf",
+							"at": "3/376",
+							"page": 1418,
+							"text": "(وأرجاها آخر ساعة من النهار)",
+							"means": "The most hopeful is the last hour of the day."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "When prayer is forbidden or disliked",
+			"cases": [
+				{
+					"id": "spear",
+					"case": "After sunrise, until the sun is a spear up",
+					"result": "you",
+					"books": "The spear is twelve spans or seven cubits “as the eye sees it”. In time: about 10 minutes, 12, 15 to 20, or 20, in different fatwas.",
+					"engine": "The books agree on the sign but not on a number, so the library gives none. Count from the real sunrise.",
+					"quotes": [
+						{
+							"source": "bujayrimi",
+							"at": "2/118",
+							"page": 580,
+							"text": "وهو سبعة أذرع تقريبا في رأي العين",
+							"means": "It is about seven cubits as the eye sees it."
+						},
+						{
+							"source": "radd",
+							"at": "2/171",
+							"page": 827,
+							"text": "هو اثنا عشر شبرا",
+							"means": "It is twelve spans."
+						},
+						{
+							"source": "buhuth",
+							"at": "76/67",
+							"page": 35243,
+							"text": "أي: بعد إشراق الشمس بما يقارب عشر دقائق",
+							"means": "That is, about ten minutes after sunrise."
+						},
+						{
+							"source": "uthaymin",
+							"at": "14/306",
+							"page": 5483,
+							"text": "وقت صلاة الضحى من ارتفاع الشمس قدر رمح يعني حوالي ربع ساعة أو ثلث ساعة بعد طلوعها",
+							"means": "Ḍuḥā is from the sun being a spear up, about a quarter or a third of an hour after sunrise."
+						}
+					]
+				},
+				{
+					"id": "noon-pause",
+					"case": "At noon",
+					"result": "you",
+					"books": "A moment too short for a prayer (al-Ramlī); five to ten minutes (Ibn ʿUthaymīn); the whole stretch from the middle of the legal day until noon (a view of the Ḥanafīs of Khwārazm). In Mālik’s main report prayer is not forbidden then at all. Shāfiʿīs exempt this moment on Fridays, and Makka at all times; Ḥanbalīs do not exempt Friday.",
+					"engine": "With views this far apart the library gives no time for it. `middle` in `dayParts` is where the longest view begins.",
+					"quotes": [
+						{
+							"source": "nihaya",
+							"at": "1/384",
+							"page": 382,
+							"text": "واعلم أن وقت الاستواء لطيف لا يتسع لصلاة ولا يكاد يشعر به حتى تزول الشمس",
+							"means": "Know that the moment of standing is slight, has no room for a prayer, and is hardly noticed before the sun has passed."
+						},
+						{
+							"source": "uthaymin",
+							"at": "14/306",
+							"page": 5483,
+							"text": "وقبيل الزوال ما بين عشر دقائق إلى خمس دقائق فقط",
+							"means": "Shortly before noon: only between ten and five minutes."
+						},
+						{
+							"source": "radd",
+							"at": "1/371",
+							"page": 366,
+							"text": "المراد بالنهار هو النهار الشرعي وهو من أول طلوع الصبح إلى غروب الشمس، وعلى هذا يكون نصف النهار قبل الزوال بزمان يعتد به",
+							"means": "The day meant is the legal day, from first dawn to sunset, so its middle is a good while before noon."
+						},
+						{
+							"source": "dhakhira",
+							"at": "2/11",
+							"page": 392,
+							"text": "ولا يلحق بها الزوال على ما في الكتاب ويلحق على رواية",
+							"means": "Noon is not added to them according to the Book, and it is by another report."
+						},
+						{
+							"source": "majmu",
+							"at": "4/176",
+							"page": 1833,
+							"text": "يباح لكل أحد عند استواء الشمس خاصة سواء حضر الجمعة أم لا",
+							"means": "(On Friday; the soundest view) It is allowed for everyone while the sun stands, whether they attend Friday prayer or not."
+						},
+						{
+							"source": "majmu",
+							"at": "4/179",
+							"page": 1836,
+							"text": "والمراد بمكة البلدة وجميع الحرم الذي حواليها",
+							"means": "By Makka is meant the town and the whole sanctuary around it."
+						}
+					]
+				},
+				{
+					"id": "disc-crossing",
+					"case": "While the disc crosses the horizon",
+					"result": "you",
+					"books": "Mālikīs: voluntary prayer is forbidden from the first edge at sunrise until the whole disc is up, and at sunset from the lower edge touching the horizon until it is gone. Before and after, it is only disliked.",
+					"engine": "`sunrise` and `sunset` are the first and the last edge. The crossing itself takes two to three minutes at low latitudes.",
+					"quotes": [
+						{
+							"source": "hattab",
+							"at": "1/415",
+							"page": 414,
+							"text": "والظاهر أن المراد عند ظهور حاجب الشمس من الأفق حتى يرتفع جميعها",
+							"means": "It seems that what is meant is from the sun’s edge appearing on the horizon until all of it is up."
+						}
+					]
+				},
+				{
+					"id": "after-prayer",
+					"case": "After praying Fajr or ʿAṣr",
+					"result": "you",
+					"books": "No voluntary prayer after dawn except the two rakʿas of Fajr (Ḥanafīs, Ḥanbalīs), nor after one has prayed Fajr until the sun is up, or ʿAṣr until it sets.",
+					"engine": "It depends on when you prayed.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "1/375",
+							"page": 370,
+							"text": "(بعد طلوع فجر سوى سنته) لشغل الوقت به",
+							"means": "After dawn, except its own sunna, because the time is taken up by it."
+						},
+						{
+							"source": "kashshaf",
+							"at": "3/131",
+							"page": 1175,
+							"text": "بعد طلوع فجر ثان إلى طلوع الشمس",
+							"means": "After the second dawn until sunrise."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Height and travel",
+			"cases": [
+				{
+					"id": "height-dawn",
+					"case": "Height and dawn",
+					"result": "yes",
+					"books": "Ibn ʿĀbidīn, after the rule that whoever is high up breaks the fast by their own sunset: the same holds for the rising, as regards Fajr and suḥūr. We read this “rising” as the dawn. Al-Qarāfī, as al-Ḥaṭṭāb quotes him: whoever goes up into the air before dawn may see it there, yet Ṣubḥ waits for the dawn seen on the ground.",
+					"engine": "We follow both on the careful side. With `height`, `suhoorEnd` moves earlier, to the dawn seen from up there, and `fajr` stays the dawn on the ground. Where the sky up there never gets dark enough for that dawn to begin, `suhoorEnd` is when the sun is lowest; that is our own choice. A Fajr counted from sunrise moves with the sunrise.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "2/420",
+							"page": 1076,
+							"text": "لا يفطر ما لم تغرب الشمس عنده ولأهل البلدة الفطر إن غربت عندهم قبله وكذا العبرة في الطلوع في حق صلاة الفجر أو السحور",
+							"means": "He does not break the fast until the sun has set for him, while the people of the town may if it set for them before; and so it is for the rising, as regards the Fajr prayer and suḥūr."
+						},
+						{
+							"source": "hattab",
+							"at": "1/386",
+							"page": 385,
+							"text": "لأن الفجر الذي نصبه الله - تعالى - سببا لوجوب الصبح إنما هو الفجر الذي نراه على سطح الأرض",
+							"means": "Because the dawn that God made the cause of Ṣubḥ is only the dawn we see on the face of the earth."
+						}
+					]
+				},
+				{
+					"id": "aircraft",
+					"case": "In an aircraft",
+					"result": "yes",
+					"books": "The sun one sees decides. Not the clock of the city left behind, nor of the city below.",
+					"engine": "Pass the position at that moment and the altitude as `height`. The library does not follow a flight path.",
+					"quotes": [
+						{
+							"source": "committee1",
+							"at": "10/296",
+							"page": 7428,
+							"text": "حكم الأرض التي هو عليها أو الجو الذي يسير فيه",
+							"means": "The ruling of the ground he is on, or of the air he travels in."
+						},
+						{
+							"source": "iftacases",
+							"at": "9/251",
+							"page": 4251,
+							"text": "وبهذا لا يجوز له أن يفطر ما دامت الشمس ظاهرة له",
+							"means": "So he may not break the fast as long as the sun is visible to him."
+						},
+						{
+							"source": "committee2",
+							"at": "6/454",
+							"page": 4156,
+							"text": "وإن كانت الصلاة التي يدخل وقتها ويخرج وأنتم في حال الطيران كصلاة الفجر فهذه تصلى في وقتها في الطائرة",
+							"means": "A prayer whose time begins and ends while you fly, such as Fajr, is prayed in its time in the aircraft."
+						}
+					]
+				},
+				{
+					"id": "space",
+					"case": "In orbit",
+					"result": "no",
+					"books": "Islamweb: prayer and fasting remain due. If night and day follow each other within 24 hours, one goes by them. If either lasts longer than that, one goes by the nearest point on the earth where the times can be told apart. It does not mention that in low orbit the sun rises and sets every hour and a half.",
+					"engine": "We give no times for orbit: `height` ends at 100 km. For the place below, pass its position.",
+					"quotes": [
+						{
+							"source": "islamweb",
+							"at": "11/11417",
+							"page": 40375,
+							"text": "فعليهم أن يقدروا للصلوات أوقاتها، ويحددوها معتمدين في ذلك على أقرب نقطة من الأرض إليهم تتمايز فيها أوقات الصلوات المفروضة بعضها عن بعض",
+							"means": "They must estimate the times of the prayers, going by the nearest point of the earth to them where the times can be told apart."
+						}
+					]
+				},
+				{
+					"id": "own-horizon",
+					"case": "Every place has its own times",
+					"result": "yes",
+					"books": "All agree on this. A traveller takes the times of where they are. Whoever has prayed Dhuhr and then comes to where it is not yet noon most likely need not repeat it (al-Ḥaṭṭāb’s own remark, on a question of al-Qarāfī’s).",
+					"engine": "Times come from the position you pass. For the views on Maghrib see [the sun seen again](#sun-returns).",
+					"quotes": [
+						{
+							"source": "furuq",
+							"at": "2/181",
+							"page": 408,
+							"text": "واتفق الجميع على أن لكل قوم فجرهم وزوالهم وعصرهم ومغربهم وعشاءهم",
+							"means": "All agree that every people has its own dawn, noon, ʿAṣr, Maghrib and ʿIshāʾ."
+						},
+						{
+							"source": "hattab",
+							"at": "1/388",
+							"page": 387,
+							"text": "والظاهر أنه لا يطالب بإعادة الصلاة",
+							"means": "It appears that he is not asked to repeat the prayer."
+						},
+						{
+							"source": "committee2",
+							"at": "6/453",
+							"page": 4155,
+							"text": "فإنك تصلي المغرب والعشاء على توقيت الأرض التي نزلت فيها",
+							"means": "You pray Maghrib and ʿIshāʾ by the time of the land you have landed in."
+						}
+					]
+				},
+				{
+					"id": "joining",
+					"case": "Joining two prayers",
+					"result": "you",
+					"books": "For travel, rain or illness the two of a pair may be joined, by most schools; Ḥanafīs join only at ʿArafa and Muzdalifa.",
+					"engine": "The library gives when each time begins. Whether you may join is a ruling.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "1/382",
+							"page": 377,
+							"text": "(فإن جمع فسد لو قدم) الفرض على وقته (وحرم لو عكس)",
+							"means": "If he joins, a prayer put before its time is void, and the reverse is forbidden."
+						}
+					]
+				},
+				{
+					"id": "excuse-ends",
+					"case": "An excuse that ends late in the time",
+					"result": "you",
+					"books": "Becoming able to pray just before sunset makes Dhuhr due as well as ʿAṣr, and just before dawn Maghrib as well as ʿIshāʾ (Shāfiʿīs, Ḥanbalīs). Whether a takbīr’s time or a whole rakʿa is needed is disputed.",
+					"engine": "The ends it depends on are `sunset`, the next `fajr`, and `sunrise`.",
+					"quotes": [
+						{
+							"source": "majmu",
+							"at": "3/65",
+							"page": 1195,
+							"text": "وإن كانت عصرا أو عشاء وجب مع العصر الظهر ومع العشاء المغرب بلا خلاف",
+							"means": "If it was ʿAṣr or ʿIshāʾ, Dhuhr is due with ʿAṣr and Maghrib with ʿIshāʾ, without dispute."
+						},
+						{
+							"source": "kashshaf",
+							"at": "2/109",
+							"page": 662,
+							"text": "وإن كان قبل طلوع الفجر، لزم قضاء المغرب والعشاء",
+							"means": "If it was before dawn, Maghrib and ʿIshāʾ must be made up."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Calculation, margins and calendars",
+			"cases": [
+				{
+					"id": "calculation",
+					"case": "Whether calculated times may be used",
+					"result": "yes",
+					"books": "Al-Qarāfī: unlike the new moon, prayer times may be known by any certain means. Ibn ʿĀbidīn: rely on what trustworthy scholars set down in the books of timekeeping. In al-Majmūʿ the calculator may act on their own result, others not; a gloss of the Shāfiʿīs lets others follow one they trust.",
+					"engine": "This is what the library is for. If the sky is clear and shows otherwise, the sky decides.",
+					"quotes": [
+						{
+							"source": "furuq",
+							"at": "2/179",
+							"page": 406,
+							"text": "وإذا حصل القطع بالحساب ينبغي أن يعتمد عليه كأوقات الصلوات",
+							"means": "Where calculation gives certainty it should be relied on, as for the prayer times."
+						},
+						{
+							"source": "radd",
+							"at": "1/431",
+							"page": 426,
+							"text": "فينبغي الاعتماد في أوقات الصلاة وفي القبلة، على ما ذكره العلماء الثقات في كتب المواقيت، وعلى ما وضعوه لها من الآلات",
+							"means": "For prayer times and the qibla one should rely on what trustworthy scholars wrote in the books of timekeeping, and on the instruments they made."
+						},
+						{
+							"source": "majmu",
+							"at": "3/73",
+							"page": 1203,
+							"text": "ولو علم المنجم الوقت بالحساب حكى صاحب البيان أن المذهب أنه يعمل به بنفسه ولا يعمل به غيره",
+							"means": "If the astronomer knows the time by calculation, the school’s view is that he acts on it himself and others do not."
+						}
+					]
+				},
+				{
+					"id": "two-minutes",
+					"case": "A margin of two minutes",
+					"result": "option",
+					"books": "The Fiqh Council of 1406: add two minutes to Dhuhr, ʿAṣr, Maghrib and ʿIshāʾ, and take two from Fajr and sunrise. The Riyadh journal recommends five.",
+					"engine": "`mwl` has the Council’s angles without these minutes. Pass them as `adjustments`: `{ fajr: -2, sunrise: -2, dhuhr: 2, asr: 2, maghrib: 2, isha: 2 }`.",
+					"quotes": [
+						{
+							"source": "council",
+							"at": "decision 6, second",
+							"page": 8349,
+							"text": "يكتفي بإضافة دقيقتين زمنيتين على كل من أوقات الظهر والعصر والمغرب والعشاء وإنقاص دقيقتين زمنيتين من كل من وقتي الفجر والشروق",
+							"means": "It is enough to add two minutes to Dhuhr, ʿAṣr, Maghrib and ʿIshāʾ, and take two from Fajr and sunrise."
+						}
+					]
+				},
+				{
+					"id": "not-before-time",
+					"case": "A prayer begun before its time",
+					"result": "yes",
+					"books": "It does not count, even by one takbīr, nor does one begun in doubt. Ibn ʿUthaymīn: in doubt, wait five or ten minutes.",
+					"engine": "`rounding: 'safe'` never shows a start early. Methods that round to the nearest minute can show one up to 30 seconds early, before any margin.",
+					"quotes": [
+						{
+							"source": "hattab",
+							"at": "1/405",
+							"page": 404,
+							"text": "(وإن شك في دخول الوقت لم تجز، ولو وقعت فيه)",
+							"means": "If he doubted that the time had begun it does not count, even if it fell in it."
+						},
+						{
+							"source": "uthaymin",
+							"at": "12/215",
+							"page": 4499,
+							"text": "انتظروا خمس دقائق أو عشر دقائق",
+							"means": "Wait five minutes, or ten."
+						}
+					]
+				},
+				{
+					"id": "nearest-minute",
+					"case": "Rounding to the nearest minute",
+					"result": "yes",
+					"books": "The Riyadh journal asks for times to the nearest minute, with a margin of five minutes.",
+					"engine": "The default where an authority does not say otherwise.",
+					"quotes": [
+						{
+							"source": "buhuth",
+							"at": "3/339",
+							"page": 1657,
+							"text": "لأن الحصول على مواقيت الصلاة مقربا إلى أقرب دقيقة، وأنه من المستحسن كذلك تمكين وقت الصلاة بمقدار خمس دقائق",
+							"means": "Because prayer times are obtained to the nearest minute, and a margin of five minutes is advisable too."
+						}
+					]
+				},
+				{
+					"id": "clouds",
+					"case": "Cloudy days",
+					"result": "you",
+					"books": "Delay Dhuhr and Maghrib until sure, hasten ʿAṣr and ʿIshāʾ; for Fajr, wait until dawn is certain.",
+					"engine": "Calculated times do not depend on the weather.",
+					"quotes": [
+						{
+							"source": "dhakhira",
+							"at": "2/34",
+							"page": 415,
+							"text": "وتأخير المغرب حتى لا يشك في الليل",
+							"means": "And delaying Maghrib until there is no doubt that it is night."
+						},
+						{
+							"source": "mughni",
+							"at": "1/283",
+							"page": 281,
+							"text": "أنه يستحب تأخير الظهر والمغرب في الغيم، وتعجيل العصر والعشاء فيه",
+							"means": "That in cloud it is recommended to delay Dhuhr and Maghrib and to hasten ʿAṣr and ʿIshāʾ."
+						}
+					]
+				},
+				{
+					"id": "six-instants",
+					"case": "Which moments a timetable needs",
+					"result": "yes",
+					"books": "Six give every beginning and end: sunrise, noon, sunset, the end of twilight, true dawn, and the shadow of ʿAṣr.",
+					"engine": "All six are returned.",
+					"quotes": [
+						{
+							"source": "buhuth",
+							"at": "3/308",
+							"page": 1617,
+							"text": "هي ستة أوقات في كل يوم من الأيام وهي أوقات الشروق والزوال والغروب وانتهاء الشفق وطلوع الفجر الصادق",
+							"means": "They are six on every day: sunrise, noon, sunset, the end of twilight and true dawn (and the shadow of ʿAṣr)."
+						}
+					]
+				},
+				{
+					"id": "sunset-clock",
+					"case": "Clocks that start at sunset",
+					"result": "no",
+					"books": "Old timetables may count the hours from sunset, when the clock reads 12.",
+					"engine": "A way of writing time, not another time.",
+					"quotes": [
+						{
+							"source": "buhuth",
+							"at": "3/358",
+							"page": 1663,
+							"text": "وأما الوقت الغروبي فإنه يبدأ من غروب الشمس تحت أفق أي مكان ما",
+							"means": "Sunset time begins when the sun sets below the horizon of a place."
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Qibla",
+			"cases": [
+				{
+					"id": "qibla-exact",
+					"case": "How exact the direction must be",
+					"result": "you",
+					"books": "In sight of the Kaʿba one faces the building. Far away the direction is enough for most, and a slant that leaves part of the face towards it does no harm. Shāfiʿīs require aiming at the Kaʿba itself.",
+					"engine": "`qibla` gives the exact bearing. No page we read puts the tolerance in degrees.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "1/428",
+							"page": 423,
+							"text": "بأن يبقى شيء من سطح الوجه مسامتا للكعبة أو لهوائها",
+							"means": "So that some part of the face stays in line with the Kaʿba or the air above it."
+						},
+						{
+							"source": "committee1",
+							"at": "6/320",
+							"page": 4470,
+							"text": "استقبال جهتها لمن كان بعيدا عن مكة المكرمة",
+							"means": "Facing its direction, for whoever is far from Makka."
+						}
+					]
+				},
+				{
+					"id": "antipode",
+					"case": "On the far side of the earth, and at the Kaʿba",
+					"result": "you",
+					"books": "Opposite Makka, at 21.4° south and 140.2° west, every direction is valid.",
+					"engine": "There, and at the Kaʿba itself, the number `qibla` gives has no meaning. No inhabited place is near the first.",
+					"quotes": [
+						{
+							"source": "buhuth",
+							"at": "2/301",
+							"page": 928,
+							"text": "وفي هذا المكان كذلك تصح الصلاة نحو جميع الاتجاهات شمالا وجنوبا وشرقا وغربا",
+							"means": "In this place prayer is valid towards every direction, north, south, east and west."
+						}
+					]
+				},
+				{
+					"id": "qibla-sun",
+					"case": "Finding the qibla from the sun",
+					"result": "you",
+					"books": "Twice a year the sun stands over Makka at its noon; whoever can see it then and faces it, faces the qibla. Where it is night at that moment, there are two days on which it stands over the opposite point, and one turns one’s back to it.",
+					"engine": "At those moments the sun’s direction agrees with `qibla` to a third of a degree in London, Istanbul, Jakarta, Cape Town and New York; nearer to Makka, where the sun is almost overhead, to half a degree. The engine’s noon gives the page’s times to the minute, except the last, 13 January, where the page repeats the 21:09 of November: it should be 21:29. [The numbers](README.md#worked-examples).",
+					"quotes": [
+						{
+							"source": "islamqa",
+							"at": "5/902",
+							"page": 2880,
+							"text": "فمن ينظر إلى الشمس في هذه اللحظة يكون مستقبلا لجهة القبلة تماما، لأن الشمس في تلك اللحظة تكون فوق مكة مباشرة",
+							"means": "Whoever looks at the sun at that moment faces the qibla exactly, because the sun is then directly above Makka."
+						},
+						{
+							"source": "islamqa",
+							"at": "5/902",
+							"page": 2880,
+							"text": "٢٨ مايو الساعة ٩ صباحا والدقيقة ١٨ بتوقيت جرينتش",
+							"means": "28 May, 9:18 in the morning, Greenwich time."
+						}
+					]
+				},
+				{
+					"id": "compass",
+					"case": "True north and the compass",
+					"result": "you",
+					"books": "The pole star is the strongest sign. A compass may be used; for a mosque the direction should be set from geographic north.",
+					"engine": "`qibla` counts from true north. A compass shows magnetic north: correct for the difference where you are.",
+					"quotes": [
+						{
+							"source": "buhuth",
+							"at": "2/299",
+							"page": 926,
+							"text": "تعيين اتجاه القبلة عن الشمال الجغرافي",
+							"means": "Setting the direction of the qibla from geographic north."
+						},
+						{
+							"source": "nihaya",
+							"at": "1/443",
+							"page": 441,
+							"text": "ويجوز الاعتماد على بيت الإبرة في دخول الوقت والقبلة لإفادتها الظن بذلك كما يفيده الاجتهاد",
+							"means": "One may rely on the compass for the time and the qibla, since it gives a likelihood as one’s own effort does."
+						}
+					]
+				},
+				{
+					"id": "qibla-height",
+					"case": "The qibla from above or below",
+					"result": "yes",
+					"books": "It reaches from the seventh earth to the Throne, so height makes no difference.",
+					"engine": "`height` is not used for the qibla.",
+					"quotes": [
+						{
+							"source": "radd",
+							"at": "1/432",
+							"page": 427,
+							"text": "(والمعتبر) في القبلة (العرصة لا البناء) فهي من الأرض السابعة إلى العرش",
+							"means": "What counts for the qibla is the site, not the building: it reaches from the seventh earth to the Throne."
+						}
+					]
+				}
+			]
+		}
+	],
+	"read": [
+		{
+			"source": "radd",
+			"what": "Prayer times into the call to prayer, 1/351–384; qibla, 1/427–436; parts on voluntary prayer, Eid and fasting"
+		},
+		{
+			"source": "tahtawi",
+			"what": "Prayer times and forbidden times, pp. 170–191"
+		},
+		{
+			"source": "hattab",
+			"what": "Prayer times, 1/381–420; qibla, 1/507–513"
+		},
+		{
+			"source": "dhakhira",
+			"what": "Prayer times, 2/10–42"
+		},
+		{
+			"source": "furuq",
+			"what": "2/151–184, in parts"
+		},
+		{
+			"source": "dusuqi",
+			"what": "Prayer times, 1/175–190"
+		},
+		{
+			"source": "khirshi",
+			"what": "Prayer times, 1/210–227"
+		},
+		{
+			"source": "sawi",
+			"what": "1/225–227"
+		},
+		{
+			"source": "nihaya",
+			"what": "Prayer times, 1/363–397; the call to prayer and qibla in part; Witr, Ḍuḥā and Eid in part"
+		},
+		{
+			"source": "bujayrimi",
+			"what": "Prayer times, 1/384–406; Ḍuḥā, night prayer and forbidden times in part"
+		},
+		{
+			"source": "majmu",
+			"what": "Prayer times, 3/18–74, whole chapter; forbidden times, Eid and fasting in part"
+		},
+		{
+			"source": "kashshaf",
+			"what": "Prayer times, 2/65–112; Witr, night prayer, forbidden times, Friday and Eid in part"
+		},
+		{
+			"source": "mughni",
+			"what": "Prayer times, 1/267–292; forbidden times, Friday and Eid in part"
+		},
+		{
+			"source": "uthaymin",
+			"what": "Prayer times, vol. 12, whole section; fasting and forbidden times in part"
+		},
+		{
+			"source": "committee1",
+			"what": "Prayer times, vol. 6, whole section; qibla, aircraft and long days in part"
+		},
+		{
+			"source": "committee2",
+			"what": "Prayer times, whole section; travel and fasting in part"
+		},
+		{
+			"source": "buhuth",
+			"what": "The articles on calculating prayer times, on the qibla and on high latitudes"
+		},
+		{
+			"source": "mawsua",
+			"what": "Prayer times, 7/170–190; qibla; parts of the day and night in part"
+		},
+		{
+			"source": "ghamidi",
+			"what": "Most of the book"
+		},
+		{
+			"source": "council5",
+			"what": "Both decisions on high latitudes"
+		},
+		{
+			"source": "iftacases",
+			"what": "Single fatwas"
+		},
+		{
+			"source": "academy",
+			"what": "Discussions on high latitudes only"
+		},
+		{
+			"source": "arur",
+			"what": "pp. 10–11, on ʿIshāʾ in Ramadan"
+		},
+		{
+			"source": "bahr",
+			"what": "Prayer times, 1/257–271, in part"
+		},
+		{
+			"source": "islamqa",
+			"what": "Single answers"
+		},
+		{
+			"source": "islamweb",
+			"what": "Single answers"
+		}
+	]
+}

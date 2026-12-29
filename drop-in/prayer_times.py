@@ -2,7 +2,7 @@
 
 Copy this file into your project:
 
-    from prayer_times import prayer_times, prayer_at, night_parts, qibla
+    from prayer_times import prayer_times, prayer_at, night_parts, day_parts, qibla
 
     t = prayer_times(lat=21.4225, lng=39.8262, time_zone='Asia/Riyadh', method='umm-al-qura')
     t.fajr.strftime('%H:%M')   # a datetime in the place's own zone, or None where the method gives no such time
@@ -30,7 +30,7 @@ from functools import lru_cache
 from math import acos, asin, atan, atan2, ceil, cos, floor, hypot, inf, nan, pi, sin, sqrt, tan
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple, Union
 
-__all__ = ['prayer_times', 'prayer_at', 'night_parts', 'qibla', 'methods', 'PrayerTimes', 'PrayerNow', 'NightParts', 'VERSION']
+__all__ = ['prayer_times', 'prayer_at', 'night_parts', 'day_parts', 'qibla', 'methods', 'PrayerTimes', 'PrayerNow', 'NightParts', 'DayParts', 'VERSION']
 
 PRAYERS = ('fajr', 'dhuhr', 'asr', 'maghrib', 'isha')
 _D2R = pi / 180
@@ -66,10 +66,21 @@ class PrayerNow:
 
 @dataclass(frozen=True)
 class NightParts:
-    """`midnight` is halfway from sunset to the next Fajr, rounded down; `last_third` begins the last third, rounded up."""
+    """The night from sunset to the next Fajr: the end of its first third and its middle, rounded down; the beginning of its
+    last third and of its last sixth, rounded up."""
 
+    first_third: Optional[datetime]
     midnight: Optional[datetime]
     last_third: Optional[datetime]
+    last_sixth: Optional[datetime]
+
+
+@dataclass(frozen=True)
+class DayParts:
+    """The day from Fajr to sunset: `quarter` is when a quarter of it has passed, rounded up; `middle` is halfway, rounded down."""
+
+    quarter: Optional[datetime]
+    middle: Optional[datetime]
 
 
 def prayer_times(
@@ -87,6 +98,7 @@ def prayer_times(
     imsak_minutes: Optional[float] = None,
     ramadan: Optional[bool] = None,
     adjustments: Optional[Dict[str, float]] = None,
+    isha_room: Optional[float] = None,
 ) -> PrayerTimes:
     """Prayer times of one place on one local date.
 
@@ -95,19 +107,21 @@ def prayer_times(
     date           the place's local date 'YYYY-MM-DD', a date, or an aware datetime; default now
     asr            'standard' or 'hanafi'; the method never decides this for you
     high_latitude  'none', 'one-seventh', 'one-seventh-isha-summer', 'middle-of-night', 'angle-based',
-                   'nearest-latitude', 'tatarstan', 'wifaq-ul-ulama'; default: the method's own rule if it has one,
+                   'nearest-latitude', 'nearest-latitude-minutes', 'tatarstan', 'wifaq-ul-ulama'; default: the method's own rule if it has one,
                    else 'none'
     match          'cautious': never before the authority's published time; 'closest': nearest to it
     elevation      metres; used only by methods that correct for it
     height         metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: moves
-                   sunrise, sunset and Maghrib, and what a method counts from them
+                   sunrise, sunset, Maghrib and the end of suhoor, and what a method counts from them
     imsak_minutes  imsak as minutes before Fajr, rounded down by most methods; without it `imsak` is None
     ramadan        override Ramadan detection (Umm al-Qura calendar)
     adjustments    minutes to add per time: {'dhuhr': 2}
+    isha_room      minutes needed to pray Isha before the next Fajr, 0 to 120. With a nearest-latitude rule, an Isha
+                   angle that leaves no more is replaced as if twilight lasted all night; default 0: only one that leaves nothing
 
     A wrong value raises ValueError.
     """
-    o = _Options(lat, lng, time_zone, method, asr, high_latitude, match, elevation, height, imsak_minutes, ramadan, adjustments)
+    o = _Options(lat, lng, time_zone, method, asr, high_latitude, match, elevation, height, imsak_minutes, ramadan, adjustments, isha_room)
     try:
         day = _local_day(o, date)
         if date is not None and not isinstance(date, datetime) and _skipped(day, o.zone):
@@ -133,15 +147,15 @@ def prayer_at(instant: Optional[datetime] = None, **options: Any) -> PrayerNow:
 
 
 def night_parts(*, date: Union[str, Date, datetime, None] = None, **options: Any) -> NightParts:
-    """The middle and the last third of the night that begins at this date's sunset. Options as for `prayer_times`.
+    """Parts of the night that begins at this date's sunset. Options as for `prayer_times`.
 
-    Both are None where the date has no sunset or the night no Fajr.
+    All are None where the date has no sunset or the night no Fajr.
     """
     if date is None:
         date = datetime.now(timezone.utc)
     sunset = prayer_times(date=date, **options).sunset
     if sunset is None:
-        return NightParts(None, None)
+        return NightParts(None, None, None, None)
     o = _Options(**options)
     try:
         tomorrow = _local_day(o, date) + 1
@@ -150,9 +164,24 @@ def night_parts(*, date: Union[str, Date, datetime, None] = None, **options: Any
         raise ValueError(f'date {date!r} is at the edge of what Python can represent') from e
     start = (sunset - _EPOCH) / timedelta(milliseconds=1)
     if end is None or end <= start:
-        return NightParts(None, None)
+        return NightParts(None, None, None, None)
     night = end - start
-    return NightParts(o.at(floor((start + night / 2) / 60_000) * 60_000), o.at(ceil((end - night / 3) / 60_000) * 60_000))
+    return NightParts(
+        o.at(floor((start + night / 3) / 60_000) * 60_000), o.at(floor((start + night / 2) / 60_000) * 60_000),
+        o.at(ceil((end - night / 3) / 60_000) * 60_000), o.at(ceil((end - night / 6) / 60_000) * 60_000))
+
+
+def day_parts(*, date: Union[str, Date, datetime, None] = None, **options: Any) -> DayParts:
+    """Parts of the day from this date's Fajr to its sunset. Options as for `prayer_times`.
+
+    Both are None where the date has no Fajr or no sunset.
+    """
+    t = prayer_times(date=date, **options)
+    if t.fajr is None or t.sunset is None or t.sunset <= t.fajr:
+        return DayParts(None, None)
+    start, end = ((x - _EPOCH) / timedelta(milliseconds=1) for x in (t.fajr, t.sunset))
+    o, day = _Options(**options), end - start
+    return DayParts(o.at(ceil((start + day / 4) / 60_000) * 60_000), o.at(floor((start + day / 2) / 60_000) * 60_000))
 
 
 def _prayer_at(o: _Options, instant: datetime) -> PrayerNow:
@@ -285,7 +314,7 @@ def _zone(time_zone: Any) -> tzinfo:
 
 class _Options:
     def __init__(self, lat, lng, time_zone, method, asr='standard', high_latitude=None, match='cautious',
-                 elevation=None, height=None, imsak_minutes=None, ramadan=None, adjustments=None):
+                 elevation=None, height=None, imsak_minutes=None, ramadan=None, adjustments=None, isha_room=None):
         self.lat, self.lng, self.zone = _degrees('lat', lat, 90), _degrees('lng', lng, 180), _zone(time_zone)
         if isinstance(method, str):
             if method not in _RULES['methods']:
@@ -304,6 +333,8 @@ class _Options:
             _number('height', height, 0, 100_000)
         if imsak_minutes is not None:
             _number('imsak_minutes', imsak_minutes, 0, 120)
+        if isha_room is not None:
+            _number('isha_room', isha_room, 0, 120)
         if ramadan is not None and not isinstance(ramadan, bool):
             raise ValueError(f'ramadan must be True or False, got {ramadan!r}')
         if adjustments is not None and not isinstance(adjustments, dict):
@@ -314,7 +345,7 @@ class _Options:
             _number(f'adjustments {name}', minutes, -1440, 1440)
         self.asr, self.match, self.high_latitude = asr, match, high_latitude
         self.elevation, self.height = elevation, height
-        self.imsak_minutes, self.ramadan = imsak_minutes, ramadan
+        self.imsak_minutes, self.ramadan, self.isha_room = imsak_minutes, ramadan, isha_room or 0
 
     def at(self, ms: float) -> datetime:
         return (_EPOCH + timedelta(milliseconds=ms)).astimezone(self.zone)
@@ -415,7 +446,14 @@ def _times_on(o: _Options, day: int) -> Dict[str, int]:
     # On short nights both can fall near the middle of the night, and margins can push Isha past the next day's Fajr.
     if isha is not None and not (dhuhr is not None and isha - dhuhr < 9 * 3_600_000):
         fajr = _uncapped(o, day + 1).get('fajr')
-        if fajr is not None and fajr < isha:
+        if fajr is not None and fajr - isha <= o.isha_room * 60_000:
+            # Too little is left to pray it in: a rule that borrows a twilight borrows this one too.
+            isha = _uncapped(o, day, o.isha_room).get('isha')
+            if isha is None:
+                del times['isha']
+            else:
+                times['isha'] = isha
+        if fajr is not None and isha is not None and fajr < isha:
             evening = times.get('maghrib', times.get('sunset'))
             # No Isha is left where the next Fajr comes before this evening's Maghrib.
             if evening is not None and fajr > evening:
@@ -425,7 +463,7 @@ def _times_on(o: _Options, day: int) -> Dict[str, int]:
     return times
 
 
-def _uncapped(o: _Options, day: int) -> Dict[str, Any]:
+def _uncapped(o: _Options, day: int, borrow_isha: Optional[float] = None) -> Dict[str, Any]:
     v, lat, lng = _settings(o, day)
     if o.high_latitude is None or o.high_latitude == o.method.get('highLatitude'):
         v = {k: x for k, x in v.items() if k != 'ruleMargins'}
@@ -435,7 +473,8 @@ def _uncapped(o: _Options, day: int) -> Dict[str, Any]:
     solar_day = day - floor((12 - lng / 15 + offset) / 24)
     ramadan = ('ishaRamadanMinutes' in v or 'maghribRamadanMinutes' in v) and (
         o.ramadan if o.ramadan is not None else _is_ramadan(day))
-    t = _compute(v, solar_day, lat, lng, offset, o.asr, ramadan, _steps(o, v), o.elevation, o.height, o.imsak_minutes)
+    t = _compute(v, solar_day, lat, lng, offset, o.asr, ramadan, _steps(o, v), o.elevation, o.height, o.imsak_minutes,
+                 borrow_isha)
 
     late = t.get('maghrib', -inf) >= t.get('sunset', inf)
     roundings = v.get('roundings', {})
@@ -749,7 +788,7 @@ def _monthly_times(v, monthly, day, lat, lng, *rest) -> Dict[str, float]:
     times = _compute({k: x for k, x in v.items() if k != 'monthly'}, day, *base, *rest)
     plain = {k: v[k] for k in ('fajrAngle', 'ishaAngle', 'ishaMinutes') if k in v}
     middle = _month_middle(day)
-    printed: Tuple[Any, ...] = (*rest[:2], False, [], None, None, None)
+    printed: Tuple[Any, ...] = (*rest[:2], False, [], None, None, None, False)
     there = _compute_on(plain, middle, *base, *printed)
     here = _compute_on({**plain, 'latitudes': monthly['latitudes']}, middle, *base, *printed)
     own_day = _compute_on(plain, day, lat, lng, *rest)
@@ -767,7 +806,8 @@ def _monthly_times(v, monthly, day, lat, lng, *rest) -> Dict[str, float]:
     return _keep_sunset(v, times)
 
 
-def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height, imsak_minutes) -> Dict[str, float]:
+def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height, imsak_minutes,
+                borrow_isha) -> Dict[str, float]:
     at_midnight = v.get('sunPosition') == 'daily_0h_ut'
     solver = _Solver(day, lat, lng, at_midnight, v)
     local = lambda ut: None if ut is None else (ut + offset) * 60
@@ -783,14 +823,14 @@ def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height
     if sunrise is None or sunset is None:
         # The sun sets for the ground below, but never for someone this high: Dhuhr and Asr are all they have.
         if lower > 0 and None not in (solve(horizon + lower, True, 'sunrise'), solve(horizon + lower, False, 'sunset')):
-            below = _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, 0, imsak_minutes)
+            below = _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, 0, imsak_minutes, borrow_isha)
             return {n: below[n] for n in ('dhuhr', 'asr') if n in below}
         # No day or no night to share out: the whole day is that of the nearest latitude, if the caller chose that rule.
         near = None if 'seasonalRule' in v else next((s for s in steps if s['kind'] == 'nearest_latitude'), None)
         if near is None:
             return {}
         there = near['latitude'] if lat > 0 else -near['latitude']
-        return _compute_on(v, day, there, lng, offset, asr, ramadan, [], elevation, height, imsak_minutes)
+        return _compute_on(v, day, there, lng, offset, asr, ramadan, [], elevation, height, imsak_minutes, borrow_isha)
 
     north = v.get('north')
     extra = north['minutes'] if north and lat >= north['latitude'] else 0
@@ -809,6 +849,7 @@ def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height
         r['maghrib'] = x + v.get('maghribSafetyMinutes', 0) + extra + (v.get('maghribRamadanMinutes', 0) if ramadan else 0)
 
     fajr = solve(-v['fajrAngle'], True, 'fajr') if 'fajrAngle' in v else None
+    dawn = fajr
     isha = None
     if 'ishaAngle' in v:
         isha = solve(-v['ishaAngle'], False, 'isha')
@@ -852,13 +893,19 @@ def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height
             rise, set_ = there.solve(horizon, True), there.solve(horizon, False)
             if rise is None or set_ is None:
                 continue
-            scale = (sunrise + 1440 - sunset) / (rise + 24 - set_)
-            if fajr is None and 'fajrAngle' in v:
-                dawn = there.solve(-v['fajrAngle'], True)
-                fajr = None if dawn is None else sunrise - (rise - dawn) * scale
-            if isha is None and 'ishaAngle' in v:
-                dusk = there.solve(-v['ishaAngle'], False)
-                isha = None if dusk is None else sunset + (dusk - set_) * scale
+            night = sunrise + 1440 - sunset
+            first = there.solve(-v['fajrAngle'], True) if 'fajrAngle' in v else None
+            last = there.solve(-v['ishaAngle'], False) if 'ishaAngle' in v else None
+            morning, evening = 0 if first is None else rise - first, 0 if last is None else last - set_
+            # As many minutes as there, or the same share of the night: also where the minutes do not fit beside the other sign.
+            borrow = isha is None or borrow_isha is not None
+            taken = (evening * 60 if borrow else isha - sunset) + (morning * 60 if fajr is None else sunrise - fajr)
+            fits = step.get('take') == 'minutes' and taken + (borrow_isha or 0) < night
+            scale = 60 if fits else night / (rise + 24 - set_)
+            if fajr is None and first is not None:
+                fajr = sunrise - morning * scale
+            if borrow and last is not None:
+                isha = sunset + evening * scale
             # Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
             # afternoon.
             usual = there.solve(shadow, False) if r.get('asr', -inf) < r['dhuhr'] + 1 else None
@@ -889,7 +936,14 @@ def _compute_on(v, day, lat, lng, offset, asr, ramadan, steps, elevation, height
         r['fajr'] = fajr + margin
         if imsak_minutes is not None:
             r['imsak'] = r['fajr'] - imsak_minutes
-        r['suhoorEnd'] = min(r.get('imsak', inf), fajr + min(0, margin))
+        # Whoever is high up sees the dawn earlier too. Only the end of eating follows it: Fajr is the dawn on the ground.
+        # Where no night is dark enough for that, eating ends when the sun is lowest.
+        seen = fajr
+        if lower > 0 and fajr == dawn:
+            seen = solve(-v['fajrAngle'] - lower, True, 'fajr')
+            if seen is None:
+                seen = (solver.transit + offset) * 60 - 720
+        r['suhoorEnd'] = min(r.get('imsak', inf), seen + min(0, margin))
     if isha is not None:
         r['isha'] = isha + (v.get('ishaSafetyMinutes', 0) if margins is None or isha == by_angle[1] else margins.get('isha', 0))
     return r
@@ -1487,38 +1541,39 @@ _DATA = (
     r'nd":"fixed_minutes","anchor":"sunrise","minutes":-120,"prayers":"fajr"},{"kind":"fixed_minutes","anchor":"suns'
     r'et","minutes":90,"triggerAngle":18,"prayers":"isha"}],"wifaq-ul-ulama":[{"kind":"night_fraction","fraction":0.'
     r'14285714285714285,"prayers":"isha"},{"kind":"night_fraction","fraction":0.496,"prayers":"fajr"}],"nearest-lati'
-    r'tude":[{"kind":"nearest_latitude","latitude":45,"prayers":"both"}]},"ramadan":[[-31590,30],[-31235,29],[-30881'
-    r',30],[-30526,29],[-30172,30],[-29818,30],[-29464,30],[-29109,29],[-28755,30],[-28400,29],[-28046,30],[-27691,2'
-    r'9],[-27337,30],[-26983,30],[-26629,30],[-26274,29],[-25920,30],[-25565,29],[-25211,30],[-24857,30],[-24503,30]'
-    r',[-24149,30],[-23794,29],[-23440,30],[-23085,29],[-22730,29],[-22376,29],[-22022,30],[-21668,30],[-21314,30],['
-    r'-20959,29],[-20604,29],[-20250,30],[-19895,29],[-19541,30],[-19187,30],[-18833,30],[-18478,29],[-18124,30],[-1'
-    r'7769,30],[-17414,29],[-17060,29],[-16706,29],[-16352,29],[-15998,30],[-15643,29],[-15288,29],[-14934,30],[-145'
-    r'80,30],[-14226,30],[-13872,30],[-13517,29],[-13162,29],[-12808,29],[-12453,29],[-12099,29],[-11745,29],[-11391'
-    r',29],[-11037,30],[-10682,29],[-10327,29],[-9973,29],[-9619,30],[-9265,30],[-8911,30],[-8556,29],[-8202,30],[-7'
-    r'847,29],[-7493,30],[-7138,29],[-6784,29],[-6430,30],[-6076,30],[-5721,29],[-5366,29],[-5012,30],[-4657,29],[-4'
-    r'303,29],[-3949,29],[-3595,30],[-3240,29],[-2886,30],[-2531,29],[-2177,30],[-1823,30],[-1469,30],[-1114,29],[-7'
-    r'60,30],[-405,29],[-50,29],[304,29],[658,30],[1012,30],[1366,30],[1721,29],[2075,30],[2430,29],[2785,29],[3139,'
-    r'29],[3493,29],[3847,29],[4201,29],[4556,29],[4910,30],[5265,29],[5619,30],[5973,30],[6327,30],[6682,29],[7036,'
-    r'30],[7391,29],[7746,29],[8100,30],[8454,30],[8808,30],[9162,30],[9517,29],[9871,30],[10226,29],[10580,30],[109'
-    r'34,30],[11288,30],[11642,30],[11997,29],[12351,30],[12706,30],[13060,30],[13415,29],[13769,30],[14123,30],[144'
-    r'78,29],[14832,30],[15187,29],[15541,30],[15895,30],[16249,30],[16604,29],[16958,30],[17313,29],[17667,30],[180'
-    r'22,29],[18376,30],[18730,30],[19084,30],[19439,29],[19793,30],[20148,29],[20502,30],[20857,29],[21211,29],[215'
-    r'65,29],[21919,30],[22274,29],[22629,29],[22983,30],[23337,30],[23691,30],[24045,30],[24400,29],[24754,30],[251'
-    r'09,29],[25463,30],[25818,29],[26172,30],[26526,30],[26880,30],[27235,29],[27590,29],[27944,30],[28299,29],[286'
-    r'53,30],[29007,30],[29361,30],[29716,29],[30070,30],[30425,29],[30779,30],[31134,29],[31488,29],[31842,29],[321'
-    r'96,30],[32551,29],[32906,29],[33260,30],[33614,30],[33968,30],[34322,30],[34677,29],[35031,30],[35386,29],[357'
-    r'41,29],[36095,29],[36449,29],[36803,29],[37157,29],[37512,29],[37866,30],[38221,29],[38575,30],[38929,30],[392'
-    r'83,30],[39637,30],[39992,29],[40347,29],[40701,30],[41056,29],[41410,30],[41764,30],[42118,30],[42473,29],[428'
-    r'28,29],[43182,30],[43537,29],[43891,29],[44245,29],[44599,30],[44953,30],[45308,29],[45663,29],[46017,30],[463'
-    r'71,30],[46725,30],[47080,29],[47434,29],[47789,29],[48143,30],[48498,29],[48852,30],[49206,30],[49560,30],[499'
-    r'15,29],[50269,30],[50624,29],[50978,30],[51333,29],[51687,29],[52041,29],[52395,29],[52750,29],[53104,30],[534'
-    r'59,29],[53813,30],[54167,30],[54521,30],[54876,29],[55230,30],[55585,29],[55939,30],[56294,29],[56648,30],[570'
-    r'02,30],[57356,30],[57710,30],[58065,30],[58420,29],[58774,30],[59128,30],[59482,30],[59836,30],[60191,30],[605'
-    r'46,29],[60901,29],[61255,30],[61609,30],[61963,30],[62317,30],[62672,29],[63027,29],[63381,30],[63736,29],[640'
-    r'90,30],[64444,30],[64798,30],[65152,30],[65507,29],[65862,29],[66216,30],[66570,30],[66924,30],[67279,29],[676'
-    r'33,29],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30],[70113,30],[70468,29],[70822,30],[711'
-    r'77,29],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29],[73657,30],[74012,29],[74366,30],[747'
-    r'20,30]]}'
+    r'tude":[{"kind":"nearest_latitude","latitude":45,"prayers":"both"}],"nearest-latitude-minutes":[{"kind":"neares'
+    r't_latitude","latitude":45,"take":"minutes","prayers":"both"}]},"ramadan":[[-31590,30],[-31235,29],[-30881,30],'
+    r'[-30526,29],[-30172,30],[-29818,30],[-29464,30],[-29109,29],[-28755,30],[-28400,29],[-28046,30],[-27691,29],[-'
+    r'27337,30],[-26983,30],[-26629,30],[-26274,29],[-25920,30],[-25565,29],[-25211,30],[-24857,30],[-24503,30],[-24'
+    r'149,30],[-23794,29],[-23440,30],[-23085,29],[-22730,29],[-22376,29],[-22022,30],[-21668,30],[-21314,30],[-2095'
+    r'9,29],[-20604,29],[-20250,30],[-19895,29],[-19541,30],[-19187,30],[-18833,30],[-18478,29],[-18124,30],[-17769,'
+    r'30],[-17414,29],[-17060,29],[-16706,29],[-16352,29],[-15998,30],[-15643,29],[-15288,29],[-14934,30],[-14580,30'
+    r'],[-14226,30],[-13872,30],[-13517,29],[-13162,29],[-12808,29],[-12453,29],[-12099,29],[-11745,29],[-11391,29],'
+    r'[-11037,30],[-10682,29],[-10327,29],[-9973,29],[-9619,30],[-9265,30],[-8911,30],[-8556,29],[-8202,30],[-7847,2'
+    r'9],[-7493,30],[-7138,29],[-6784,29],[-6430,30],[-6076,30],[-5721,29],[-5366,29],[-5012,30],[-4657,29],[-4303,2'
+    r'9],[-3949,29],[-3595,30],[-3240,29],[-2886,30],[-2531,29],[-2177,30],[-1823,30],[-1469,30],[-1114,29],[-760,30'
+    r'],[-405,29],[-50,29],[304,29],[658,30],[1012,30],[1366,30],[1721,29],[2075,30],[2430,29],[2785,29],[3139,29],['
+    r'3493,29],[3847,29],[4201,29],[4556,29],[4910,30],[5265,29],[5619,30],[5973,30],[6327,30],[6682,29],[7036,30],['
+    r'7391,29],[7746,29],[8100,30],[8454,30],[8808,30],[9162,30],[9517,29],[9871,30],[10226,29],[10580,30],[10934,30'
+    r'],[11288,30],[11642,30],[11997,29],[12351,30],[12706,30],[13060,30],[13415,29],[13769,30],[14123,30],[14478,29'
+    r'],[14832,30],[15187,29],[15541,30],[15895,30],[16249,30],[16604,29],[16958,30],[17313,29],[17667,30],[18022,29'
+    r'],[18376,30],[18730,30],[19084,30],[19439,29],[19793,30],[20148,29],[20502,30],[20857,29],[21211,29],[21565,29'
+    r'],[21919,30],[22274,29],[22629,29],[22983,30],[23337,30],[23691,30],[24045,30],[24400,29],[24754,30],[25109,29'
+    r'],[25463,30],[25818,29],[26172,30],[26526,30],[26880,30],[27235,29],[27590,29],[27944,30],[28299,29],[28653,30'
+    r'],[29007,30],[29361,30],[29716,29],[30070,30],[30425,29],[30779,30],[31134,29],[31488,29],[31842,29],[32196,30'
+    r'],[32551,29],[32906,29],[33260,30],[33614,30],[33968,30],[34322,30],[34677,29],[35031,30],[35386,29],[35741,29'
+    r'],[36095,29],[36449,29],[36803,29],[37157,29],[37512,29],[37866,30],[38221,29],[38575,30],[38929,30],[39283,30'
+    r'],[39637,30],[39992,29],[40347,29],[40701,30],[41056,29],[41410,30],[41764,30],[42118,30],[42473,29],[42828,29'
+    r'],[43182,30],[43537,29],[43891,29],[44245,29],[44599,30],[44953,30],[45308,29],[45663,29],[46017,30],[46371,30'
+    r'],[46725,30],[47080,29],[47434,29],[47789,29],[48143,30],[48498,29],[48852,30],[49206,30],[49560,30],[49915,29'
+    r'],[50269,30],[50624,29],[50978,30],[51333,29],[51687,29],[52041,29],[52395,29],[52750,29],[53104,30],[53459,29'
+    r'],[53813,30],[54167,30],[54521,30],[54876,29],[55230,30],[55585,29],[55939,30],[56294,29],[56648,30],[57002,30'
+    r'],[57356,30],[57710,30],[58065,30],[58420,29],[58774,30],[59128,30],[59482,30],[59836,30],[60191,30],[60546,29'
+    r'],[60901,29],[61255,30],[61609,30],[61963,30],[62317,30],[62672,29],[63027,29],[63381,30],[63736,29],[64090,30'
+    r'],[64444,30],[64798,30],[65152,30],[65507,29],[65862,29],[66216,30],[66570,30],[66924,30],[67279,29],[67633,29'
+    r'],[67987,30],[68342,30],[68697,29],[69051,30],[69405,30],[69759,30],[70113,30],[70468,29],[70822,30],[71177,29'
+    r'],[71531,30],[71885,30],[72239,30],[72593,30],[72948,29],[73303,29],[73657,30],[74012,29],[74366,30],[74720,30'
+    r']]}'
 )
 # END DATA
 
