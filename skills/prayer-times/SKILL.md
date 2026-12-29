@@ -12,7 +12,8 @@ The files are in `drop-in/` of https://github.com/QuranGallery/prayer-times. Eac
    `prayer-times-light.js` (drop `-light` from the name only if you need `match: 'closest'`); Python `prayer_times.py`; PHP `PrayerTimes.php`; Dart/Flutter `prayer_times.dart`; Swift `PrayerTimes.swift`;
    Kotlin/Android `PrayerTimes.kt`.
 2. **Copy it unchanged** from `https://raw.githubusercontent.com/QuranGallery/prayer-times/main/drop-in/<file>` into the project.
-   Download it; never retype it or write your own calculation.
+   Download it; never retype it or write your own calculation. A web page can load the `.js` and `.mjs` files from
+   `https://cdn.qurangallerystatic.com/prayer-times/0.1/<file>` instead.
 3. **Read the top of the file** for the exact calls.
 4. **Ask the user which authority to follow** if it is not known. Do not guess it silently. The file lists the ids with their country
    (`methods`). Common ones: `umm-al-qura` Saudi Arabia, `diyanet` Türkiye, `egypt`, `karachi` Pakistan, `kemenag` Indonesia,

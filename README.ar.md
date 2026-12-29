@@ -92,13 +92,23 @@ npm install @qurangallery/prayer-times
 `roundMin` و`utcOffset` و`sun`. ويبقى عليك اختيار نسخة الطريقة ورمضان وما يُفعل في الأيام القطبية.
 
 **التحديث.** الجهات تغيّر قواعدها، فخذ الملف الجديد من وقت إلى آخر وضعه مكان القديم، ولا يتغير شيء في برنامجك. ورقم الإصدار مكتوب في أول كل ملف.
-وإذا أردت أن تتبع صفحة الويب الإصدارات من تلقاء نفسها فحمّل الملف من العنوان الآتي. ولا يعمل هذا العنوان إلا ابتداءً من أول إصدار موسوم (v0.1.2 فما بعده). وهو اعتماد على خادم
-ليس لك، فانسخ الملف إن كنت تفضّل مراجعة كل إصدار:
+وإذا أردت أن تتبع صفحة الويب إصدارات 0.1 من تلقاء نفسها، في نحو يوم من صدورها، فحمّل الملف من العنوان الآتي. وإذا كتبت `0.1.4` مكان `0.1` لم يتغير الملف أبدًا، وفي
+[`index.json`](https://cdn.qurangallerystatic.com/index.json) بصمة كل ملف. وهو اعتماد على خادم ليس لك، فانسخ الملف إن كنت تفضّل مراجعة كل إصدار:
 
 <div dir="ltr">
 
 ```
-https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-element-light.js
+https://cdn.qurangallerystatic.com/prayer-times/0.1/prayer-times-element-light.js
+```
+
+</div>
+
+ولكي لا يعمل إلا الملف الذي راجعته بعينه، اكتب رقم إصداره وبصمته، ولا بد من `crossorigin` مع `integrity`:
+
+<div dir="ltr">
+
+```html
+<script src="https://cdn.qurangallerystatic.com/prayer-times/0.1.4/prayer-times-element-light.js" integrity="sha384-wgLvdMhU9Uv46UoMKgkOfJMZ9myrceFrxhkZFQwdIDgDzu2jnoiKJMjpqhVyE3ur" crossorigin="anonymous" async></script>
 ```
 
 </div>
@@ -107,12 +117,12 @@ https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-e
 
 ## في صفحة ويب
 
-ضع `prayer-times-element-light.js` في موقعك، ثم الصق هذا حيث تريد أن تظهر المواقيت:
+الصق هذا حيث تريد أن تظهر المواقيت. وإن أردت أن يكون الملف في موقعك فضع فيه `prayer-times-element-light.js` واكتب عنوانه في `src`:
 
 <div dir="ltr">
 
 ```html
-<script src="/prayer-times-element-light.js" async></script>
+<script src="https://cdn.qurangallerystatic.com/prayer-times/0.1/prayer-times-element-light.js" async></script>
 <prayer-times place="مكة المكرمة" lang="ar" lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 ```
 
@@ -487,7 +497,7 @@ times.fajr // a java.util.Date, or null
 | حيث تنعدم علامة الفجر أو العشاء | قاعدة الجهة نفسها إن كانت لها قاعدة، وإلا `null` حتى تختار | الحدّ منتصف الليل ما لم تختر قاعدة أخرى |
 | وسم جاهز لصفحة الويب | نعم | لا |
 | اللغات | JavaScript وPython وPHP وDart وSwift وKotlin | JavaScript، وينشر أصحابها مكتبات بلغات أخرى على حدة |
-| التركيب | نسخ ملف، أو npm | npm، أو ملف من خادم CDN |
+| التركيب | نسخ ملف، أو npm، أو ملف من خادم CDN | npm، أو ملف من خادم CDN |
 
 اختر adhan إن احتجت إلى طريقة طهران فيها، وليست في هذه المكتبة، أو إلى حزمة منشورة على npm منذ سنوات.
 
@@ -526,7 +536,7 @@ times.fajr // a java.util.Date, or null
 
 ### كيف أضيف مواقيت الصلاة إلى موقعي أو إلى ووردبريس؟
 
-انسخ ملفًا واحدًا إلى موقعك والصق وسم HTML واحدًا، وفي ووردبريس داخل مكوّن «HTML مخصص». [انظر الطريقة](#web).
+الصق سطرين من HTML، وفي ووردبريس داخل مكوّن «HTML مخصص». [انظر الطريقة](#web).
 
 ### كيف أحصل على وقت العصر عند الحنفية؟
 

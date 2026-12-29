@@ -30,12 +30,14 @@ years does not know names added since, and the file refuses them there: Android 
 
 ## Prayer times widget for a website or WordPress
 
-Put `prayer-times-element-light.js` on your site, then paste this where the times should appear:
+Paste this where the times should appear:
 
 ```html
-<script src="/prayer-times-element-light.js" async></script>
+<script src="https://cdn.qurangallerystatic.com/prayer-times/0.1/prayer-times-element-light.js" async></script>
 <prayer-times place="Makkah" lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 ```
+
+To serve the file yourself, put `prayer-times-element-light.js` on your site and write its address in `src`.
 
 In WordPress, use a "Custom HTML" block. The timetable takes the font and colours of your page, turns from a list into a row where
 there is room, and moves to the next prayer by itself.
@@ -62,6 +64,11 @@ Authorities change their rules, so take the new file from time to time. Every fi
 
 - **Copied file:** replace it. Your code does not change. The files of each release are on the
   [releases page](https://github.com/QuranGallery/prayer-times/releases).
-- **Web page that should follow releases by itself** (from the first tagged release, v0.1.2 or later): load
-  `https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-element-light.js`.
-  This trusts a server that is not yours; copy the file if you would rather check each version.
+- **From the CDN:** `https://cdn.qurangallerystatic.com/prayer-times/0.1/` follows the 0.1 releases by itself, within about a day.
+  `/prayer-times/0.1.4/` never changes. It has the six `.js` and `.mjs` files above, and
+  [`index.json`](https://cdn.qurangallerystatic.com/index.json) lists them with their hashes. This trusts a server that is not yours. To load only
+  the exact file you checked, give its version and hash (`crossorigin` is required with `integrity`), or copy the file:
+
+  ```html
+  <script src="https://cdn.qurangallerystatic.com/prayer-times/0.1.4/prayer-times-element-light.js" integrity="sha384-wgLvdMhU9Uv46UoMKgkOfJMZ9myrceFrxhkZFQwdIDgDzu2jnoiKJMjpqhVyE3ur" crossorigin="anonymous" async></script>
+  ```

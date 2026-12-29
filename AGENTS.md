@@ -14,6 +14,8 @@
   version. Push it before publishing, because pub.dev reads it from GitHub.
 - `composer.json` and `Package.swift` publish `drop-in/PrayerTimes.php` and `drop-in/PrayerTimes.swift` from this repository: the
   pushed tag `vX.Y.Z` is the release. Keep the repository in git's SHA-1 format; Swift's package manager cannot read SHA-256.
+- `cdn.qurangallerystatic.com/prayer-times/` serves the browser files of each release from v0.1.4. It is a repository of its own,
+  `../qurangallerystatic/cfp-cdn`: after pushing a tag, build, commit and deploy there.
 - `spec/data.json` and `spec/cases.json` are generated. `spec/SPEC.md` explains the calculation.
 
 - `grounding/claims.json` ties each rule to the books, and `grounding/cases.json` lists the situations the books describe.

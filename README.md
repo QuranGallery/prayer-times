@@ -33,10 +33,10 @@ no server; it works offline. Free and open source, by [Quran Gallery](https://qu
 
 **Copy one file.** Take the one for your language from [`drop-in/`](drop-in) and put it in your project. That is all.
 
-**Website.** One file and one tag; see [the ready files](drop-in/README.md#on-a-web-page):
+**Website.** Paste these two lines, with nothing to install. The file comes from our free CDN, or [from your own site](drop-in/README.md#on-a-web-page):
 
 ```html
-<script src="/prayer-times-element-light.js" async></script>
+<script src="https://cdn.qurangallerystatic.com/prayer-times/0.1/prayer-times-element-light.js" async></script>
 <prayer-times lat="21.4225" lng="39.8262" time-zone="Asia/Riyadh" method="umm-al-qura"></prayer-times>
 ```
 
@@ -378,7 +378,7 @@ Read it with these limits:
 | Where Fajr or Isha never comes | The authority's own rule if it has one; otherwise `null` until you choose | Limited by the middle of the night, unless you choose another rule |
 | Ready tag for a web page | Yes | No |
 | Languages | JavaScript, Python, PHP, Dart, Swift, Kotlin | JavaScript; its authors publish others separately |
-| Install | Copy a file, or npm | npm, or a script from a CDN |
+| Install | Copy a file, npm, or a script from a CDN | npm, or a script from a CDN |
 
 Choose adhan if you need its Tehran method, which this library does not have, or a package that has been on npm for years.
 
@@ -411,7 +411,7 @@ limit or key.
 
 ### How do I add prayer times to a website or WordPress?
 
-Copy one file to your site and paste one HTML tag, in WordPress in a "Custom HTML" block. [See how](drop-in/README.md#on-a-web-page).
+Paste two lines of HTML, in WordPress in a "Custom HTML" block. [See how](drop-in/README.md#on-a-web-page).
 
 ### How do I get the Hanafi time of Asr?
 
