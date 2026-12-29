@@ -122,7 +122,7 @@ https://cdn.jsdelivr.net/gh/QuranGallery/prayer-times@0.1/drop-in/prayer-times-e
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-dark.webp">
-  <img src="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-light.webp" width="100%" alt="الجدول الذي يعرضه الوسم لمكة المكرمة: ستة مواقيت من الفجر إلى العشاء، والظهر معلَّم لأنه الصلاة الحالية">
+  <img src="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-ar-light.webp" width="100%" alt="الجدول الذي يعرضه الوسم لمكة المكرمة: ستة مواقيت من الفجر إلى العشاء، والظهر معلَّم لأنه الصلاة الحالية، وعلى الشاشات العريضة إسطنبول بالتركية والقاهرة بالعربية أيضًا">
 </picture>
 
 في ووردبريس استعمل مكوّن «HTML مخصص». يأخذ الجدول خط صفحتك وألوانها، ويتحول من قائمة إلى صف إن اتسع المكان، وينتقل إلى الصلاة التالية من تلقاء نفسه.

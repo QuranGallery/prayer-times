@@ -44,7 +44,7 @@ no server; it works offline. Free and open source, by [Quran Gallery](https://qu
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-light.webp" width="100%" alt="The timetable the tag shows for Makkah: six times from Fajr to Isha, with Dhuhr marked as the current prayer">
+  <img src="https://raw.githubusercontent.com/QuranGallery/prayer-times/main/.github/assets/widget-en-light.webp" width="100%" alt="The timetable the tag shows for Makkah: six times from Fajr to Isha, with Dhuhr marked as the current prayer; and, on a wide screen, Istanbul in Turkish and Cairo in Arabic">
 </picture>
 
 **With an AI assistant.** Tell it: "Add prayer times to this project using github.com/QuranGallery/prayer-times". It will find
