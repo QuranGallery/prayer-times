@@ -359,6 +359,8 @@ function checkOptions(o: PrayerTimesOptions): void {
 	// Without this, a missing zone would silently become the machine's own.
 	if (typeof o.timeZone !== 'string' || o.timeZone === '')
 		throw new RangeError("timeZone is required, for example 'Asia/Riyadh'");
+	// tzdata's stand-in for "not set", which Cloudflare Workers take for UTC.
+	if (o.timeZone.toUpperCase() === 'FACTORY') throw new RangeError("timeZone 'Factory' is not a place: write a name such as 'Asia/Riyadh'");
 	if (ABBREVIATIONS.includes(o.timeZone.toUpperCase()))
 		throw new RangeError(`timeZone '${o.timeZone}' is an abbreviation: write a name such as 'Asia/Riyadh'`);
 	if (typeof o.method !== 'string') checkParameters(o.method);

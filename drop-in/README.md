@@ -19,7 +19,8 @@ written at its top. The options are the same everywhere and are explained in the
 
 Two choices are always yours, and no file makes them silently: the **method** (which authority to follow) and the **time zone**
 of the place. A zone is a name such as `Asia/Riyadh`, or an offset such as `+03:00` (in JavaScript, offsets need Node.js 22 or a
-browser from 2024). Dart has no zone names of its own; its file shows what to use.
+browser from 2024). Dart has no zone names of its own; its file shows what to use. A device that has not been updated for
+years does not know names added since, and the file refuses them there: Android 8 knows `Europe/Kiev` but not `Europe/Kyiv`.
 
 ## On a web page
 
