@@ -207,7 +207,7 @@ data class PrayerNow(val current: Prayer?, val next: Prayer?, val nextAt: Date?)
  * both rounded down; [lastThird] and [lastSixth] are when these begin, rounded up. Null where the date has no sunset or
  * the night no Fajr.
  */
-data class NightParts(val firstThird: Date?, val midnight: Date?, val lastThird: Date?, val lastSixth: Date?)
+data class NightParts(val midnight: Date?, val lastThird: Date?, val firstThird: Date?, val lastSixth: Date?)
 
 /**
  * Parts of the day from Fajr to sunset: [quarter] is when a quarter has passed, rounded up; [middle] is halfway, rounded

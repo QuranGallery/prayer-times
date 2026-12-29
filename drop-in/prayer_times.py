@@ -69,9 +69,9 @@ class NightParts:
     """The night from sunset to the next Fajr: the end of its first third and its middle, rounded down; the beginning of its
     last third and of its last sixth, rounded up."""
 
-    first_third: Optional[datetime]
     midnight: Optional[datetime]
     last_third: Optional[datetime]
+    first_third: Optional[datetime]
     last_sixth: Optional[datetime]
 
 
@@ -167,8 +167,10 @@ def night_parts(*, date: Union[str, Date, datetime, None] = None, **options: Any
         return NightParts(None, None, None, None)
     night = end - start
     return NightParts(
-        o.at(floor((start + night / 3) / 60_000) * 60_000), o.at(floor((start + night / 2) / 60_000) * 60_000),
-        o.at(ceil((end - night / 3) / 60_000) * 60_000), o.at(ceil((end - night / 6) / 60_000) * 60_000))
+        midnight=o.at(floor((start + night / 2) / 60_000) * 60_000),
+        last_third=o.at(ceil((end - night / 3) / 60_000) * 60_000),
+        first_third=o.at(floor((start + night / 3) / 60_000) * 60_000),
+        last_sixth=o.at(ceil((end - night / 6) / 60_000) * 60_000))
 
 
 def day_parts(*, date: Union[str, Date, datetime, None] = None, **options: Any) -> DayParts:

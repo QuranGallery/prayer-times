@@ -71,7 +71,7 @@ export interface PrayerTimesOptions {
 	/**
 	 * Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft: they see the sun
 	 * longer than the people below. Moves sunrise, sunset, Maghrib and the end of suhoor, and what a method counts from
-	 * them. Default 0.
+	 * them. Where a high-latitude rule has set Fajr, the end of suhoor follows that Fajr instead. Default 0.
 	 */
 	height?: number;
 	/** Imsak as minutes before Fajr, rounded down by most methods. Without it, `imsak` is null. */

@@ -32,11 +32,13 @@ for o, instant, current, following, at in cases['now']:
     n = prayer_at(parse(instant), **options(o))
     if (n.current, n.next, n.next_at) != (current, following, at and parse(at)):
         failures.append(f'{o} at {instant}: expected {current}, {following}, {at}, got {n}')
-for kind, parts_of in (('night', night_parts), ('day', day_parts)):
+for kind, parts_of, names in (
+        ('night', night_parts, ('first_third', 'midnight', 'last_third', 'last_sixth')),
+        ('day', day_parts, ('quarter', 'middle'))):
     for o, *expected in cases[kind]:
-        parts = vars(parts_of(**options(o))).values()
+        parts = parts_of(**options(o))
         midnight = datetime.fromisoformat(o['date']).replace(tzinfo=timezone.utc)
-        got = [at and (at - midnight) / timedelta(minutes=1) for at in parts]
+        got = [at and (at - midnight) / timedelta(minutes=1) for at in (getattr(parts, name) for name in names)]
         if got != expected:
             failures.append(f'{kind} {o}: expected {expected}, got {got}')
 for lat, lng, degrees in cases['qibla']:

@@ -70,7 +70,7 @@ Results are `Date` instants. Always format them in the place's own `timeZone`.
 | `ishaRoom` | Minutes you need to pray Isha before the next Fajr, 0 to 120. With a `nearest-latitude` rule, an Isha found by its angle that leaves no more than this is taken from latitude 45° as well. An Isha of fixed minutes stays |
 | `match` | `'cautious'` (default) or `'closest'`; see [Accuracy](#accuracy) |
 | `elevation` | Metres; used only by `morocco` and `jordan`, whose tables correct for it |
-| `height` | Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft, who sees the sun longer. Moves sunrise, sunset, Maghrib and `suhoorEnd`, and what a method counts from them, with every method. A Fajr found by its angle stays the dawn on the ground. Where the sun sets below but never for that person, only Dhuhr and Asr are given |
+| `height` | Metres above the surrounding horizon, for someone up a tower or a mountain or in an aircraft, who sees the sun longer. Moves sunrise, sunset, Maghrib and `suhoorEnd`, and what a method counts from them, with every method. A Fajr found by its angle stays the dawn on the ground. Where a high-latitude rule has set Fajr, `suhoorEnd` follows that Fajr instead. Where the sun sets below but never for that person, only Dhuhr and Asr are given |
 | `imsakMinutes` | Imsak as minutes before Fajr. Most methods round it down, so it can be up to a minute earlier; it moves with a Fajr you adjust. Without it `imsak` is `null` |
 | `ramadan` | Override Ramadan detection (Umm al-Qura calendar, 1883 to 2174; needed outside those years); changes only `umm-al-qura` and, with `match: 'closest'`, Maghrib of `muis` |
 | `adjustments` | Minutes to add per time, for example `{ dhuhr: 2 }` |
