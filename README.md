@@ -151,7 +151,8 @@ let today = try PrayerCalculator.prayerTimes(options)
 today.fajr // a Date, or nil
 ```
 
-**Kotlin** 1.9 or later, for Android and the JVM: [`PrayerTimes.kt`](drop-in/PrayerTimes.kt)
+**Kotlin** 1.9 or later, for Android and the JVM: `implementation("com.qurangallery:prayer-times:0.1.4")` from Maven Central. Or copy the file
+[`PrayerTimes.kt`](drop-in/PrayerTimes.kt):
 
 ```kotlin
 import com.qurangallery.prayertimes.*

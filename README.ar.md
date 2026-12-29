@@ -263,7 +263,8 @@ today.fajr // a Date, or nil
 
 </div>
 
-**كوتلن** 1.9 فما بعده، لأندرويد وJVM: [`PrayerTimes.kt`](drop-in/PrayerTimes.kt)
+**كوتلن** 1.9 فما بعده، لأندرويد وJVM: `implementation("com.qurangallery:prayer-times:0.1.4")` من Maven Central. أو انسخ الملف
+[`PrayerTimes.kt`](drop-in/PrayerTimes.kt):
 
 <div dir="ltr">
 
