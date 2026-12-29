@@ -64,9 +64,9 @@ export type SunEvent = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'sunset' | 'maghri
 export interface Tuning extends MethodParameters {
 	/**
 	 * Where the sun's position for an event comes from: taken once at an hour (UT, or local mean time) instead of at
-	 * the event itself, and by another formula than our own.
+	 * the event itself, by another formula than our own, or with the equation of time of noon.
 	 */
-	sunAt?: Partial<Record<SunEvent, { utc?: number; local?: number; formula?: SunFormula }>>;
+	sunAt?: Partial<Record<SunEvent, { utc?: number; local?: number; formula?: SunFormula; equation?: 'noon' }>>;
 	/** Degrees added to the altitude of an event: another twilight angle, horizon or shadow than the rule's own. */
 	altitudes?: Partial<Record<SunEvent, number>>;
 	/** Latitude an event is calculated for, where it is not the town's own. */
@@ -81,6 +81,23 @@ export interface Tuning extends MethodParameters {
 	nightRule?: readonly HighLatitudeStep[];
 	/** Asr's shadow is measured against the shadow at noon, not against the sun's declination at Asr itself. */
 	asrShadow?: 'noon';
+	/** Asr from the sun at three hours UT: its declination for the noon shadow, its declination at Asr, the equation of time. */
+	asrHours?: readonly [shadow: number, declination: number, equation: number];
+	/**
+	 * A slip in a program's solar noon: minutes times cos 2(solar longitude - phase), added only while the sun's
+	 * longitude is between two values (0 = March equinox, 180 = September equinox). In Dhuhr alone unless `all` is set.
+	 */
+	noonWave?: { minutes: number; from: number; to: number; phase?: number; all?: true };
+	/**
+	 * A table made from another town's: its times plus whole minutes set once per lunar month, namely the difference
+	 * between two latitudes on the month's middle day, with `minutes` added before rounding.
+	 */
+	monthly?: {
+		lat: number;
+		lng: number;
+		latitudes: Partial<Record<SunEvent, number>>;
+		minutes: Partial<Record<TimeName, number>>;
+	};
 	/** More margin from this latitude northwards: subtracted from sunrise, added to Dhuhr, Asr and Maghrib. */
 	north?: { latitude: number; minutes: number };
 }
@@ -125,6 +142,8 @@ export interface ComputeOptions {
 	/** Metres above the surrounding horizon. */
 	height?: number | null;
 	imsakMinutes?: number | null;
+	/** Margins for a Fajr or Isha set by `highLatitude`, where fitted ones belong to a twilight that is not used then. */
+	ruleMargins?: { fajr?: number; isha?: number };
 }
 
 const DAY_MS = 86_400_000;
@@ -262,8 +281,32 @@ function sunOn(day: number, formula: SunFormula): SunAt {
 	return known.at;
 }
 
+/** Hours between two steps of the solver that count as the same time. Near the limit the steps shrink slowly, so it is small. */
+const SETTLED = 1e-6;
 /** Minutes a fitted setting may move a time. Far from the authority's own country the same setting can move it by hours. */
 const MAX_TUNING = 5;
+/** Minutes some authorities' own Maghrib is before the sunset calculated here, at most. */
+const MAX_BEFORE_SUNSET = 0.7;
+
+/** Far from its authority a fitted Maghrib could fall well before sunset. It may not, and sunset is never shown after it. */
+function keepSunset(v: Tuning, r: Times): Times {
+	if (r.maghrib === undefined || r.sunset === undefined || r.maghrib >= r.sunset) return r;
+	if (r.sunset - r.maghrib > MAX_BEFORE_SUNSET) {
+		// A caller's own margin may do that; a fitted setting may not.
+		if (!(v.altitudes || v.latitudes || v.year !== undefined)) return r;
+		r.maghrib = r.sunset - MAX_BEFORE_SUNSET;
+	}
+	r.sunset = r.maghrib;
+	return r;
+}
+
+/** Minutes the wave adds on a day, from the sun's longitude to about a hundredth of a degree. */
+function waveOn(day: number, { minutes, from, to, phase = 0 }: NonNullable<Tuning['noonWave']>): number {
+	const n = day + UNIX_EPOCH_JD - 2451545 + 0.2;
+	const longitude = 280.46 + 0.9856474 * n + 1.915 * Math.sin((357.528 + 0.9856003 * n) * D2R);
+	const turned = ((longitude % 360) + 360) % 360;
+	return turned >= from && turned < to ? minutes * Math.cos(2 * (turned - phase) * D2R) : 0;
+}
 
 /** Solar transit and an altitude solver for one day at one place. */
 function solver(
@@ -273,7 +316,7 @@ function solver(
 	atMidnight: boolean,
 	tuning: Tuning = {}
 ) {
-	const { sunAt, altitudes, latitudes, second, asrShadow } = tuning;
+	const { sunAt, altitudes, latitudes, second, asrShadow, asrHours, noonWave } = tuning;
 	let at: SunAt;
 	if (atMidnight) {
 		const fixed = sun(day + UNIX_EPOCH_JD);
@@ -293,6 +336,7 @@ function solver(
 	const noonSun = sunFor('dhuhr');
 	if (noonHour !== undefined) transit = noon - noonSun(noonHour)[1] / 60;
 	else for (let i = 0; i < 4; i++) transit = noon - noonSun(transit)[1] / 60;
+	const wave = noonWave ? waveOn(day, noonWave) / 60 : 0;
 	const sinLat = Math.sin(lat * D2R);
 	const cosLat = Math.cos(lat * D2R);
 
@@ -305,23 +349,58 @@ function solver(
 	): number | null => {
 		const sinRef = own === undefined ? sinLat : Math.sin(own * D2R);
 		const cosRef = own === undefined ? cosLat : Math.cos(own * D2R);
-		const hour = tuned ? hourFor(event) : undefined;
+		const hours3 = tuned && event === 'asr' ? asrHours : undefined;
+		const hour = hours3 ? hours3[1] : tuned ? hourFor(event) : undefined;
 		const sunNow = tuned ? sunFor(event) : at;
 		const added = ((tuned && event && altitudes?.[event]) || 0) * D2R;
 		let t = hour ?? transit;
-		const noonDecl = event === 'asr' && asrShadow ? sunNow(transit)[0] : undefined;
+		const noonDecl = hours3
+			? sunNow(hours3[0])[0]
+			: event === 'asr' && asrShadow
+				? sunNow(transit)[0]
+				: undefined;
+		const noonEot = hours3
+			? sunNow(hours3[2])[1]
+			: tuned && event && sunAt?.[event]?.equation
+				? sunNow(transit)[1]
+				: undefined;
 		let sinAlt = typeof altitude === 'number' ? Math.sin(altitude * D2R + added) : 0;
-		for (let i = 0; i < (atMidnight || hour !== undefined ? 1 : 4); i++) {
-			const [decl, eot] = sunNow(t);
+		let equation = 0;
+		/** Cosine of the hour angle at which the sun of this moment is at the altitude. */
+		const cosHour = (moment: number) => {
+			const [decl, eot] = sunNow(moment);
+			equation = (noonEot ?? eot) / 60;
 			if (typeof altitude === 'function')
 				sinAlt = Math.sin(altitude(noonDecl ?? decl, own ?? lat) + added);
-			const x =
-				(sinAlt - sinRef * Math.sin(decl * D2R)) / (cosRef * Math.cos(decl * D2R));
-			if (!(-1 <= x && x <= 1)) return null;
+			return (sinAlt - sinRef * Math.sin(decl * D2R)) / (cosRef * Math.cos(decl * D2R));
+		};
+		const once = atMidnight || hour !== undefined;
+		let step = Infinity;
+		for (let i = 0; i < (once ? 1 : 4); i++) {
+			const x = cosHour(t);
+			if (!(-1 <= x && x <= 1)) {
+				if (once) return null;
+				step = Infinity;
+				break;
+			}
 			const hours = Math.acos(x) / D2R / 15;
-			t = noon - eot / 60 + (morning ? -hours : hours);
+			const next = noon - equation + (morning ? -hours : hours);
+			step = Math.abs(next - t);
+			t = next;
 		}
-		return t;
+		if (once || step < SETTLED) return t;
+		// On the first and last days of an event the sun of noon does not get there, but that of the event itself may: it is
+		// looked for between noon, when the sun is above the altitude, and midnight, when it is below.
+		let above = transit;
+		let below = transit + (morning ? -12 : 12);
+		if (!(cosHour(above) <= 1 && cosHour(below) >= -1)) return null;
+		for (let i = 0; i < 30; i++) {
+			const middle = (above + below) / 2;
+			const x = cosHour(middle);
+			if (Math.cos((middle - noon + equation) * 15 * D2R) > x) above = middle;
+			else below = middle;
+		}
+		return (above + below) / 2;
 	};
 	const solveAt: (...a: [...Parameters<Solve>, number?]) => number | null = (
 		altitude,
@@ -330,9 +409,16 @@ function solver(
 		own = event && latitudes?.[event]
 	) => {
 		const plain = iterate(altitude, morning, event, own, false);
-		if (!event || plain === null || !(sunAt?.[event] || altitudes?.[event])) return plain;
-		const tuned = iterate(altitude, morning, event, own, true);
-		return tuned !== null && Math.abs(tuned - plain) * 60 <= MAX_TUNING ? tuned : plain;
+		if (!event || plain === null || !(sunAt?.[event] || altitudes?.[event] || (event === 'asr' && asrHours) || noonWave?.all))
+			return plain;
+		const exact = iterate(altitude, morning, event, own, true);
+		// Where the sun never gets to the fitted altitude, the event is past the last moment it could be: outside the day's
+		// middle, or towards noon for a sun that is hardly up.
+		const outwards = Math.abs(plain - transit) > 6 === morning ? -Infinity : Infinity;
+		const tuned = exact === null ? outwards : noonWave?.all ? exact + wave : exact;
+		// Held at the limit, not dropped: the margin fitted along with it stays, so the times go on without a jump.
+		const most = MAX_TUNING / 60;
+		return Math.min(Math.max(tuned, plain - most), plain + most);
 	};
 	const solve: Solve = (altitude, morning, event) => {
 		const first = solveAt(altitude, morning, event);
@@ -342,7 +428,7 @@ function solver(
 		if (there === null) return first;
 		return Math[other.keep === 'later' ? 'max' : 'min'](first, there + other.minutes / 60);
 	};
-	return { transit, solve };
+	return { transit, wave, solve };
 }
 
 /**
@@ -432,6 +518,7 @@ function wallClockMs(timeZone: string, instant: number): number {
 			minute: 'numeric',
 			second: 'numeric'
 		});
+		if (zoneFormats.size >= 64) zoneFormats.clear();
 		zoneFormats.set(timeZone, format);
 	}
 	const p: Record<string, number> = {};
@@ -476,6 +563,16 @@ export function utcOffset(day: number, timeZone: string): number {
 	return offset;
 }
 
+/** First day of a lunar month, in days after 1970-01-01, and the mean length of one: within a day of the calendar's. */
+const NEW_MOON = 7.9;
+const LUNAR_MONTH = 29.530588861;
+
+/** The middle day of the lunar month a day is in. */
+export function monthMiddle(day: number): number {
+	const month = Math.floor((day - NEW_MOON) / LUNAR_MONTH);
+	return Math.ceil(NEW_MOON + month * LUNAR_MONTH) + 14;
+}
+
 /**
  * Unrounded minutes after local midnight for each time the method defines, `day` days after 1970-01-01. A time the sun
  * never reaches is absent. Throws NO_SUNRISE on a polar day or night.
@@ -487,6 +584,7 @@ export function compute(
 	lng: number,
 	opts: ComputeOptions
 ): Times {
+	if (v.monthly) return monthlyTimes(v, v.monthly, day, lat, lng, opts);
 	const times = computeOn(v, day, lat, lng, opts);
 	if (v.year === undefined) return times;
 	const date = new Date(day * DAY_MS);
@@ -498,20 +596,49 @@ export function compute(
 		if (e instanceof Error && e.message === NO_SUNRISE) return times;
 		throw e;
 	}
-	// Another year's sun may only move a time a little; where it moves it further, far north, it is not the table's.
+	// Another year's sun may only move a time a little, also far north, where it would move it further.
 	for (const name of Object.keys(times) as TimeName[])
-		if (Math.abs(printed[name]! - times[name]!) <= MAX_TUNING) times[name] = printed[name]!;
-	return times;
+		if (printed[name] !== undefined) times[name]! += Math.min(Math.max(printed[name]! - times[name]!, -MAX_TUNING), MAX_TUNING);
+	return keepSunset(v, times);
 }
 
 /** The latitude a `nearest_latitude` step refers to, in the place's own hemisphere. */
 const nearestLatitude = (rule: HighLatitudeStep, lat: number) =>
 	lat > 0 ? need(rule.latitude, 'latitude') : -need(rule.latitude, 'latitude');
 
+function monthlyTimes(
+	v: Tuning,
+	{ lat: baseLat, lng: baseLng, latitudes, minutes }: NonNullable<Tuning['monthly']>,
+	day: number,
+	lat: number,
+	lng: number,
+	opts: ComputeOptions
+): Times {
+	const times = compute({ ...v, monthly: undefined }, day, baseLat, baseLng, opts);
+	const middle = monthMiddle(day);
+	const { fajrAngle, ishaAngle, ishaMinutes } = v;
+	const plain = { fajrAngle, ishaAngle, ishaMinutes };
+	// The minutes belong to the printed table, so nothing of the observer's own (height, high-latitude rule) goes into them.
+	const printed = { offset: opts.offset, asr: opts.asr };
+	const there = computeOn(plain, middle, baseLat, baseLng, printed);
+	const here = computeOn({ ...plain, latitudes }, middle, baseLat, baseLng, printed);
+	for (const name of Object.keys(times) as TimeName[]) {
+		const own = name === 'imsak' || name === 'suhoorEnd' ? 'fajr' : name;
+		const [from, to] = [there[own], here[own]];
+		if (from === undefined || to === undefined) delete times[name];
+		else times[name]! += Math.round(to - from + (minutes[own] ?? 0));
+	}
+	const { sunset } = computeOn(plain, day, lat, lng, opts);
+	// Not for someone so high up that the sun never sets.
+	if (sunset === undefined) delete times.sunset;
+	else times.sunset = sunset;
+	return keepSunset(v, times);
+}
+
 function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: ComputeOptions): Times {
-	const { asr = 'standard', ramadan = false, highLatitude = [], elevation, height, imsakMinutes } = opts;
+	const { asr = 'standard', ramadan = false, highLatitude = [], elevation, height, imsakMinutes, ruleMargins } = opts;
 	const atMidnight = v.sunPosition === 'daily_0h_ut';
-	const { transit, solve } = solver(day, lat, lng, atMidnight, v);
+	const { transit, wave, solve } = solver(day, lat, lng, atMidnight, v);
 	const local = (ut: number | null) => (ut === null ? null : (ut + opts.offset) * 60);
 
 	let horizon = v.sunriseAltitude ?? -0.833;
@@ -540,7 +667,7 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 		sunrise: sr + (v.sunriseSafetyMinutes ?? 0) - extra,
 		// Settings fitted to Maghrib are not a different sunset.
 		sunset: v.altitudes || v.latitudes ? (local(solve(horizon, false)) ?? ss) : ss,
-		dhuhr: (transit + opts.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra
+		dhuhr: (transit + wave + opts.offset) * 60 + (v.dhuhrSafetyMinutes ?? 0) + extra
 	};
 	const shadow = asrAltitude(asr === 'hanafi' ? 2 : 1);
 	const as = local(solve(shadow, false, 'asr'));
@@ -557,7 +684,9 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 	let ish: number | null = null;
 	if (v.ishaAngle !== undefined) ish = local(solve(-v.ishaAngle, false, 'isha'));
 	else if (v.ishaMinutes !== undefined)
-		ish = ss + (ramadan && v.ishaRamadanMinutes ? v.ishaRamadanMinutes : v.ishaMinutes);
+		ish = ss + ((ramadan ? v.ishaRamadanMinutes : undefined) ?? v.ishaMinutes);
+
+	keepSunset(v, r);
 
 	if (v.seasonalRule) {
 		if (v.seasonalRule !== 'moonsighting_committee') {
@@ -581,6 +710,7 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 			ish = ish === null ? cap : Math.min(ish, cap);
 		}
 	}
+	const [dawn, dusk] = [fj, ish];
 	for (const rule of highLatitude) {
 		const a = rule.appliesFrom;
 		const b = rule.appliesUntil;
@@ -621,12 +751,12 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 			if (rise === null || set === null) continue;
 			const scale = (sr + 1440 - ss) / (rise + 24 - set);
 			if (fj === null && v.fajrAngle !== undefined) {
-				const dawn = there(-v.fajrAngle, true);
-				if (dawn !== null) fj = sr - (rise - dawn) * scale;
+				const first = there(-v.fajrAngle, true);
+				if (first !== null) fj = sr - (rise - first) * scale;
 			}
 			if (ish === null && v.ishaAngle !== undefined) {
-				const dusk = there(-v.ishaAngle, false);
-				if (dusk !== null) ish = ss + (dusk - set) * scale;
+				const last = there(-v.ishaAngle, false);
+				if (last !== null) ish = ss + (last - set) * scale;
 			}
 			// Where the sun is too low for a shadow, or Asr would fall together with Dhuhr, Asr takes its usual share of the
 			// afternoon.
@@ -657,12 +787,12 @@ function computeOn(v: Tuning, day: number, lat: number, lng: number, opts: Compu
 		}
 	}
 	if (fj !== null) {
-		const margin = v.fajrSafetyMinutes ?? 0;
+		const margin = (ruleMargins && fj !== dawn ? ruleMargins.fajr : v.fajrSafetyMinutes) ?? 0;
 		r.fajr = fj + margin;
 		if (imsakMinutes !== undefined && imsakMinutes !== null) r.imsak = r.fajr - imsakMinutes;
 		r.suhoorEnd = Math.min(r.imsak ?? Infinity, fj + Math.min(0, margin));
 	}
-	if (ish !== null) r.isha = ish + (v.ishaSafetyMinutes ?? 0);
+	if (ish !== null) r.isha = ish + ((ruleMargins && ish !== dusk ? ruleMargins.isha : v.ishaSafetyMinutes) ?? 0);
 	return r;
 }
 

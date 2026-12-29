@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { methods, nightParts, prayerAt, prayerTimes, qibla } from '../dist/index.js';
 
 const makkah = { lat: 21.4225, lng: 39.8262, timeZone: 'Asia/Riyadh', method: 'umm-al-qura' };
@@ -380,4 +381,15 @@ test('a day with a sunrise keeps its times where the year of the table has none'
 	const at = (match) => prayerTimes({ lat: 65.85, lng: 18, timeZone: '+01:00', method: 'bosnia', date: '2027-06-28', match });
 	assert.ok(at('cautious').sunrise);
 	assert.ok(at('closest').sunrise && at('closest').dhuhr && at('closest').maghrib);
+});
+
+test('misspelt options, dates from another window and a Ramadan Isha of 0 minutes', () => {
+	const makkah = { lat: 21.4225, lng: 39.8262, timeZone: 'Asia/Riyadh', method: 'umm-al-qura', date: '2026-02-20' };
+	for (const name of ['highLattitude', 'hight', 'elevaton', 'ramadhan', 'imsakMinute', 'timeZon'])
+		assert.throws(() => prayerTimes({ ...makkah, [name]: 1 }), RangeError, name);
+	assert.ok(prayerTimes({ ...makkah, name: 'Makkah', country: 'SA' }).fajr);
+	const { date: _, ...place } = makkah;
+	assert.ok(prayerAt(place, runInNewContext('new Date(1780000000000)')).next);
+	const none = { fajrAngle: 18, ishaMinutes: 90, ishaRamadanMinutes: 0 };
+	assert.equal(prayerTimes({ ...makkah, method: none }).isha, null);
 });

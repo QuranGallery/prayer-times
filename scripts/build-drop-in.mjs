@@ -63,7 +63,7 @@ for (const file of ['prayer-times.js', 'prayer-times.mjs', 'prayer-times-element
 
 // The engine's own functions resolve each version, so the merging rules are written once. They are private to
 // src/index.ts, hence the added export.
-const PRIVATE = 'versionOn, roundingOf, stepsFor, OWN_RULE, TOWN_RADIUS_KM, WIDER';
+const PRIVATE = 'versionOn, roundingOf, stepsFor, ruleMargins, OWN_RULE, TOWN_RADIUS_KM, WIDER';
 const inner = join(tmpdir(), `prayer-times-${process.pid}.mjs`);
 await build({
 	absWorkingDir: root,
@@ -94,7 +94,8 @@ function resolve(id, match, date, place) {
 		const rule = engine.roundingOf(version, name) ?? 'nearest';
 		if (rule !== (settings.rounding ?? 'nearest')) roundings[name] = rule;
 	}
-	return { ...settings, roundings, steps: engine.stepsFor(options, version) };
+	const ruleMargins = engine.ruleMargins({ ...options, highLatitude: 'a rule the caller chose' }, version);
+	return { ...settings, roundings, steps: engine.stepsFor(options, version), ...(ruleMargins && { ruleMargins }) };
 }
 
 function variant(id, index, match) {
@@ -133,13 +134,14 @@ const ramadan = engine.RAMADAN_STARTS.map((first, i) => [first, engine.RAMADAN_L
 const KNOWN = {
 	settings: `altitudes asrHours asrSafetyMinutes asrShadow atTown dhuhrSafetyMinutes elevationCorrection fajrAngle fajrSafetyMinutes
 		ishaAngle ishaMinutes ishaRamadanMinutes ishaSafetyMinutes lat latitudes lng maghribAngle maghribMinutes
-		maghribRamadanMinutes maghribSafetyMinutes monthly noonWave north rounding roundings seasonalRule second shafaq steps sunAt sunPosition
+		maghribRamadanMinutes maghribSafetyMinutes monthly noonWave north rounding roundings ruleMargins seasonalRule second shafaq steps sunAt sunPosition
 		sunriseAltitude sunriseSafetyMinutes towns year`,
 	sunAt: 'utc local formula equation',
 	second: 'latitude minutes keep',
 	north: 'latitude minutes',
 	noonWave: 'minutes from to phase all',
 	monthly: 'lat lng latitudes minutes',
+	ruleMargins: 'fajr isha',
 	steps: 'kind fraction anchor minutes night triggerAngle latitude prayers appliesFrom appliesUntil'
 };
 const checkKeys = (kind, object) => {
@@ -151,7 +153,7 @@ const checkKeys = (kind, object) => {
 const checkSettings = (settings) => {
 	checkKeys('settings', settings);
 	for (const kind of ['sunAt', 'second']) for (const x of Object.values(settings[kind] ?? {})) checkKeys(kind, x);
-	for (const kind of ['north', 'noonWave', 'monthly']) if (settings[kind]) checkKeys(kind, settings[kind]);
+	for (const kind of ['north', 'noonWave', 'monthly', 'ruleMargins']) if (settings[kind]) checkKeys(kind, settings[kind]);
 	for (const step of settings.steps ?? []) checkKeys('steps', step);
 	for (const town of settings.towns ?? []) checkSettings(town);
 };

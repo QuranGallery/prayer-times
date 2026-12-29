@@ -43,7 +43,7 @@ const RTL = /^(ar|ur|fa|he|ps|sd|ug|ckb)\b/;
 // Size containment leaves the element no width of its own: without the next two rules, flex rows, grids, floats and tables
 // would shrink it to nothing.
 const STYLE = `
-:host { display: block; container-type: inline-size; contain-intrinsic-inline-size: 20em; min-width: 0; max-width: 100%; box-sizing: border-box; color: inherit; font: inherit; line-height: 1.4; --accent: var(--prayer-times-accent, currentColor) }
+:host { display: block; container-type: inline-size; contain-intrinsic-inline-size: 18em; min-width: 0; max-width: 100%; box-sizing: border-box; color: inherit; font: inherit; line-height: 1.4; --accent: var(--prayer-times-accent, currentColor) }
 @supports not (contain-intrinsic-inline-size: 1em) { :host { min-width: 12em } }
 :host([hidden]) { display: none }
 [part=header] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5em; padding-bottom: .6em }
@@ -72,7 +72,9 @@ dt { overflow-wrap: anywhere }
 const sheets = new WeakMap<Document, CSSStyleSheet>();
 function dress(root: ShadowRoot): void {
 	const page = root.ownerDocument;
-	const Sheet = (page.defaultView ?? window).CSSStyleSheet;
+	// A document that is not shown takes no style sheets. adoptedCallback comes back here when the element leaves it.
+	if (!page.defaultView) return;
+	const Sheet = page.defaultView.CSSStyleSheet;
 	if ('adoptedStyleSheets' in root && 'replaceSync' in Sheet.prototype) {
 		let sheet = sheets.get(page);
 		if (!sheet) {

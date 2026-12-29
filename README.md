@@ -165,12 +165,12 @@ Against a high-precision ephemeris from 2000 to 2060, solar noon is within 4 sec
 
 | `match` | Same minute as published | Within one minute | Prayer shown early | Largest difference, but for those days |
 |---|---|---|---|---|
-| `'cautious'` (default) | 15% | 44% | never, but for the days below | 9 minutes |
-| `'closest'` | 97.4% | over 99.9% | 1.3%, nearly always by one minute | 5 minutes |
+| `'cautious'` (default) | 8% | 25% | never, but for the days below | 9 minutes |
+| `'closest'` | 97.9% | 99.9% | 1.0%, nearly always by one minute | 5 minutes |
 
-Measured on 228,415 published times of the five prayers and sunrise, from 133 towns of 32 authorities, most of them whole
-years. Half of them are Malaysia's, whose zones differ so much that the default margins are wide there; without
-Malaysia, `'closest'` gives the same minute for 98.8%.
+Measured on 434,275 published times of the five prayers and sunrise, from 133 towns of 32 authorities, most of them whole
+years. Three in four are Malaysia's, for 2025 to 2027. Its zones differ so much that the default margins are wide there;
+without Malaysia, `'closest'` gives the same minute for 98.9%.
 For `kazakhstan` and `tatarstan`, which changed their practice, only times since 2026 count. On at most two nights a year,
 when the sun only just reaches the twilight angle, `tatarstan` and its authority can disagree on whether it does, and Fajr or
 Isha then differs by one to two hours. One Malaysian zone (at Sipitang) prints times up to 17 minutes off its own table on
@@ -180,40 +180,40 @@ four days of March 2026. Jerusalem's printed sunrise is 19 minutes off on one da
 the exact twilight, horizon and shadow it stops at, and which reference point it takes for a town. It repeats a table that
 is printed unchanged every year (`iraq`, `bosnia`, `kuwait`, `libya-awqaf`, `awqaf-quds`, `qmi-azerbaijan`), and adds the minute that `muis`
 puts on Maghrib in Ramadan. Within 20 km of a town whose table we could study, and that differs from its authority's
-general rule, you get that town's own times. A `highLatitude` rule you choose yourself always comes first. Where the
-fitted settings would move the sun's part of a time by more than 5 minutes, as they can far from the authority's country,
-that part is calculated without them.
+general rule, you get that town's own times. A `highLatitude` rule you choose yourself always comes first. The
+fitted settings move the sun's part of a time by 5 minutes at most, however far from the authority's country.
 
 It was fitted to these times, so the fairer figures are those for times left out of the fit:
 
 | Left out of the fit | Same minute |
 |---|---|
-| One week in five, in the towns studied | 96.6% (98% without Malaysia) |
-| Whole towns, so only the method's general rule applies (methods with several towns) | 62% (87% without Malaysia) |
+| One week in five, in the towns studied | 97.6% (98.4% without Malaysia) |
+| Whole towns, so only the method's general rule applies (methods with several towns) | 50% (88% without Malaysia) |
+| The whole of 2024, in the 46 Malaysian zones whose tables were not changed since | 96.1% |
 
 It depends on the authority. The same minute, for all its times and for the weeks left out:
 
 | Method | All | Left out | | Method | All | Left out |
 |---|---|---|---|---|---|---|
-| `kazakhstan` | 100.0% | 100.0% | | `awqaf-ae` | 98.9% | 98.4% |
+| `kazakhstan` | 100.0% | 100.0% | | `umm-al-qura` | 98.9% | 98.8% |
+| `moonsighting-committee` | 100.0% | 100.0% | | `awqaf-ae` | 98.9% | 98.4% |
+| `grande-mosquee-paris` * | 100.0% | 99.5% | | `mjc` * | 98.9% | 96.1% |
 | `oman-mara` * | 100.0% | 95.7% | | `qatar` | 98.6% | 96.6% |
-| `moonsighting-committee` | 100.0% | 100.0% | | `uzbekistan` * | 98.5% | 93.3% |
-| `morocco` | 99.8% | 98.4% | | `umm-al-qura` | 98.4% | 97.8% |
-| `grande-mosquee-paris` * | 99.7% | 97.8% | | `dum-rf` * | 97.8% | 93.7% |
-| `egypt` | 99.6% | 99.3% | | `wifaq-ul-ulama` | 97.4% | 96.6% |
-| `jordan` | 99.6% | 98.5% | | `kemenag` * | 96.6% | 92.0% |
-| `diyanet` | 99.4% | 98.8% | | `jakim` | 96.1% | 95.1% |
-| `tatarstan` | 99.4% | 98.9% | | `qmi-azerbaijan` | 93.0% | 91.4% |
-| `muis` | 99.3% | 98.9% | | `libya-awqaf` * | 89.7% | 84.5% |
-| `brunei` | 99.3% | 99.2% | | `bangladesh` * | 87.8% | 83.9% |
-| `algeria` | 99.3% | 97.9% | | `awqaf-quds` | 86.1% | 79.5% |
-| `iraq` | 99.2% | 99.0% | | `kuwait` * | 85.4% | 78.5% |
-| `tunisia` | 99.1% | 98.6% | | `bosnia` | 84.3% | 80.8% |
-| `mjc` * | 98.9% | 96.1% | | `afghanistan` * | 76.7% | 46.7% |
+| `morocco` | 99.8% | 98.4% | | `uzbekistan` * | 98.5% | 93.0% |
+| `egypt` | 99.6% | 99.3% | | `wifaq-ul-ulama` | 98.1% | 96.9% |
+| `jordan` | 99.6% | 98.5% | | `bangladesh` * | 97.8% | 93.3% |
+| `diyanet` | 99.4% | 98.8% | | `jakim` | 97.6% | 97.3% |
+| `tatarstan` | 99.4% | 98.7% | | `kemenag` * | 96.6% | 92.5% |
+| `brunei` | 99.3% | 99.2% | | `qmi-azerbaijan` | 95.5% | 94.5% |
+| `algeria` | 99.3% | 99.1% | | `libya-awqaf` * | 94.0% | 82.1% |
+| `muis` | 99.3% | 98.9% | | `kuwait` * | 86.8% | 79.2% |
+| `dum-rf` * | 99.3% | 97.5% | | `awqaf-quds` | 85.4% | 78.1% |
+| `iraq` | 99.2% | 99.0% | | `bosnia` | 84.0% | 79.9% |
+| `tunisia` | 99.1% | 98.6% | | `afghanistan` * | 76.7% | 46.7% |
 
 \* Fewer than 100 days of times, so the figures are rough. `afghanistan` prints the same time for up to 13 days, and
 `bosnia`'s table seems to be adjusted by hand; no formula gives those. `jakim` covers 53 of Malaysia's zones, each from one
-town. In towns left out, `awqaf-ae`, `tunisia`, `morocco` and `wifaq-ul-ulama` fall to about 65% and `jakim` to 41%, as they
+town. In towns left out, `awqaf-ae`, `tunisia`, `morocco` and `wifaq-ul-ulama` fall to about 65% and `jakim` to 39%, as they
 calculate at points they do not publish.
 
 `match` changes nothing for `isna`, `karachi`, `muhammadiyah`, `mwl` and `uoif`, which have no timetable we could

@@ -114,7 +114,12 @@ function dayNumber(date: string): number {
 	return ms / DAY_MS;
 }
 
-const isoDate = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+/** The day after the last one, which only the night before it needs, counts as the last. */
+const LAST_DAY = Date.parse('9999-12-31') / DAY_MS;
+const isoDate = (day: number) => new Date(Math.min(day, LAST_DAY) * DAY_MS).toISOString().slice(0, 10);
+
+/** Also a date made in another window or frame. */
+const isDate = (value: unknown): value is Date => Object.prototype.toString.call(value) === '[object Date]';
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
@@ -129,6 +134,7 @@ function localDate(at: Date, timeZone: string): string {
 			month: '2-digit',
 			day: '2-digit'
 		});
+		if (dateFormats.size >= 64) dateFormats.clear();
 		dateFormats.set(timeZone, format);
 	}
 	const p = Object.fromEntries(format.formatToParts(at).map((x) => [x.type, x.value]));
@@ -146,7 +152,7 @@ function isRamadan(day: number): boolean {
 /** Each fitted setting joined with its version, for a method as a whole or for one town. */
 const closest = new Map<Tuning, MethodVersion & Tuning>();
 const FITTABLE = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
-const unfitted = new Map<MethodParameters, { names: readonly string[]; rounding?: Rounding }>();
+const unfitted = new Map<MethodParameters, { names: readonly string[]; rounding?: Rounding; margins: { fajr?: number; isha?: number } }>();
 
 /**
  * Margins that keep 'cautious' from being early in every town whose table was compared, where the rule was worked out
@@ -223,7 +229,7 @@ function versionOn(options: PrayerTimesOptions, method: string, date: string): A
 		closest.set(key, fitted);
 		// A time without a fitted margin keeps the authority's own rounding.
 		const kept = FITTABLE.filter((name) => margins[`${name}SafetyMinutes`] === undefined);
-		unfitted.set(fitted, { names: [...kept, 'sunset'], rounding: version.rounding });
+		unfitted.set(fitted, { names: [...kept, 'sunset'], rounding: version.rounding, margins: { fajr: version.fajrSafetyMinutes, isha: version.ishaSafetyMinutes } });
 	}
 	return { version: fitted, town };
 }
@@ -247,10 +253,10 @@ function checkBoolean(name: string, value: unknown): void {
 }
 
 function checkInstant(name: string, value: unknown): void {
-	if (!(value instanceof Date) || Number.isNaN(value.getTime()))
+	if (!isDate(value) || Number.isNaN(value.getTime()))
 		throw new RangeError(`${name} is not a valid date: ${String(value)}`);
 	// Years before 1 have no calendar date in this form. A day is left for the place's offset.
-	if (+value < Date.parse('0001-01-02') || +value >= Date.parse('+010000-01-01'))
+	if (+value < Date.parse('0001-01-02') || +value >= Date.parse('9999-12-31'))
 		throw new RangeError(`${name} is out of range: expected a year from 1 to 9999`);
 }
 
@@ -319,10 +325,22 @@ const OPTIONS = [
 const OTHER_NAMES: Record<string, string> = { madhab: 'asr', madhhab: 'asr', asrmethod: 'asr', adjustment: 'adjustments' };
 const plain = (name: string) => name.replace(/[-_]/g, '').toLowerCase();
 
+/** One letter missing, added or wrong. Short names are too close to other words. */
+function nearly(name: string, option: string): boolean {
+	// Words of their own, not misspellings: elevations, elevation_m, weight.
+	if (option.length < 6 || Math.abs(name.length - option.length) > 1 || name[0] !== option[0] || name.startsWith(option))
+		return false;
+	let i = 0;
+	while (i < name.length && name[i] === option[i]) i++;
+	return (
+		name.slice(i + 1) === option.slice(i + 1) || name.slice(i + 1) === option.slice(i) || name.slice(i) === option.slice(i + 1)
+	);
+}
+
 /** Other fields may be there, as in a stored place with a name, but not a misspelt option: it would be ignored silently. */
 function checkNames(o: object): void {
 	for (const name of Object.keys(o)) {
-		const meant = OPTIONS.includes(name) ? undefined : OPTIONS.find((option) => plain(option) === plain(name)) ?? (Object.hasOwn(OTHER_NAMES, plain(name)) ? OTHER_NAMES[plain(name)] : undefined);
+		const meant = OPTIONS.includes(name) ? undefined : OPTIONS.find((option) => plain(option) === plain(name) || nearly(plain(name), plain(option))) ?? (Object.hasOwn(OTHER_NAMES, plain(name)) ? OTHER_NAMES[plain(name)] : undefined);
 		if (meant) throw new RangeError(`unknown option '${name}': write ${meant}`);
 	}
 }
@@ -362,6 +380,13 @@ function stepsFor(o: PrayerTimesOptions, version: MethodParameters & Tuning): re
 	// The fitted rule is the method's own; another one the caller asks for comes before it.
 	if (rule === own && version.nightRule) return version.nightRule;
 	return rule === 'none' || version.seasonalRule ? [] : HIGH_LATITUDE_RULES[rule];
+}
+
+/** The authority's own margins, for a rule the caller chose: the fitted ones offset a fitted twilight. */
+function ruleMargins({ method, highLatitude, match }: PrayerTimesOptions, version: MethodParameters) {
+	if (match !== 'closest' || typeof method !== 'string' || !unfitted.has(version)) return undefined;
+	if (highLatitude === undefined || highLatitude === OWN_RULE[method]) return undefined;
+	return unfitted.get(version)!.margins;
 }
 
 /** A place that moved across the date line skipped a day, as Samoa did on 30 December 2011. */
@@ -415,7 +440,8 @@ function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes 
 			highLatitude: stepsFor(options, version),
 			elevation: options.elevation,
 			height: options.height,
-			imsakMinutes: options.imsakMinutes
+			imsakMinutes: options.imsakMinutes,
+			ruleMargins: ruleMargins(options, version)
 		});
 	} catch (e) {
 		if (!(e instanceof Error && e.message === NO_SUNRISE)) throw e;
@@ -423,8 +449,11 @@ function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes 
 	}
 
 	const midnight = solarDay * DAY_MS - offset * 60 * MIN_MS;
+	const late = times.maghrib! >= times.sunset!;
 	for (const name of Object.keys(times) as TimeName[])
 		times[name] = roundMin(times[name]!, name, roundingOf(version, name));
+	// Sunset rounds up, and Maghrib may not.
+	if (late && times.maghrib! < times.sunset!) times.sunset = times.maghrib;
 	// Near the polar circles, on the shortest days and nights, a rule or a margin can push one time past the next:
 	// Fajr after sunrise, Dhuhr after sunset, Asr before Dhuhr, Isha before Maghrib. Such a time means nothing.
 	if (times.fajr! >= times.sunrise!) {
@@ -432,9 +461,10 @@ function uncappedTimesOn(options: PrayerTimesOptions, day: number): PrayerTimes 
 		delete times.suhoorEnd;
 		delete times.imsak;
 	}
-	if (times.asr! <= times.dhuhr! || times.asr! >= Math.min(times.maghrib ?? Infinity, times.sunset!))
+	if (times.asr! <= times.dhuhr! || times.asr! >= Math.min(times.maghrib ?? Infinity, times.sunset ?? Infinity))
 		delete times.asr;
 	if (times.dhuhr! <= times.sunrise! || times.dhuhr! >= times.sunset!) delete times.dhuhr;
+	if (times.sunrise! >= times.sunset!) delete times.sunrise;
 	if (times.isha! <= (times.maghrib ?? times.sunset)!) delete times.isha;
 
 	const at = (name: TimeName, latest?: Date | null): Date | null => {
@@ -494,7 +524,7 @@ export function prayerAt(
 	instant: Date = new Date()
 ): PrayerNow {
 	checkOptions(options);
-	if ('date' in options) throw new RangeError('prayerAt takes an instant, not a date');
+	if ((options as PrayerTimesOptions).date !== undefined) throw new RangeError('prayerAt takes an instant, not a date');
 	checkInstant('instant', instant);
 	const today = dayNumber(localDate(instant, options.timeZone));
 	const events = [skipped(today - 1, options.timeZone) ? -2 : -1, 0, 1]

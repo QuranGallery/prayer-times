@@ -234,7 +234,8 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 					"altitudes": {
 						"sunrise": -0.011,
 						"sunset": -0.011,
-						"isha": 0.004
+						"isha": 0.004,
+						"asr": -0.09
 					},
 					"sunriseSafetyMinutes": 0.51,
 					"latitudes": {
@@ -254,7 +255,8 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 						"sunrise": -0.011,
 						"sunset": -0.011,
 						"fajr": -0.007,
-						"isha": -0.007
+						"isha": -0.007,
+						"asr": -0.09
 					},
 					"latitudes": {
 						"sunrise": 54.534,
@@ -275,7 +277,8 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 						"sunrise": -0.011,
 						"sunset": -0.011,
 						"fajr": 0.008,
-						"isha": 0.008
+						"isha": 0.008,
+						"asr": -0.09
 					},
 					"latitudes": {
 						"sunrise": 55.721,
@@ -296,40 +299,44 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 		{
 			"sunAt": {
 				"sunrise": {
-					"formula": "brief"
+					"local": 12,
+					"formula": "exact"
 				},
 				"sunset": {
-					"utc": 21,
+					"local": 24,
 					"formula": "exact"
 				},
 				"dhuhr": {
-					"utc": 21,
+					"local": 24,
 					"formula": "exact"
 				},
 				"asr": {
-					"utc": 21,
+					"local": 24,
 					"formula": "exact"
 				},
 				"fajr": {
-					"local": 5,
-					"formula": "brief"
+					"utc": 9,
+					"equation": "noon"
 				},
 				"isha": {
-					"utc": 21,
+					"local": 24,
 					"formula": "exact"
 				}
 			},
 			"altitudes": {
-				"sunrise": -0.095,
-				"asr": 0.025,
-				"fajr": -0.235
+				"sunrise": 0.025
 			},
-			"sunriseSafetyMinutes": -3.82,
-			"maghribSafetyMinutes": 4.96,
+			"sunriseSafetyMinutes": -5.22,
+			"maghribSafetyMinutes": 5.01,
 			"dhuhrSafetyMinutes": 4.99,
-			"asrSafetyMinutes": 0.61,
-			"fajrSafetyMinutes": 2.06,
-			"ishaSafetyMinutes": -0.03
+			"asrHours": [
+				12,
+				12,
+				24
+			],
+			"asrSafetyMinutes": -0.31,
+			"fajrSafetyMinutes": -0.06,
+			"ishaSafetyMinutes": 0
 		}
 	],
 	"umm-al-qura": [
@@ -347,122 +354,27 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 				},
 				"asr": {
 					"utc": 21,
-					"formula": "exact"
+					"formula": "exact",
+					"equation": "noon"
 				},
 				"fajr": {
 					"utc": 21,
-					"formula": "exact"
+					"formula": "exact",
+					"equation": "noon"
 				},
 				"isha": {
 					"formula": "exact"
 				}
 			},
 			"altitudes": {
-				"sunrise": 0.015,
-				"asr": 0.09,
-				"fajr": -0.05
+				"sunrise": 0.015
 			},
 			"sunriseSafetyMinutes": -0.55,
 			"maghribSafetyMinutes": 0.51,
 			"dhuhrSafetyMinutes": 0.51,
-			"asrSafetyMinutes": 0.97,
-			"fajrSafetyMinutes": 0.79,
-			"ishaSafetyMinutes": 0.51,
-			"towns": [
-				{
-					"lat": 21.4225,
-					"lng": 39.8262,
-					"sunriseSafetyMinutes": -0.47,
-					"altitudes": {
-						"sunset": 0.03,
-						"asr": 0.215,
-						"fajr": -0.492
-					},
-					"maghribSafetyMinutes": 0.65,
-					"dhuhrSafetyMinutes": 0.51,
-					"asrSafetyMinutes": 1.55,
-					"latitudes": {
-						"fajr": 21.322
-					},
-					"fajrSafetyMinutes": 2.72,
-					"ishaSafetyMinutes": 0.65
-				},
-				{
-					"lat": 24.7136,
-					"lng": 46.6753,
-					"latitudes": {
-						"sunrise": 24.71,
-						"sunset": 24.71,
-						"asr": 24.621,
-						"fajr": 24.572
-					},
-					"sunriseSafetyMinutes": -0.48,
-					"maghribSafetyMinutes": 0.51,
-					"dhuhrSafetyMinutes": 0.51,
-					"altitudes": {
-						"asr": 0.36,
-						"fajr": -0.589
-					},
-					"asrSafetyMinutes": 2.34,
-					"fajrSafetyMinutes": 3.2,
-					"ishaSafetyMinutes": 0.51
-				},
-				{
-					"lat": 28.3835,
-					"lng": 36.5662,
-					"altitudes": {
-						"sunrise": 0.026,
-						"asr": 0.364,
-						"fajr": -0.418
-					},
-					"sunriseSafetyMinutes": -0.61,
-					"maghribSafetyMinutes": 0.52,
-					"dhuhrSafetyMinutes": 0.5,
-					"latitudes": {
-						"asr": 28.254,
-						"fajr": 28.269
-					},
-					"asrSafetyMinutes": 2.44,
-					"fajrSafetyMinutes": 2.48,
-					"ishaSafetyMinutes": 0.52
-				},
-				{
-					"lat": 30.9753,
-					"lng": 41.0381,
-					"sunriseSafetyMinutes": -0.47,
-					"maghribSafetyMinutes": 0.51,
-					"dhuhrSafetyMinutes": 0.51,
-					"altitudes": {
-						"asr": 0.32,
-						"fajr": -0.444
-					},
-					"latitudes": {
-						"asr": 30.845,
-						"fajr": 30.835
-					},
-					"asrSafetyMinutes": 2.26,
-					"fajrSafetyMinutes": 2.63,
-					"ishaSafetyMinutes": 0.51
-				},
-				{
-					"lat": 16.8892,
-					"lng": 42.5511,
-					"sunriseSafetyMinutes": -0.48,
-					"maghribSafetyMinutes": 0.51,
-					"dhuhrSafetyMinutes": 0.49,
-					"altitudes": {
-						"asr": 0.173,
-						"fajr": -0.671
-					},
-					"latitudes": {
-						"asr": 16.938,
-						"fajr": 16.774
-					},
-					"asrSafetyMinutes": 1.28,
-					"fajrSafetyMinutes": 3.44,
-					"ishaSafetyMinutes": 0.51
-				}
-			]
+			"asrSafetyMinutes": 0.51,
+			"fajrSafetyMinutes": 0.51,
+			"ishaSafetyMinutes": 0.51
 		}
 	],
 	"morocco": [
@@ -684,60 +596,69 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 			"year": 1954,
 			"sunAt": {
 				"sunrise": {
-					"formula": "brief"
+					"equation": "noon"
 				},
 				"sunset": {
-					"utc": 21,
-					"formula": "brief"
+					"utc": 18
 				},
 				"dhuhr": {
-					"local": 12
+					"utc": 11
 				},
 				"asr": {
-					"utc": 21,
-					"formula": "brief"
+					"utc": 18
 				},
 				"fajr": {
-					"utc": 21,
-					"formula": "brief"
+					"utc": 18,
+					"formula": "exact",
+					"equation": "noon"
 				}
 			},
 			"altitudes": {
-				"sunrise": -0.34,
-				"sunset": 0.185,
-				"asr": 0.06,
-				"fajr": 0.07,
+				"sunrise": -0.43,
+				"sunset": 0.065,
+				"asr": 0.09,
+				"fajr": 0.085,
 				"isha": -0.025
 			},
-			"sunriseSafetyMinutes": -4.1,
-			"maghribSafetyMinutes": 7.19,
-			"dhuhrSafetyMinutes": 1.02,
-			"asrSafetyMinutes": 0.38,
-			"fajrSafetyMinutes": -0.29,
+			"sunriseSafetyMinutes": -3.54,
+			"maghribSafetyMinutes": 6.43,
+			"dhuhrSafetyMinutes": 1.03,
+			"asrSafetyMinutes": 0.64,
+			"fajrSafetyMinutes": -0.41,
 			"ishaSafetyMinutes": -0.11,
 			"towns": [
 				{
 					"lat": 43.86667,
 					"lng": 18.43333,
-					"altitudes": {
-						"sunrise": 0.164,
-						"sunset": 0.304,
-						"asr": 0.289,
-						"fajr": -0.085,
-						"isha": -0.007
-					},
 					"latitudes": {
-						"sunrise": 43.994,
-						"sunset": 43.898,
-						"asr": 43.675,
-						"fajr": 43.775,
+						"sunrise": 43.98,
+						"sunset": 43.875,
+						"asr": 43.845,
+						"fajr": 43.875,
 						"isha": 43.875
 					},
-					"sunriseSafetyMinutes": -7.03,
-					"maghribSafetyMinutes": 7.84,
-					"dhuhrSafetyMinutes": 1.02,
-					"asrSafetyMinutes": 1.95,
-					"fajrSafetyMinutes": 0.46,
+					"second": {
+						"sunrise": {
+							"latitude": 44.63,
+							"minutes": 2.13,
+							"keep": "earlier"
+						}
+					},
+					"sunriseSafetyMinutes": -5.99,
+					"altitudes": {
+						"sunset": 0.081,
+						"fajr": 0.1,
+						"isha": -0.007
+					},
+					"maghribSafetyMinutes": 6.52,
+					"dhuhrSafetyMinutes": 1.03,
+					"asrHours": [
+						0,
+						11,
+						0
+					],
+					"asrSafetyMinutes": -0.02,
+					"fajrSafetyMinutes": -0.49,
 					"ishaSafetyMinutes": 0
 				}
 			]
@@ -925,826 +846,748 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 					"formula": "exact"
 				}
 			},
-			"sunriseSafetyMinutes": -0.46,
-			"maghribSafetyMinutes": 1.3,
-			"dhuhrSafetyMinutes": 2.2,
-			"asrSafetyMinutes": 1.19,
-			"fajrSafetyMinutes": 1.09,
-			"ishaSafetyMinutes": 1.19,
+			"sunriseSafetyMinutes": -0.44,
+			"maghribSafetyMinutes": 1.28,
+			"dhuhrSafetyMinutes": 2.21,
+			"asrSafetyMinutes": 1.21,
+			"fajrSafetyMinutes": 1.14,
+			"ishaSafetyMinutes": 1.23,
 			"towns": [
 				{
 					"lat": 1.4655,
 					"lng": 103.7578,
 					"altitudes": {
-						"sunrise": 0.052,
-						"sunset": 0.055,
-						"asr": 0.156,
-						"fajr": -0.047,
-						"isha": -0.086
+						"sunrise": 0.029,
+						"sunset": 0.013,
+						"fajr": -0.011,
+						"isha": -0.08
 					},
 					"latitudes": {
 						"sunrise": 1.715,
 						"sunset": 1.715,
 						"asr": 1.715,
-						"fajr": 1.719,
-						"isha": 1.704
+						"fajr": 1.715,
+						"isha": 1.708
 					},
-					"sunriseSafetyMinutes": 0.19,
-					"maghribSafetyMinutes": 1.61,
-					"dhuhrSafetyMinutes": 2.48,
-					"asrSafetyMinutes": 2.14,
-					"fajrSafetyMinutes": 1.59,
-					"ishaSafetyMinutes": 1.02
-				},
-				{
-					"lat": 6.4414,
-					"lng": 100.19862,
-					"altitudes": {
-						"sunrise": 0.798,
-						"sunset": 0.54,
-						"fajr": -0.511,
-						"isha": 0.37
+					"sunriseSafetyMinutes": 0.29,
+					"maghribSafetyMinutes": 1.43,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
 					},
-					"latitudes": {
-						"sunrise": 6.475,
-						"sunset": 6.449,
-						"asr": 6.457,
-						"fajr": 6.66,
-						"isha": 6.449
-					},
-					"sunriseSafetyMinutes": -3.55,
-					"maghribSafetyMinutes": 3.08,
-					"dhuhrSafetyMinutes": 1.88,
-					"asrSafetyMinutes": 0.81,
-					"fajrSafetyMinutes": 2.71,
-					"ishaSafetyMinutes": 2.37
+					"dhuhrSafetyMinutes": 2.47,
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 1.38,
+					"fajrSafetyMinutes": 1.45,
+					"ishaSafetyMinutes": 1.04
 				},
 				{
 					"lat": 5.9749,
 					"lng": 116.0724,
 					"altitudes": {
-						"sunrise": 0.415,
-						"sunset": 0.325,
-						"asr": 0.087,
-						"fajr": 0.616,
-						"isha": 0.314
+						"sunrise": 0.466,
+						"sunset": 0.432,
+						"asr": -0.045,
+						"fajr": 0.453,
+						"isha": 0.366
 					},
 					"latitudes": {
-						"sunrise": 5.76,
-						"sunset": 5.738,
-						"asr": 5.692,
-						"fajr": 5.786,
-						"isha": 5.76
+						"sunrise": 5.749,
+						"sunset": 5.749,
+						"asr": 5.742,
+						"fajr": 5.764,
+						"isha": 5.764
 					},
-					"sunriseSafetyMinutes": -1.68,
-					"maghribSafetyMinutes": 2.45,
+					"sunriseSafetyMinutes": -1.89,
+					"maghribSafetyMinutes": 2.88,
 					"dhuhrSafetyMinutes": 2.14,
-					"asrSafetyMinutes": 1.46,
-					"fajrSafetyMinutes": -1.52,
-					"ishaSafetyMinutes": 2.39
+					"asrHours": [
+						7,
+						4,
+						4
+					],
+					"asrSafetyMinutes": 0.87,
+					"fajrSafetyMinutes": -0.85,
+					"ishaSafetyMinutes": 2.61
 				},
 				{
 					"lat": 1.55,
 					"lng": 110.33333,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.374,
-						"asr": 0.021,
-						"fajr": 0.419,
-						"isha": 0.166
+						"sunrise": 0.434,
+						"sunset": 0.424,
+						"asr": 0.038,
+						"fajr": 0.446,
+						"isha": 0.337
 					},
 					"latitudes": {
-						"sunrise": 1.828,
-						"sunset": 1.828,
-						"asr": 1.798,
-						"fajr": 1.828,
-						"isha": 1.84
+						"sunrise": 1.824,
+						"sunset": 1.824,
+						"asr": 1.806,
+						"fajr": 1.839,
+						"isha": 1.843
 					},
-					"sunriseSafetyMinutes": 0.28,
-					"maghribSafetyMinutes": 4.33,
-					"dhuhrSafetyMinutes": 3.84,
-					"asrSafetyMinutes": 2.85,
-					"fajrSafetyMinutes": 1.01,
-					"ishaSafetyMinutes": 3.46
-				},
-				{
-					"lat": 3.1412,
-					"lng": 101.68653,
-					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.055,
-						"fajr": 0.419,
-						"isha": 0.166
-					},
-					"latitudes": {
-						"sunrise": 3.205,
-						"sunset": 2.69,
-						"asr": 2.58,
-						"fajr": 2.62,
-						"isha": 2.64
-					},
-					"sunriseSafetyMinutes": -2.3,
-					"second": {
-						"sunset": {
-							"latitude": 3.67,
-							"minutes": 1,
-							"keep": "later"
-						},
-						"asr": {
-							"latitude": 3.75,
-							"minutes": 1,
-							"keep": "later"
-						},
-						"fajr": {
-							"latitude": 3.75,
-							"minutes": 1,
-							"keep": "later"
-						},
-						"isha": {
-							"latitude": 3.74,
-							"minutes": 1,
-							"keep": "later"
-						}
-					},
-					"maghribSafetyMinutes": 1.03,
-					"dhuhrSafetyMinutes": 2.77,
-					"asrSafetyMinutes": 0.7,
-					"fajrSafetyMinutes": -1.04,
-					"ishaSafetyMinutes": 1.42
+					"sunriseSafetyMinutes": -0.03,
+					"maghribSafetyMinutes": 4.53,
+					"dhuhrSafetyMinutes": 3.83,
+					"asrSafetyMinutes": 2.92,
+					"fajrSafetyMinutes": 0.89,
+					"ishaSafetyMinutes": 4.17
 				},
 				{
 					"lat": 2.03046,
 					"lng": 103.31689,
 					"altitudes": {
-						"sunrise": 0.035,
-						"sunset": 0.062,
-						"fajr": -0.025,
-						"isha": 0.036
+						"sunrise": 0.034,
+						"sunset": 0.013,
+						"fajr": -0.003,
+						"isha": -0.038
 					},
 					"latitudes": {
-						"sunrise": 1.653,
-						"sunset": 1.653,
-						"asr": 1.653,
-						"fajr": 1.653,
-						"isha": 1.653
+						"sunrise": 1.649,
+						"sunset": 1.649,
+						"asr": 1.649,
+						"fajr": 1.649,
+						"isha": 1.642
 					},
 					"sunriseSafetyMinutes": -0.17,
-					"maghribSafetyMinutes": 1.21,
-					"dhuhrSafetyMinutes": 2.06,
-					"asrSafetyMinutes": 0.98,
-					"fajrSafetyMinutes": 1.07,
-					"ishaSafetyMinutes": 1.09
+					"maghribSafetyMinutes": 1,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
+					},
+					"dhuhrSafetyMinutes": 2.05,
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 0.95,
+					"fajrSafetyMinutes": 0.98,
+					"ishaSafetyMinutes": 0.79
 				},
 				{
 					"lat": 2.0442,
 					"lng": 102.5689,
 					"altitudes": {
-						"sunrise": -0.006,
-						"asr": 0.23,
-						"fajr": 0.019,
-						"isha": -0.019
+						"sunrise": -0.007,
+						"sunset": 0.013,
+						"asr": -0.026,
+						"fajr": -0.018,
+						"isha": -0.042
 					},
 					"latitudes": {
-						"sunrise": 2.267,
-						"sunset": 2.267,
-						"asr": 2.267,
-						"fajr": 2.267,
-						"isha": 2.267
+						"sunrise": 2.263,
+						"sunset": 2.263,
+						"asr": 2.263,
+						"fajr": 2.263,
+						"isha": 2.263
 					},
-					"sunriseSafetyMinutes": -0.33,
-					"maghribSafetyMinutes": 0.62,
+					"sunriseSafetyMinutes": -0.32,
+					"maghribSafetyMinutes": 0.68,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
+					},
 					"dhuhrSafetyMinutes": 1.72,
-					"asrSafetyMinutes": 1.72,
-					"fajrSafetyMinutes": 0.56,
-					"ishaSafetyMinutes": 0.54
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 0.51,
+					"fajrSafetyMinutes": 0.72,
+					"ishaSafetyMinutes": 0.44
 				},
 				{
 					"lat": 6.12104,
 					"lng": 100.36014,
+					"noonWave": {
+						"minutes": -0.3,
+						"from": 180,
+						"to": 272,
+						"all": true
+					},
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.026,
-						"asr": -0.362,
-						"fajr": 0.757,
-						"isha": -0.079
+						"sunrise": 0.303,
+						"sunset": 0.087,
+						"asr": -0.03,
+						"fajr": 0.725,
+						"isha": 0.007
 					},
 					"latitudes": {
-						"sunrise": 6.31,
-						"sunset": 6.195,
+						"sunrise": 6.261,
+						"sunset": 6.21,
 						"asr": 6.21,
 						"fajr": 6.34,
-						"isha": 6.21
+						"isha": 6.225
 					},
-					"sunriseSafetyMinutes": -3.22,
-					"maghribSafetyMinutes": 1.36,
-					"dhuhrSafetyMinutes": 2.29,
-					"asrSafetyMinutes": -0.41,
-					"fajrSafetyMinutes": -1.96,
-					"ishaSafetyMinutes": 0.86
-				},
-				{
-					"lat": 5.58822,
-					"lng": 100.37085,
-					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.055,
-						"asr": -0.242,
-						"fajr": 0.419,
-						"isha": -0.49
-					},
-					"latitudes": {
-						"sunrise": 5.56,
-						"sunset": 5.09,
-						"asr": 5.658,
-						"fajr": 5.35,
-						"isha": 5.807
-					},
-					"second": {
-						"sunrise": {
-							"latitude": 6.35,
-							"minutes": 0,
-							"keep": "earlier"
-						},
-						"sunset": {
-							"latitude": 6.19,
-							"minutes": -0.12,
-							"keep": "later"
-						},
-						"fajr": {
-							"latitude": 6.26,
-							"minutes": -0.06,
-							"keep": "later"
-						}
-					},
-					"sunriseSafetyMinutes": -3.11,
-					"maghribSafetyMinutes": 0.65,
-					"dhuhrSafetyMinutes": 1.34,
-					"asrSafetyMinutes": 0.06,
-					"fajrSafetyMinutes": -1.26,
-					"ishaSafetyMinutes": -1.14
+					"sunriseSafetyMinutes": -3.04,
+					"maghribSafetyMinutes": 1.59,
+					"dhuhrSafetyMinutes": 2.27,
+					"asrHours": [
+						0,
+						0,
+						8
+					],
+					"asrSafetyMinutes": 1.07,
+					"fajrSafetyMinutes": -1.83,
+					"ishaSafetyMinutes": 1.23
 				},
 				{
 					"lat": 5.83333,
 					"lng": 100.75,
+					"noonWave": {
+						"minutes": -0.3,
+						"from": 180,
+						"to": 272,
+						"all": true
+					},
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.055,
-						"asr": -0.311,
-						"fajr": 0.791,
-						"isha": -0.068
+						"sunrise": 0.299,
+						"sunset": 0.098,
+						"asr": -0.1,
+						"fajr": 0.74,
+						"isha": 0.086
 					},
 					"latitudes": {
-						"sunrise": 6.303,
-						"sunset": 6.192,
-						"asr": 6.233,
-						"fajr": 6.352,
-						"isha": 6.233
+						"sunrise": 6.262,
+						"sunset": 6.207,
+						"asr": 6.207,
+						"fajr": 6.337,
+						"isha": 6.23
 					},
-					"sunriseSafetyMinutes": -3.65,
-					"maghribSafetyMinutes": 2.04,
-					"dhuhrSafetyMinutes": 2.85,
-					"asrSafetyMinutes": 0.4,
-					"fajrSafetyMinutes": -1.53,
-					"ishaSafetyMinutes": 1.43
-				},
-				{
-					"lat": 5.6,
-					"lng": 100.65,
-					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.31,
-						"asr": -0.06,
-						"fajr": 0.419,
-						"isha": 0.674
-					},
-					"latitudes": {
-						"sunrise": 4.8,
-						"sunset": 5.378,
-						"asr": 5.404,
-						"fajr": 5.593,
-						"isha": 5.578
-					},
-					"second": {
-						"sunrise": {
-							"latitude": 6.32,
-							"minutes": 1.59,
-							"keep": "later"
-						}
-					},
-					"sunriseSafetyMinutes": -5.66,
+					"sunriseSafetyMinutes": -3.46,
 					"maghribSafetyMinutes": 2.2,
-					"dhuhrSafetyMinutes": 1.45,
-					"asrSafetyMinutes": 0.76,
-					"fajrSafetyMinutes": -0.75,
-					"ishaSafetyMinutes": 3.65
-				},
-				{
-					"lat": 5.36499,
-					"lng": 100.56177,
-					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": -0.62,
-						"asr": 0.193,
-						"fajr": 0.419,
-						"isha": 0.166
-					},
-					"latitudes": {
-						"sunrise": 4.56,
-						"sunset": 5.235,
-						"asr": 5.028,
-						"fajr": 5.27,
-						"isha": 5.127
-					},
-					"second": {
-						"sunrise": {
-							"latitude": 5.82,
-							"minutes": 0.88,
-							"keep": "later"
-						},
-						"fajr": {
-							"latitude": 6.16,
-							"minutes": -0.94,
-							"keep": "later"
-						}
-					},
-					"sunriseSafetyMinutes": -4.44,
-					"maghribSafetyMinutes": -1.36,
-					"dhuhrSafetyMinutes": 2.1,
-					"asrSafetyMinutes": 2.01,
-					"fajrSafetyMinutes": -0.66,
-					"ishaSafetyMinutes": 1.95
-				},
-				{
-					"lat": 6.32649,
-					"lng": 99.8432,
-					"altitudes": {
-						"sunrise": 0.377,
-						"sunset": 0.055,
-						"fajr": 0.419,
-						"isha": 0.166
-					},
-					"latitudes": {
-						"sunrise": 6.307,
-						"sunset": 5.94,
-						"asr": 5.73,
-						"fajr": 6.25,
-						"isha": 5.96
-					},
-					"sunriseSafetyMinutes": -2.35,
-					"second": {
-						"sunset": {
-							"latitude": 7.02,
-							"minutes": 0,
-							"keep": "later"
-						},
-						"asr": {
-							"latitude": 7.01,
-							"minutes": 0,
-							"keep": "later"
-						},
-						"fajr": {
-							"latitude": 7.13,
-							"minutes": 0,
-							"keep": "later"
-						},
-						"isha": {
-							"latitude": 6.92,
-							"minutes": 0,
-							"keep": "later"
-						}
-					},
-					"maghribSafetyMinutes": 1.09,
-					"dhuhrSafetyMinutes": 2.22,
-					"asrSafetyMinutes": 1.03,
-					"fajrSafetyMinutes": -0.7,
-					"ishaSafetyMinutes": 1.56
+					"dhuhrSafetyMinutes": 2.83,
+					"asrHours": [
+						0,
+						0,
+						8
+					],
+					"asrSafetyMinutes": 1.34,
+					"fajrSafetyMinutes": -1.33,
+					"ishaSafetyMinutes": 2.13
 				},
 				{
 					"lat": 6.12361,
 					"lng": 102.24333,
 					"altitudes": {
-						"sunrise": 0.46,
-						"sunset": 0.451,
-						"fajr": 0.419,
-						"isha": 0.166
+						"sunrise": 0.389,
+						"sunset": 0.498,
+						"asr": 0.02,
+						"fajr": 0.397,
+						"isha": 0.062
 					},
 					"latitudes": {
 						"sunrise": 6.035,
 						"sunset": 6.035,
-						"asr": 6.009,
-						"fajr": 6.061,
-						"isha": 5.7
+						"asr": 6.017,
+						"fajr": 6.05,
+						"isha": 5.69
 					},
-					"sunriseSafetyMinutes": -1.38,
-					"maghribSafetyMinutes": 3.44,
-					"dhuhrSafetyMinutes": 2.61,
-					"asrSafetyMinutes": 1.53,
-					"fajrSafetyMinutes": -0.22,
+					"sunriseSafetyMinutes": -1.09,
+					"maghribSafetyMinutes": 3.64,
+					"dhuhrSafetyMinutes": 2.6,
+					"asrSafetyMinutes": 1.62,
+					"fajrSafetyMinutes": -0.13,
 					"second": {
 						"isha": {
 							"latitude": 6.37,
-							"minutes": 0,
+							"minutes": -0.03,
 							"keep": "earlier"
 						}
 					},
-					"ishaSafetyMinutes": -1.6
+					"ishaSafetyMinutes": -2.02
 				},
 				{
 					"lat": 4.88441,
 					"lng": 101.96857,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.435,
-						"fajr": 0.449,
-						"isha": 0.166
+						"sunrise": 0.389,
+						"sunset": 0.417,
+						"fajr": 0.506,
+						"isha": 0.062
 					},
 					"latitudes": {
-						"sunrise": 4.955,
-						"sunset": 4.974,
-						"asr": 4.94,
-						"fajr": 4.978,
-						"isha": 4.62
+						"sunrise": 4.965,
+						"sunset": 4.969,
+						"asr": 4.965,
+						"fajr": 4.976,
+						"isha": 4.66
 					},
-					"sunriseSafetyMinutes": -0.13,
-					"maghribSafetyMinutes": 4.2,
+					"sunriseSafetyMinutes": -0.25,
+					"maghribSafetyMinutes": 4.11,
 					"dhuhrSafetyMinutes": 3.44,
 					"asrSafetyMinutes": 2.38,
-					"fajrSafetyMinutes": 0.5,
+					"fajrSafetyMinutes": 0.26,
 					"second": {
 						"isha": {
-							"latitude": 5.3,
+							"latitude": 5.27,
 							"minutes": 0,
 							"keep": "earlier"
 						}
 					},
-					"ishaSafetyMinutes": -0.72
+					"ishaSafetyMinutes": -1.22
 				},
 				{
 					"lat": 2.196,
 					"lng": 102.2405,
 					"altitudes": {
-						"sunrise": 0.426,
-						"sunset": 0.41,
-						"asr": 0.07,
-						"fajr": 0.419,
-						"isha": 0.432
+						"sunrise": 0.419,
+						"sunset": 0.394,
+						"asr": 0.038,
+						"fajr": 0.397,
+						"isha": 0.462
 					},
 					"latitudes": {
-						"sunrise": 2.407,
-						"sunset": 2.407,
-						"asr": 2.407,
-						"fajr": 2.407,
-						"isha": 2.407
+						"sunrise": 2.404,
+						"sunset": 2.404,
+						"asr": 2.404,
+						"fajr": 2.404,
+						"isha": 2.404
 					},
-					"sunriseSafetyMinutes": -1.19,
-					"maghribSafetyMinutes": 3.28,
-					"dhuhrSafetyMinutes": 2.65,
-					"asrSafetyMinutes": 1.89,
-					"fajrSafetyMinutes": -0.18,
-					"ishaSafetyMinutes": 3.4
+					"sunriseSafetyMinutes": -1.18,
+					"maghribSafetyMinutes": 3.21,
+					"dhuhrSafetyMinutes": 2.64,
+					"asrSafetyMinutes": 1.73,
+					"fajrSafetyMinutes": -0.1,
+					"ishaSafetyMinutes": 3.5
 				},
 				{
 					"lat": 2.7083,
 					"lng": 102.5047,
 					"altitudes": {
-						"sunrise": -0.398,
-						"sunset": 0.055,
-						"asr": -0.799,
-						"fajr": 0.419,
-						"isha": 0.166
+						"sunrise": -0.44,
+						"sunset": -0.797,
+						"fajr": 0.397,
+						"isha": 0.062
 					},
 					"latitudes": {
-						"sunrise": 2.742,
-						"sunset": 2.45,
-						"fajr": 2.61,
-						"isha": 2.42
+						"sunrise": 2.745,
+						"sunset": 2.686,
+						"asr": 2.47,
+						"fajr": 2.62,
+						"isha": 2.43
 					},
-					"sunriseSafetyMinutes": 0.3,
+					"sunriseSafetyMinutes": 0.48,
+					"maghribSafetyMinutes": -1.42,
+					"dhuhrSafetyMinutes": 2.76,
+					"asrHours": [
+						18,
+						29,
+						29
+					],
 					"second": {
-						"sunset": {
-							"latitude": 3.02,
-							"minutes": -0.12,
+						"asr": {
+							"latitude": 2.91,
+							"minutes": -0.06,
 							"keep": "later"
 						},
 						"fajr": {
-							"latitude": 3.5,
+							"latitude": 3.42,
 							"minutes": -1,
 							"keep": "later"
 						},
 						"isha": {
 							"latitude": 3.02,
-							"minutes": -0.03,
+							"minutes": -0.06,
 							"keep": "later"
 						}
 					},
-					"maghribSafetyMinutes": 1.89,
-					"dhuhrSafetyMinutes": 2.76,
-					"asrSafetyMinutes": -1.72,
-					"fajrSafetyMinutes": 0.09,
-					"ishaSafetyMinutes": 2.3
+					"asrSafetyMinutes": 1.69,
+					"fajrSafetyMinutes": 0.19,
+					"ishaSafetyMinutes": 1.88
 				},
 				{
 					"lat": 2.5897,
 					"lng": 102.0913,
 					"altitudes": {
-						"sunrise": -0.416,
-						"sunset": -0.71,
-						"asr": -0.799,
-						"fajr": 0.419,
-						"isha": -0.798
+						"sunrise": -0.429,
+						"sunset": -0.797,
+						"asr": 0.111,
+						"fajr": 0.797,
+						"isha": -0.797
 					},
 					"latitudes": {
-						"sunrise": 2.787,
-						"sunset": 2.943,
-						"asr": 2.843,
-						"fajr": 2.22,
-						"isha": 2.92
+						"sunrise": 2.786,
+						"sunset": 2.916,
+						"asr": 2.92,
+						"fajr": 2.894,
+						"isha": 2.905
 					},
-					"sunriseSafetyMinutes": -0.03,
-					"maghribSafetyMinutes": -1.69,
+					"sunriseSafetyMinutes": 0.02,
+					"maghribSafetyMinutes": -2.04,
 					"dhuhrSafetyMinutes": 2.23,
-					"asrSafetyMinutes": -2.23,
-					"second": {
-						"fajr": {
-							"latitude": 3,
-							"minutes": 1,
-							"keep": "later"
-						}
-					},
-					"fajrSafetyMinutes": -1.5,
-					"ishaSafetyMinutes": -2.05
+					"asrHours": [
+						18,
+						29,
+						29
+					],
+					"asrSafetyMinutes": 1.69,
+					"fajrSafetyMinutes": -2,
+					"ishaSafetyMinutes": -2.03
 				},
 				{
 					"lat": 2.7297,
 					"lng": 101.9381,
 					"altitudes": {
-						"sunrise": -0.694,
-						"sunset": -0.415,
-						"asr": -0.668,
-						"fajr": 0.345,
-						"isha": -0.498
+						"sunrise": -0.71,
+						"sunset": -0.338,
+						"fajr": 0.36,
+						"isha": -0.442
 					},
 					"latitudes": {
-						"sunrise": 2.682,
-						"sunset": 2.656,
-						"asr": 2.581,
-						"fajr": 2.656,
-						"isha": 2.656
+						"sunrise": 2.679,
+						"sunset": 2.664,
+						"asr": 2.664,
+						"fajr": 2.664,
+						"isha": 2.664
 					},
-					"sunriseSafetyMinutes": 1.75,
-					"maghribSafetyMinutes": -0.25,
+					"sunriseSafetyMinutes": 1.81,
+					"maghribSafetyMinutes": 0.07,
 					"dhuhrSafetyMinutes": 2.5,
-					"asrSafetyMinutes": -1.43,
-					"fajrSafetyMinutes": 0.06,
-					"ishaSafetyMinutes": -0.58
+					"asrHours": [
+						18,
+						29,
+						29
+					],
+					"asrSafetyMinutes": 1.43,
+					"fajrSafetyMinutes": -0.01,
+					"ishaSafetyMinutes": -0.36
 				},
 				{
 					"lat": 2.8147,
 					"lng": 104.1592,
 					"altitudes": {
-						"sunrise": -0.021,
-						"sunset": -0.008,
-						"asr": -0.344,
-						"fajr": -0.004
+						"sunrise": 0.038,
+						"sunset": 0.013,
+						"fajr": -0.007,
+						"isha": -0.056
 					},
 					"latitudes": {
 						"sunrise": 2.804,
-						"sunset": 2.804,
-						"asr": 2.857,
+						"sunset": 2.8,
+						"asr": 2.804,
 						"fajr": 2.804,
-						"isha": 2.804
+						"isha": 2.793
 					},
-					"sunriseSafetyMinutes": -0.37,
-					"maghribSafetyMinutes": 0.49,
+					"sunriseSafetyMinutes": -0.62,
+					"maghribSafetyMinutes": 0.57,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
+					},
 					"dhuhrSafetyMinutes": 1.61,
-					"asrSafetyMinutes": -1.02,
-					"fajrSafetyMinutes": 0.55,
-					"ishaSafetyMinutes": 0.51
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 0.52,
+					"fajrSafetyMinutes": 0.56,
+					"ishaSafetyMinutes": 0.28
 				},
 				{
 					"lat": 3.8077,
 					"lng": 103.326,
 					"altitudes": {
-						"sunrise": -0.036,
-						"sunset": 0.055,
-						"asr": -0.256,
-						"fajr": 0.064,
-						"isha": -0.06
+						"sunrise": 0.049,
+						"sunset": 0.013,
+						"fajr": 0.038,
+						"isha": -0.076
 					},
 					"latitudes": {
-						"sunrise": 3.084,
+						"sunrise": 3.088,
 						"sunset": 3.08,
-						"asr": 3.084,
-						"fajr": 3.084,
-						"isha": 3.084
+						"asr": 3.08,
+						"fajr": 3.08,
+						"isha": 3.08
 					},
-					"sunriseSafetyMinutes": 1.83,
-					"maghribSafetyMinutes": 2.88,
+					"sunriseSafetyMinutes": 1.47,
+					"maghribSafetyMinutes": 2.7,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
+					},
 					"dhuhrSafetyMinutes": 3.75,
-					"asrSafetyMinutes": 1.44,
-					"fajrSafetyMinutes": 2.39,
-					"ishaSafetyMinutes": 2.39
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 2.65,
+					"fajrSafetyMinutes": 2.51,
+					"ishaSafetyMinutes": 2.33
 				},
 				{
 					"lat": 3.586,
 					"lng": 102.773,
 					"altitudes": {
-						"sunrise": 0.009,
-						"sunset": 0.055,
-						"fajr": 0.189,
-						"isha": -0.094
+						"sunrise": 0.03,
+						"sunset": 0.013,
+						"asr": -0.03,
+						"fajr": 0.012,
+						"isha": -0.056
 					},
 					"latitudes": {
-						"sunrise": 3.472,
-						"sunset": 3.464,
-						"asr": 3.402,
-						"fajr": 3.464,
-						"isha": 3.464
+						"sunrise": 3.467,
+						"sunset": 3.467,
+						"asr": 3.467,
+						"fajr": 3.467,
+						"isha": 3.46
 					},
-					"sunriseSafetyMinutes": 2.09,
-					"maghribSafetyMinutes": 3.33,
-					"dhuhrSafetyMinutes": 4.2,
-					"asrSafetyMinutes": 3.14,
-					"fajrSafetyMinutes": 2.33,
-					"ishaSafetyMinutes": 2.71
+					"sunriseSafetyMinutes": 2.01,
+					"maghribSafetyMinutes": 3.16,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
+					},
+					"dhuhrSafetyMinutes": 4.22,
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 2.98,
+					"fajrSafetyMinutes": 3.07,
+					"ishaSafetyMinutes": 2.87
 				},
 				{
 					"lat": 3.52229,
 					"lng": 101.90866,
 					"altitudes": {
-						"sunrise": -0.018,
-						"sunset": 0.036,
-						"asr": -0.067,
-						"isha": -0.06
+						"sunrise": 0.04,
+						"sunset": 0.013,
+						"fajr": -0.048,
+						"isha": -0.061
 					},
 					"latitudes": {
 						"sunrise": 3.981,
 						"sunset": 3.981,
-						"asr": 3.981,
-						"fajr": 3.981,
-						"isha": 3.974
+						"asr": 3.977,
+						"fajr": 3.977,
+						"isha": 3.977
 					},
-					"sunriseSafetyMinutes": 0.28,
-					"maghribSafetyMinutes": 1.33,
-					"dhuhrSafetyMinutes": 2.27,
-					"asrSafetyMinutes": 0.97,
-					"fajrSafetyMinutes": 1.2,
-					"ishaSafetyMinutes": 0.94
+					"sunriseSafetyMinutes": 0.04,
+					"maghribSafetyMinutes": 1.24,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
+					},
+					"dhuhrSafetyMinutes": 2.28,
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 1.18,
+					"fajrSafetyMinutes": 1.4,
+					"ishaSafetyMinutes": 0.93
 				},
 				{
 					"lat": 4.4155,
 					"lng": 101.3836,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.055,
-						"asr": -0.252,
+						"sunrise": 0.389,
+						"sunset": 0.013,
 						"fajr": -0.014,
-						"isha": -0.056
+						"isha": -0.089
 					},
 					"latitudes": {
-						"sunrise": 4.12,
-						"sunset": 4.21,
-						"asr": 4.501,
+						"sunrise": 4.09,
+						"sunset": 4.18,
+						"asr": 4.494,
 						"fajr": 4.501,
-						"isha": 4.501
+						"isha": 4.494
 					},
 					"second": {
 						"sunrise": {
-							"latitude": 4.91,
+							"latitude": 4.93,
 							"minutes": 0,
 							"keep": "earlier"
 						},
 						"sunset": {
-							"latitude": 4.78,
+							"latitude": 4.82,
 							"minutes": 0,
 							"keep": "later"
 						}
 					},
-					"sunriseSafetyMinutes": -7.45,
-					"maghribSafetyMinutes": 6.15,
+					"sunriseSafetyMinutes": -7.56,
+					"maghribSafetyMinutes": 5.94,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
+					},
 					"dhuhrSafetyMinutes": 1.51,
-					"asrSafetyMinutes": -0.73,
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 0.42,
 					"fajrSafetyMinutes": 0.49,
-					"ishaSafetyMinutes": 0.18
+					"ishaSafetyMinutes": 0.04
 				},
 				{
 					"lat": 2.81667,
 					"lng": 103.48333,
 					"altitudes": {
-						"sunrise": 0.052,
-						"sunset": -0.026,
-						"asr": -0.189,
-						"fajr": -0.01,
-						"isha": -0.056
+						"sunrise": 0.049,
+						"sunset": 0.013,
+						"fajr": -0.018,
+						"isha": -0.072
 					},
 					"latitudes": {
-						"sunrise": 2.887,
-						"sunset": 2.887,
-						"asr": 2.887,
-						"fajr": 2.895,
-						"isha": 2.887
+						"sunrise": 2.891,
+						"sunset": 2.891,
+						"asr": 2.891,
+						"fajr": 2.891,
+						"isha": 2.884
 					},
-					"sunriseSafetyMinutes": 0.31,
-					"maghribSafetyMinutes": 1.4,
-					"dhuhrSafetyMinutes": 2.6,
-					"asrSafetyMinutes": 0.66,
-					"fajrSafetyMinutes": 1.57,
-					"ishaSafetyMinutes": 1.27
+					"sunriseSafetyMinutes": 0.33,
+					"maghribSafetyMinutes": 1.57,
+					"noonWave": {
+						"minutes": 0.28,
+						"from": 0,
+						"to": 180
+					},
+					"dhuhrSafetyMinutes": 2.61,
+					"asrHours": [
+						0,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 1.52,
+					"fajrSafetyMinutes": 1.6,
+					"ishaSafetyMinutes": 1.2
 				},
 				{
 					"lat": 5.37278,
 					"lng": 100.27972,
 					"altitudes": {
-						"sunrise": -0.731,
-						"sunset": -0.382,
-						"asr": -0.53,
-						"fajr": 0.336,
-						"isha": -0.423
+						"sunrise": -0.755,
+						"sunset": -0.349,
+						"fajr": 0.375,
+						"isha": -0.416
 					},
 					"latitudes": {
-						"sunrise": 5.311,
-						"sunset": 5.362,
-						"asr": 5.258,
+						"sunrise": 5.321,
+						"sunset": 5.359,
+						"asr": 5.396,
 						"fajr": 5.377,
 						"isha": 5.366
 					},
-					"sunriseSafetyMinutes": 1.31,
-					"maghribSafetyMinutes": -0.62,
+					"sunriseSafetyMinutes": 1.42,
+					"maghribSafetyMinutes": -0.48,
 					"dhuhrSafetyMinutes": 1.97,
-					"asrSafetyMinutes": -1.24,
-					"fajrSafetyMinutes": -0.4,
-					"ishaSafetyMinutes": -0.78
+					"asrHours": [
+						18,
+						29,
+						29
+					],
+					"asrSafetyMinutes": 0.94,
+					"fajrSafetyMinutes": -0.57,
+					"ishaSafetyMinutes": -0.76
 				},
 				{
 					"lat": 3.681,
 					"lng": 101.5198,
 					"altitudes": {
-						"sunrise": -0.38,
-						"sunset": 0.009,
-						"asr": -0.799,
-						"fajr": 0.419,
-						"isha": -0.276
+						"sunrise": -0.406,
+						"sunset": -0.106,
+						"asr": -0.13,
+						"fajr": 0.231,
+						"isha": -0.183
 					},
 					"latitudes": {
-						"sunrise": 3.84,
-						"sunset": 4.223,
-						"asr": 4.193,
-						"fajr": 4.193,
-						"isha": 4.193
+						"sunrise": 3.852,
+						"sunset": 4.211,
+						"asr": 4.226,
+						"fajr": 4.211,
+						"isha": 4.211
 					},
-					"sunriseSafetyMinutes": 0.58,
-					"maghribSafetyMinutes": 2.31,
+					"sunriseSafetyMinutes": 0.69,
+					"maghribSafetyMinutes": 1.84,
 					"dhuhrSafetyMinutes": 3.34,
-					"asrSafetyMinutes": -1.17,
-					"fajrSafetyMinutes": 0.57,
-					"ishaSafetyMinutes": 1.14
+					"asrHours": [
+						18,
+						29,
+						29
+					],
+					"asrSafetyMinutes": 1.72,
+					"fajrSafetyMinutes": 1.35,
+					"ishaSafetyMinutes": 1.51
 				},
 				{
 					"lat": 4.5841,
 					"lng": 101.0829,
 					"altitudes": {
-						"sunrise": -0.698,
-						"sunset": -0.301,
-						"asr": -0.78,
-						"fajr": 0.093,
-						"isha": -0.326
+						"sunrise": -0.699,
+						"sunset": -0.049,
+						"asr": -0.163,
+						"fajr": 0.061,
+						"isha": -0.176
 					},
 					"latitudes": {
-						"sunrise": 4.762,
-						"sunset": 4.543,
-						"asr": 4.543,
-						"fajr": 4.536,
-						"isha": 4.543
+						"sunrise": 4.764,
+						"sunset": 4.517,
+						"asr": 4.524,
+						"fajr": 4.524,
+						"isha": 4.524
 					},
 					"sunriseSafetyMinutes": 0.89,
-					"maghribSafetyMinutes": 0.75,
+					"maghribSafetyMinutes": 1.77,
 					"dhuhrSafetyMinutes": 3.04,
-					"asrSafetyMinutes": -1.31,
-					"fajrSafetyMinutes": 1.6,
-					"ishaSafetyMinutes": 0.63
+					"asrHours": [
+						18,
+						29,
+						29
+					],
+					"asrSafetyMinutes": 1.27,
+					"fajrSafetyMinutes": 1.73,
+					"ishaSafetyMinutes": 1.24
 				},
 				{
 					"lat": 5.41667,
 					"lng": 101.13333,
 					"altitudes": {
-						"sunrise": -0.084,
-						"sunset": 0.055,
-						"asr": -0.773,
-						"fajr": 0.419,
-						"isha": 0.166
+						"sunrise": -0.264,
+						"sunset": -0.797,
+						"fajr": 0.397,
+						"isha": 0.062
 					},
 					"latitudes": {
-						"sunrise": 5.018,
-						"sunset": 4.94,
-						"asr": 5.208,
-						"fajr": 5.05,
-						"isha": 4.9
+						"sunrise": 5.039,
+						"sunset": 5.213,
+						"asr": 5.12,
+						"fajr": 5.06,
+						"isha": 4.92
 					},
-					"sunriseSafetyMinutes": -1.44,
+					"sunriseSafetyMinutes": -0.69,
+					"maghribSafetyMinutes": -1.54,
+					"dhuhrSafetyMinutes": 2.6,
+					"asrHours": [
+						18,
+						29,
+						24
+					],
 					"second": {
-						"sunset": {
-							"latitude": 5.63,
-							"minutes": -0.06,
+						"asr": {
+							"latitude": 6.05,
+							"minutes": -0.97,
 							"keep": "later"
 						},
 						"fajr": {
@@ -1753,612 +1596,925 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 							"keep": "later"
 						},
 						"isha": {
-							"latitude": 5.67,
+							"latitude": 5.63,
 							"minutes": 0,
 							"keep": "later"
 						}
 					},
-					"maghribSafetyMinutes": 1.72,
-					"dhuhrSafetyMinutes": 2.61,
-					"asrSafetyMinutes": -1.65,
-					"fajrSafetyMinutes": -0.15,
-					"ishaSafetyMinutes": 2.13
+					"asrSafetyMinutes": 1.63,
+					"fajrSafetyMinutes": -0.05,
+					"ishaSafetyMinutes": 1.72
 				},
 				{
 					"lat": 4.02219,
 					"lng": 101.02083,
 					"altitudes": {
-						"sunrise": -0.637,
-						"sunset": -0.204,
-						"asr": -0.799,
-						"fajr": 0.27,
-						"isha": -0.265
+						"sunrise": -0.329,
+						"sunset": -0.106,
+						"asr": -0.085,
+						"fajr": 0.185,
+						"isha": -0.35
 					},
 					"latitudes": {
-						"sunrise": 3.8,
-						"sunset": 4.211,
-						"asr": 4.059,
-						"fajr": 4.211,
-						"isha": 4.238
+						"sunrise": 3.76,
+						"sunset": 4.2,
+						"asr": 4.2,
+						"fajr": 4.23,
+						"isha": 4.245
 					},
-					"sunriseSafetyMinutes": 1.03,
-					"maghribSafetyMinutes": 1.6,
+					"sunriseSafetyMinutes": -0.22,
+					"maghribSafetyMinutes": 2,
 					"dhuhrSafetyMinutes": 3.51,
-					"asrSafetyMinutes": -0.95,
-					"fajrSafetyMinutes": 1.37,
-					"ishaSafetyMinutes": 1.36
+					"asrHours": [
+						18,
+						29,
+						29
+					],
+					"asrSafetyMinutes": 2.09,
+					"fajrSafetyMinutes": 1.7,
+					"ishaSafetyMinutes": 1.01
 				},
 				{
 					"lat": 4.85,
 					"lng": 100.73333,
 					"altitudes": {
-						"sunrise": -0.11,
-						"sunset": 0.055,
-						"asr": -0.652,
-						"fajr": 0.096,
-						"isha": -0.097
+						"sunrise": -0.151,
+						"sunset": 0.013,
+						"asr": -0.182,
+						"fajr": 0.041,
+						"isha": -0.064
 					},
 					"latitudes": {
-						"sunrise": 5.203,
-						"sunset": 5.073,
-						"asr": 5.045,
-						"fajr": 5.073,
-						"isha": 5.073
+						"sunrise": 5.206,
+						"sunset": 5.076,
+						"asr": 5.095,
+						"fajr": 5.087,
+						"isha": 5.076
 					},
-					"sunriseSafetyMinutes": -0.93,
-					"maghribSafetyMinutes": 2.17,
+					"sunriseSafetyMinutes": -0.75,
+					"maghribSafetyMinutes": 1.99,
 					"dhuhrSafetyMinutes": 3.01,
-					"asrSafetyMinutes": -0.8,
-					"fajrSafetyMinutes": 1.55,
-					"ishaSafetyMinutes": 1.51
+					"asrHours": [
+						18,
+						29,
+						29
+					],
+					"asrSafetyMinutes": 1.14,
+					"fajrSafetyMinutes": 1.77,
+					"ishaSafetyMinutes": 1.66
 				},
 				{
 					"lat": 5.8402,
 					"lng": 118.1179,
 					"altitudes": {
-						"sunrise": 0.464,
-						"sunset": 0.509,
-						"fajr": 0.419,
-						"isha": 0.392
+						"sunrise": 0.419,
+						"sunset": 0.479,
+						"asr": -0.022,
+						"fajr": 0.461,
+						"isha": 0.366
 					},
 					"latitudes": {
-						"sunrise": 5.529,
+						"sunrise": 5.525,
 						"sunset": 5.514,
-						"asr": 5.529,
-						"fajr": 5.537,
-						"isha": 5.529
+						"asr": 5.514,
+						"fajr": 5.54,
+						"isha": 5.525
 					},
-					"sunriseSafetyMinutes": -1.17,
-					"maghribSafetyMinutes": 3.91,
+					"sunriseSafetyMinutes": -0.99,
+					"maghribSafetyMinutes": 3.78,
 					"dhuhrSafetyMinutes": 2.84,
-					"asrSafetyMinutes": 1.76,
-					"fajrSafetyMinutes": 0.01,
-					"ishaSafetyMinutes": 3.42
+					"asrHours": [
+						7,
+						7,
+						4
+					],
+					"asrSafetyMinutes": 1.67,
+					"fajrSafetyMinutes": -0.17,
+					"ishaSafetyMinutes": 3.31
 				},
 				{
 					"lat": 5.8956,
 					"lng": 117.5557,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.506,
-						"asr": 0.026,
-						"fajr": 0.453,
-						"isha": 0.407
+						"sunrise": 0.389,
+						"sunset": 0.479,
+						"fajr": 0.397,
+						"isha": 0.454
 					},
 					"latitudes": {
-						"sunrise": 5.228,
-						"sunset": 5.228,
-						"asr": 5.247,
-						"fajr": 5.247,
+						"sunrise": 5.236,
+						"sunset": 5.236,
+						"asr": 5.221,
+						"fajr": 5.262,
 						"isha": 5.247
 					},
-					"sunriseSafetyMinutes": 0.95,
-					"maghribSafetyMinutes": 5.58,
+					"sunriseSafetyMinutes": 0.83,
+					"maghribSafetyMinutes": 5.47,
 					"dhuhrSafetyMinutes": 4.53,
-					"asrSafetyMinutes": 3.57,
-					"fajrSafetyMinutes": 1.56,
-					"ishaSafetyMinutes": 5.17
+					"asrHours": [
+						7,
+						7,
+						4
+					],
+					"asrSafetyMinutes": 3.46,
+					"fajrSafetyMinutes": 1.8,
+					"ishaSafetyMinutes": 5.37
 				},
 				{
 					"lat": 5.02298,
 					"lng": 118.32897,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.493,
-						"fajr": 0.419,
-						"isha": 0.438
+						"sunrise": 0.389,
+						"sunset": 0.491,
+						"asr": 0.023,
+						"fajr": 0.397,
+						"isha": 0.49
 					},
 					"latitudes": {
-						"sunrise": 5.038,
-						"sunset": 5.038,
-						"asr": 5.038,
-						"fajr": 5.049,
-						"isha": 5.049
+						"sunrise": 5.035,
+						"sunset": 5.027,
+						"asr": 5.05,
+						"fajr": 5.027,
+						"isha": 5.053
 					},
-					"sunriseSafetyMinutes": -1.9,
-					"maghribSafetyMinutes": 2.69,
-					"dhuhrSafetyMinutes": 1.68,
-					"asrSafetyMinutes": 0.62,
-					"fajrSafetyMinutes": -1.15,
-					"ishaSafetyMinutes": 2.45
+					"sunriseSafetyMinutes": -2.02,
+					"maghribSafetyMinutes": 2.68,
+					"dhuhrSafetyMinutes": 1.69,
+					"asrSafetyMinutes": 0.72,
+					"fajrSafetyMinutes": -1.07,
+					"ishaSafetyMinutes": 2.68
 				},
 				{
 					"lat": 4.24482,
 					"lng": 117.89115,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.437,
-						"fajr": 0.489,
-						"isha": 0.321
+						"sunrise": 0.419,
+						"sunset": 0.455,
+						"asr": -0.015,
+						"fajr": 0.461,
+						"isha": 0.373
 					},
 					"latitudes": {
 						"sunrise": 4.438,
 						"sunset": 4.438,
-						"asr": 4.419,
+						"asr": 4.416,
 						"fajr": 4.453,
-						"isha": 4.438
+						"isha": 4.446
 					},
-					"sunriseSafetyMinutes": -0.44,
-					"maghribSafetyMinutes": 3.89,
+					"sunriseSafetyMinutes": -0.69,
+					"maghribSafetyMinutes": 3.96,
 					"dhuhrSafetyMinutes": 3.13,
-					"asrSafetyMinutes": 2.06,
-					"fajrSafetyMinutes": 0.01,
-					"ishaSafetyMinutes": 3.41
+					"asrHours": [
+						7,
+						7,
+						4
+					],
+					"asrSafetyMinutes": 1.99,
+					"fajrSafetyMinutes": 0.13,
+					"ishaSafetyMinutes": 3.63
 				},
 				{
 					"lat": 6.88732,
 					"lng": 116.82364,
 					"altitudes": {
-						"sunrise": 0.575,
-						"sunset": 0.34,
-						"fajr": 0.49,
-						"isha": 0.166
+						"sunrise": 0.433,
+						"sunset": 0.469,
+						"asr": -0.041,
+						"fajr": 0.502,
+						"isha": 0.33
 					},
 					"latitudes": {
 						"sunrise": 6.902,
 						"sunset": 6.902,
-						"asr": 6.902,
+						"asr": 6.895,
 						"fajr": 6.928,
-						"isha": 6.902
+						"isha": 6.917
 					},
-					"sunriseSafetyMinutes": -2.97,
-					"maghribSafetyMinutes": 1.9,
+					"sunriseSafetyMinutes": -2.35,
+					"maghribSafetyMinutes": 2.45,
 					"dhuhrSafetyMinutes": 1.54,
-					"asrSafetyMinutes": 0.48,
-					"fajrSafetyMinutes": -1.59,
-					"ishaSafetyMinutes": 1.2
+					"asrHours": [
+						7,
+						7,
+						4
+					],
+					"asrSafetyMinutes": 0.29,
+					"fajrSafetyMinutes": -1.64,
+					"ishaSafetyMinutes": 1.87
 				},
 				{
 					"lat": 5.3378,
 					"lng": 116.1602,
 					"altitudes": {
-						"sunrise": 0.73,
-						"sunset": 0.344,
-						"fajr": 0.56,
-						"isha": 0.277
+						"sunrise": 0.483,
+						"sunset": 0.454,
+						"fajr": 0.516,
+						"isha": 0.37
 					},
-					"sunriseSafetyMinutes": -3.59,
-					"maghribSafetyMinutes": 1.94,
+					"latitudes": {
+						"sunrise": 5.324,
+						"sunset": 5.324,
+						"asr": 5.305,
+						"isha": 5.331
+					},
+					"sunriseSafetyMinutes": -2.53,
+					"maghribSafetyMinutes": 2.4,
 					"dhuhrSafetyMinutes": 1.57,
-					"asrSafetyMinutes": 0.49,
-					"fajrSafetyMinutes": -1.86,
-					"ishaSafetyMinutes": 1.69
+					"asrHours": [
+						7,
+						7,
+						4
+					],
+					"asrSafetyMinutes": 0.5,
+					"fajrSafetyMinutes": -1.67,
+					"ishaSafetyMinutes": 2.07
 				},
 				{
 					"lat": 5.07903,
 					"lng": 115.54964,
 					"altitudes": {
-						"sunrise": 0.43,
-						"sunset": 0.374,
-						"fajr": 0.511,
-						"isha": 0.403
+						"sunrise": 0.47,
+						"sunset": 0.436,
+						"asr": -0.022,
+						"fajr": 0.487,
+						"isha": 0.44
 					},
 					"latitudes": {
-						"sunrise": 5.109,
-						"sunset": 5.102,
-						"asr": 5.124,
-						"fajr": 5.124,
-						"isha": 5.124
+						"sunrise": 5.105,
+						"sunset": 5.105,
+						"asr": 5.098,
+						"fajr": 5.123,
+						"isha": 5.116
 					},
-					"sunriseSafetyMinutes": -2.3,
-					"maghribSafetyMinutes": 2.07,
+					"sunriseSafetyMinutes": -2.48,
+					"maghribSafetyMinutes": 2.33,
 					"dhuhrSafetyMinutes": 1.57,
-					"asrSafetyMinutes": 0.51,
-					"fajrSafetyMinutes": -1.65,
-					"ishaSafetyMinutes": 2.22
-				},
-				{
-					"lat": 3.15,
-					"lng": 101.53333,
-					"altitudes": {
-						"sunrise": 0.43,
-						"sunset": 0.055,
-						"fajr": 0.419,
-						"isha": 0.166
-					},
-					"latitudes": {
-						"sunrise": 2.961,
-						"sunset": 2.71,
-						"asr": 2.59,
-						"fajr": 2.61,
-						"isha": 2.65
-					},
-					"sunriseSafetyMinutes": -3.76,
-					"second": {
-						"sunset": {
-							"latitude": 3.65,
-							"minutes": 1,
-							"keep": "later"
-						},
-						"asr": {
-							"latitude": 3.74,
-							"minutes": 1,
-							"keep": "later"
-						},
-						"fajr": {
-							"latitude": 3.78,
-							"minutes": 1,
-							"keep": "later"
-						},
-						"isha": {
-							"latitude": 3.72,
-							"minutes": 1.03,
-							"keep": "later"
-						}
-					},
-					"maghribSafetyMinutes": 0.43,
-					"dhuhrSafetyMinutes": 2.16,
-					"asrSafetyMinutes": 0.08,
-					"fajrSafetyMinutes": -1.68,
-					"ishaSafetyMinutes": 0.82
-				},
-				{
-					"lat": 3.31667,
-					"lng": 101.4,
-					"altitudes": {
-						"sunrise": 0.405,
-						"sunset": 0.489,
-						"fajr": 0.453,
-						"isha": 0.411
-					},
-					"latitudes": {
-						"sunrise": 3.22,
-						"sunset": 3.843,
-						"asr": 3.843,
-						"fajr": 3.843,
-						"isha": 3.843
-					},
-					"sunriseSafetyMinutes": -2.53,
-					"maghribSafetyMinutes": 4.94,
-					"dhuhrSafetyMinutes": 3.96,
-					"asrSafetyMinutes": 2.89,
-					"fajrSafetyMinutes": 1,
-					"ishaSafetyMinutes": 4.62
-				},
-				{
-					"lat": 3.13333,
-					"lng": 101.38333,
-					"altitudes": {
-						"sunrise": 0.457,
-						"sunset": 0.055,
-						"fajr": 0.419,
-						"isha": 0.166
-					},
-					"latitudes": {
-						"sunrise": 2.824,
-						"sunset": 3.13,
-						"asr": 2.96,
-						"fajr": 2.95,
-						"isha": 3.14
-					},
-					"sunriseSafetyMinutes": -3.48,
-					"second": {
-						"sunset": {
-							"latitude": 3.34,
-							"minutes": -0.06,
-							"keep": "later"
-						},
-						"asr": {
-							"latitude": 3.4,
-							"minutes": -0.03,
-							"keep": "later"
-						},
-						"fajr": {
-							"latitude": 3.55,
-							"minutes": -0.09,
-							"keep": "later"
-						},
-						"isha": {
-							"latitude": 3.93,
-							"minutes": -1,
-							"keep": "later"
-						}
-					},
-					"maghribSafetyMinutes": 1.38,
-					"dhuhrSafetyMinutes": 2.1,
-					"asrSafetyMinutes": 0.99,
-					"fajrSafetyMinutes": -0.88,
-					"ishaSafetyMinutes": 1.86
+					"asrHours": [
+						7,
+						7,
+						4
+					],
+					"asrSafetyMinutes": 0.41,
+					"fajrSafetyMinutes": -1.55,
+					"ishaSafetyMinutes": 2.34
 				},
 				{
 					"lat": 4.75477,
 					"lng": 115.01011,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.355,
-						"asr": 0.053,
-						"fajr": 0.419,
-						"isha": 0.396
+						"sunrise": 0.389,
+						"sunset": 0.368,
+						"asr": 0.055,
+						"fajr": 0.471,
+						"isha": 0.317
 					},
 					"latitudes": {
-						"sunrise": 4.796,
+						"sunrise": 4.785,
 						"sunset": 4.796,
-						"asr": 4.796,
+						"asr": 4.781,
 						"fajr": 4.826,
 						"isha": 4.796
 					},
-					"sunriseSafetyMinutes": -1.28,
-					"maghribSafetyMinutes": 2.68,
-					"dhuhrSafetyMinutes": 2.27,
+					"sunriseSafetyMinutes": -1.41,
+					"maghribSafetyMinutes": 2.74,
+					"dhuhrSafetyMinutes": 2.28,
 					"asrSafetyMinutes": 1.44,
-					"fajrSafetyMinutes": -0.57,
-					"ishaSafetyMinutes": 2.85
+					"fajrSafetyMinutes": -0.8,
+					"ishaSafetyMinutes": 2.51
 				},
 				{
 					"lat": 4.39928,
 					"lng": 113.99163,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.474,
-						"fajr": 0.419,
-						"isha": 0.266
+						"sunrise": 0.489,
+						"sunset": 0.461,
+						"fajr": 0.397,
+						"isha": 0.351
 					},
 					"latitudes": {
 						"sunrise": 3.895,
 						"sunset": 3.895,
-						"asr": 3.88,
-						"fajr": 3.903,
-						"isha": 3.91
+						"asr": 3.895,
+						"fajr": 3.895,
+						"isha": 3.906
 					},
-					"sunriseSafetyMinutes": -0.91,
-					"maghribSafetyMinutes": 3.58,
-					"dhuhrSafetyMinutes": 2.68,
-					"asrSafetyMinutes": 1.6,
-					"fajrSafetyMinutes": -0.16,
-					"ishaSafetyMinutes": 2.72
+					"sunriseSafetyMinutes": -1.44,
+					"maghribSafetyMinutes": 3.53,
+					"dhuhrSafetyMinutes": 2.66,
+					"asrSafetyMinutes": 1.59,
+					"fajrSafetyMinutes": -0.08,
+					"ishaSafetyMinutes": 3.07
 				},
 				{
 					"lat": 3.16667,
 					"lng": 113.03333,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.459,
-						"fajr": 0.419,
-						"isha": 0.394
+						"sunrise": 0.426,
+						"sunset": 0.438,
+						"fajr": 0.46,
+						"isha": 0.405
 					},
 					"latitudes": {
 						"sunrise": 2.897,
 						"sunset": 2.897,
-						"asr": 2.874,
-						"fajr": 2.908,
-						"isha": 2.919
+						"asr": 2.897,
+						"fajr": 2.912,
+						"isha": 2.92
 					},
-					"sunriseSafetyMinutes": -1.33,
-					"maghribSafetyMinutes": 3.09,
-					"dhuhrSafetyMinutes": 2.23,
-					"asrSafetyMinutes": 1.17,
-					"fajrSafetyMinutes": -0.6,
-					"ishaSafetyMinutes": 2.81
+					"sunriseSafetyMinutes": -1.6,
+					"maghribSafetyMinutes": 3,
+					"dhuhrSafetyMinutes": 2.22,
+					"asrSafetyMinutes": 1.16,
+					"fajrSafetyMinutes": -0.76,
+					"ishaSafetyMinutes": 2.86
 				},
 				{
 					"lat": 2.3,
 					"lng": 111.81667,
 					"altitudes": {
-						"sunrise": 0.435,
-						"sunset": 0.485,
-						"asr": 0.044,
-						"fajr": 0.485,
-						"isha": 0.347
+						"sunrise": 0.497,
+						"sunset": 0.446,
+						"asr": 0.042,
+						"fajr": 0.461,
+						"isha": 0.415
 					},
 					"latitudes": {
-						"sunrise": 2.83,
-						"sunset": 2.845,
-						"asr": 2.845,
-						"fajr": 2.849,
-						"isha": 2.845
+						"sunrise": 2.841,
+						"sunset": 2.841,
+						"asr": 2.826,
+						"fajr": 2.856,
+						"isha": 2.856
 					},
-					"sunriseSafetyMinutes": -1.84,
-					"maghribSafetyMinutes": 3,
+					"sunriseSafetyMinutes": -2.11,
+					"maghribSafetyMinutes": 2.82,
 					"dhuhrSafetyMinutes": 2.03,
-					"asrSafetyMinutes": 1.16,
-					"fajrSafetyMinutes": -1.04,
-					"ishaSafetyMinutes": 2.42
+					"asrSafetyMinutes": 1.14,
+					"fajrSafetyMinutes": -0.95,
+					"ishaSafetyMinutes": 2.7
 				},
 				{
 					"lat": 2.11667,
 					"lng": 111.51667,
 					"altitudes": {
-						"sunrise": 0.426,
-						"sunset": 0.37,
-						"fajr": 0.507,
-						"isha": 0.381
+						"sunrise": 0.489,
+						"sunset": 0.424,
+						"fajr": 0.509,
+						"isha": 0.4
 					},
 					"latitudes": {
 						"sunrise": 2.247,
 						"sunset": 2.247,
-						"asr": 2.232,
-						"fajr": 2.255,
-						"isha": 2.277
+						"asr": 2.24,
+						"fajr": 2.251,
+						"isha": 2.254
 					},
-					"sunriseSafetyMinutes": -1.07,
-					"maghribSafetyMinutes": 3.24,
-					"dhuhrSafetyMinutes": 2.78,
-					"asrSafetyMinutes": 1.71,
+					"sunriseSafetyMinutes": -1.34,
+					"maghribSafetyMinutes": 3.46,
+					"dhuhrSafetyMinutes": 2.76,
+					"asrSafetyMinutes": 1.69,
 					"fajrSafetyMinutes": -0.43,
-					"ishaSafetyMinutes": 3.31
+					"ishaSafetyMinutes": 3.37
 				},
 				{
 					"lat": 1.24722,
 					"lng": 111.45278,
 					"altitudes": {
-						"sunrise": 0.556,
-						"sunset": 0.47,
-						"asr": 0.123,
-						"fajr": 0.451,
-						"isha": 0.434
+						"sunrise": 0.489,
+						"sunset": 0.506,
+						"asr": 0.07,
+						"fajr": 0.538,
+						"isha": 0.426
 					},
 					"latitudes": {
 						"sunrise": 1.796,
 						"sunset": 1.796,
-						"asr": 1.796,
-						"fajr": 1.804,
+						"asr": 1.789,
+						"fajr": 1.811,
 						"isha": 1.811
 					},
-					"sunriseSafetyMinutes": -1.46,
-					"maghribSafetyMinutes": 3.8,
-					"dhuhrSafetyMinutes": 2.91,
-					"asrSafetyMinutes": 2.37,
-					"fajrSafetyMinutes": -0.04,
-					"ishaSafetyMinutes": 3.67
+					"sunriseSafetyMinutes": -1.2,
+					"maghribSafetyMinutes": 3.95,
+					"dhuhrSafetyMinutes": 2.9,
+					"asrSafetyMinutes": 2.14,
+					"fajrSafetyMinutes": -0.42,
+					"ishaSafetyMinutes": 3.64
 				},
 				{
 					"lat": 1.16667,
 					"lng": 110.56667,
 					"altitudes": {
-						"sunrise": 0.494,
-						"sunset": 0.429,
-						"fajr": 0.419,
-						"isha": 0.321
+						"sunrise": 0.482,
+						"sunset": 0.424,
+						"fajr": 0.471,
+						"isha": 0.367
 					},
 					"latitudes": {
-						"sunrise": 1.475,
-						"sunset": 1.482,
-						"asr": 1.482,
-						"fajr": 1.482,
-						"isha": 1.482
+						"sunrise": 1.478,
+						"sunset": 1.478,
+						"asr": 1.478,
+						"fajr": 1.493,
+						"isha": 1.493
 					},
-					"sunriseSafetyMinutes": -2.22,
-					"maghribSafetyMinutes": 2.63,
-					"dhuhrSafetyMinutes": 1.91,
-					"asrSafetyMinutes": 0.83,
-					"fajrSafetyMinutes": -0.94,
-					"ishaSafetyMinutes": 2.18
+					"sunriseSafetyMinutes": -2.17,
+					"maghribSafetyMinutes": 2.6,
+					"dhuhrSafetyMinutes": 1.89,
+					"asrSafetyMinutes": 0.82,
+					"fajrSafetyMinutes": -1.15,
+					"ishaSafetyMinutes": 2.37
 				},
 				{
 					"lat": 5.3302,
 					"lng": 103.1408,
 					"altitudes": {
-						"sunrise": 0.437,
-						"sunset": 0.281,
-						"fajr": 0.423,
-						"isha": 0.374
+						"sunrise": 0.426,
+						"sunset": 0.413,
+						"fajr": 0.397,
+						"isha": 0.4
 					},
 					"latitudes": {
-						"sunrise": 5.268,
-						"sunset": 5.268,
-						"asr": 5.268,
-						"fajr": 5.283,
-						"isha": 5.279
+						"sunrise": 5.271,
+						"sunset": 5.267,
+						"asr": 5.249,
+						"fajr": 5.282,
+						"isha": 5.282
 					},
-					"sunriseSafetyMinutes": -1.64,
-					"maghribSafetyMinutes": 2.39,
+					"sunriseSafetyMinutes": -1.6,
+					"maghribSafetyMinutes": 2.93,
 					"dhuhrSafetyMinutes": 2.26,
-					"asrSafetyMinutes": 1.21,
-					"fajrSafetyMinutes": -0.58,
-					"ishaSafetyMinutes": 2.76
+					"asrSafetyMinutes": 1.18,
+					"fajrSafetyMinutes": -0.47,
+					"ishaSafetyMinutes": 2.88
 				},
 				{
 					"lat": 5.7336,
 					"lng": 102.4897,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.41,
-						"asr": 0.026,
-						"fajr": 0.419,
-						"isha": 0.366
+						"sunrise": 0.47,
+						"sunset": 0.394,
+						"fajr": 0.476,
+						"isha": 0.347
 					},
 					"latitudes": {
 						"sunrise": 5.441,
 						"sunset": 5.441,
-						"asr": 5.441,
-						"fajr": 5.46,
-						"isha": 5.441
+						"asr": 5.411,
+						"fajr": 5.456,
+						"isha": 5.445
 					},
-					"sunriseSafetyMinutes": -1.71,
-					"maghribSafetyMinutes": 2.51,
-					"dhuhrSafetyMinutes": 1.85,
-					"asrSafetyMinutes": 0.91,
-					"fajrSafetyMinutes": -0.96,
-					"ishaSafetyMinutes": 2.33
+					"sunriseSafetyMinutes": -2.18,
+					"maghribSafetyMinutes": 2.44,
+					"dhuhrSafetyMinutes": 1.86,
+					"asrHours": [
+						8,
+						8,
+						5
+					],
+					"asrSafetyMinutes": 0.79,
+					"fajrSafetyMinutes": -1.21,
+					"ishaSafetyMinutes": 2.25
 				},
 				{
 					"lat": 5.0829,
 					"lng": 103.0857,
 					"altitudes": {
-						"sunrise": 0.36,
-						"sunset": 0.421,
-						"asr": 0.068,
-						"fajr": 0.419,
-						"isha": 0.441
+						"sunrise": 0.463,
+						"sunset": 0.436,
+						"fajr": 0.442,
+						"isha": 0.411
 					},
 					"latitudes": {
 						"sunrise": 5.021,
 						"sunset": 5.021,
-						"asr": 5.021,
-						"fajr": 5.036,
+						"asr": 4.999,
+						"fajr": 5.04,
 						"isha": 5.032
 					},
-					"sunriseSafetyMinutes": 0.2,
-					"maghribSafetyMinutes": 4.47,
+					"sunriseSafetyMinutes": -0.23,
+					"maghribSafetyMinutes": 4.53,
 					"dhuhrSafetyMinutes": 3.78,
-					"asrSafetyMinutes": 3.02,
-					"fajrSafetyMinutes": 0.95,
-					"ishaSafetyMinutes": 4.56
+					"asrHours": [
+						8,
+						8,
+						5
+					],
+					"asrSafetyMinutes": 2.71,
+					"fajrSafetyMinutes": 0.85,
+					"ishaSafetyMinutes": 4.44
 				},
 				{
 					"lat": 4.25,
 					"lng": 103.41667,
 					"altitudes": {
-						"sunrise": 0.456,
-						"sunset": 0.436,
-						"fajr": 0.498,
-						"isha": 0.381
+						"sunrise": 0.466,
+						"sunset": 0.432,
+						"asr": 0.06,
+						"fajr": 0.427,
+						"isha": 0.392
 					},
 					"latitudes": {
-						"sunrise": 4.516,
-						"sunset": 4.516,
-						"asr": 4.516,
+						"sunrise": 4.524,
+						"sunset": 4.517,
+						"asr": 4.509,
 						"fajr": 4.539,
 						"isha": 4.524
 					},
-					"sunriseSafetyMinutes": -0.22,
-					"maghribSafetyMinutes": 4.52,
+					"sunriseSafetyMinutes": -0.25,
+					"maghribSafetyMinutes": 4.5,
 					"dhuhrSafetyMinutes": 3.76,
-					"asrSafetyMinutes": 2.69,
-					"fajrSafetyMinutes": 0.61,
-					"ishaSafetyMinutes": 4.3
+					"asrSafetyMinutes": 2.95,
+					"fajrSafetyMinutes": 0.91,
+					"ishaSafetyMinutes": 4.34
+				},
+				{
+					"lat": 6.4414,
+					"lng": 100.19862,
+					"altitudes": {
+						"sunrise": 0.457,
+						"sunset": 0.398,
+						"fajr": 0.182,
+						"isha": 0.248
+					},
+					"latitudes": {
+						"sunrise": 6.471
+					},
+					"sunriseSafetyMinutes": -3.07,
+					"maghribSafetyMinutes": 2.5,
+					"dhuhrSafetyMinutes": 1.9,
+					"asrHours": [
+						5,
+						8,
+						5
+					],
+					"asrSafetyMinutes": 0.89,
+					"fajrSafetyMinutes": 0.08,
+					"ishaSafetyMinutes": 1.89
+				},
+				{
+					"lat": 3.1412,
+					"lng": 101.68653,
+					"altitudes": {
+						"sunrise": -0.295,
+						"sunset": -0.139,
+						"fajr": 0.149,
+						"isha": -0.304
+					},
+					"latitudes": {
+						"sunrise": 3.116,
+						"sunset": 3.164,
+						"asr": 3.164,
+						"fajr": 3.164,
+						"isha": 3.157
+					},
+					"sunriseSafetyMinutes": 0.38,
+					"maghribSafetyMinutes": 0.95,
+					"dhuhrSafetyMinutes": 2.58,
+					"asrHours": [
+						5,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 1.51,
+					"fajrSafetyMinutes": -0.06,
+					"ishaSafetyMinutes": 0.25
+				},
+				{
+					"lat": 3.15,
+					"lng": 101.53333,
+					"altitudes": {
+						"sunrise": 0.389,
+						"sunset": -0.198,
+						"fajr": 0.397,
+						"isha": -0.319
+					},
+					"latitudes": {
+						"sunrise": 3.33,
+						"sunset": 3.735,
+						"asr": 3.72,
+						"fajr": 3.724,
+						"isha": 3.72
+					},
+					"second": {
+						"sunrise": {
+							"latitude": 3.89,
+							"minutes": 0,
+							"keep": "later"
+						}
+					},
+					"sunriseSafetyMinutes": -3.64,
+					"maghribSafetyMinutes": 0.52,
+					"dhuhrSafetyMinutes": 2.37,
+					"asrHours": [
+						5,
+						8,
+						5
+					],
+					"asrSafetyMinutes": 1.31,
+					"fajrSafetyMinutes": -1.28,
+					"ishaSafetyMinutes": 0
+				},
+				{
+					"lat": 3.31667,
+					"lng": 101.4,
+					"altitudes": {
+						"sunrise": 0.389,
+						"sunset": -0.236,
+						"asr": -0.052,
+						"fajr": 0.168,
+						"isha": -0.219
+					},
+					"latitudes": {
+						"sunrise": 3,
+						"sunset": 3.325,
+						"asr": 3.325,
+						"fajr": 3.336,
+						"isha": 3.325
+					},
+					"second": {
+						"sunrise": {
+							"latitude": 3.72,
+							"minutes": 0,
+							"keep": "later"
+						}
+					},
+					"sunriseSafetyMinutes": -4.31,
+					"maghribSafetyMinutes": -0.62,
+					"dhuhrSafetyMinutes": 1.42,
+					"asrSafetyMinutes": 0.16,
+					"fajrSafetyMinutes": -1.29,
+					"ishaSafetyMinutes": -0.56
+				},
+				{
+					"lat": 3.13333,
+					"lng": 101.38333,
+					"altitudes": {
+						"sunrise": 0.389,
+						"sunset": -0.109,
+						"asr": 0.045,
+						"fajr": 0.152,
+						"isha": -0.312
+					},
+					"latitudes": {
+						"sunrise": 2.74,
+						"sunset": 3.163,
+						"asr": 3.163,
+						"fajr": 3.163,
+						"isha": 3.156
+					},
+					"second": {
+						"sunrise": {
+							"latitude": 3.45,
+							"minutes": 0,
+							"keep": "later"
+						}
+					},
+					"sunriseSafetyMinutes": -3.9,
+					"maghribSafetyMinutes": -0.13,
+					"dhuhrSafetyMinutes": 1.36,
+					"asrHours": [
+						5,
+						8,
+						8
+					],
+					"asrSafetyMinutes": 0.5,
+					"fajrSafetyMinutes": -1.28,
+					"ishaSafetyMinutes": -1
 				},
 				{
 					"lat": 5.28028,
 					"lng": 115.2475,
 					"altitudes": {
-						"sunrise": 0.439,
-						"sunset": 0.444,
-						"asr": 0.094,
-						"fajr": 0.419,
-						"isha": 0.355
+						"sunrise": 0.389,
+						"sunset": 0.416,
+						"fajr": 0.446,
+						"isha": 0.455
 					},
 					"latitudes": {
 						"sunrise": 5.31,
-						"sunset": 5.269,
-						"asr": 5.209
+						"sunset": 5.261,
+						"asr": 5.254
 					},
-					"sunriseSafetyMinutes": -2.73,
-					"maghribSafetyMinutes": 2.79,
+					"sunriseSafetyMinutes": -2.51,
+					"maghribSafetyMinutes": 2.68,
 					"dhuhrSafetyMinutes": 2,
-					"asrSafetyMinutes": 1.33,
-					"fajrSafetyMinutes": -0.84,
-					"ishaSafetyMinutes": 2.43
+					"asrSafetyMinutes": 0.94,
+					"fajrSafetyMinutes": -0.94,
+					"ishaSafetyMinutes": 2.86
+				},
+				{
+					"lat": 5.58822,
+					"lng": 100.37085,
+					"noonWave": {
+						"minutes": -0.3,
+						"from": 180,
+						"to": 272,
+						"all": true
+					},
+					"altitudes": {
+						"sunrise": 0.303,
+						"sunset": 0.087,
+						"asr": -0.03,
+						"fajr": 0.725,
+						"isha": 0.007
+					},
+					"latitudes": {
+						"sunrise": 6.261,
+						"sunset": 6.21,
+						"asr": 6.21,
+						"fajr": 6.34,
+						"isha": 6.225
+					},
+					"sunriseSafetyMinutes": -3.04,
+					"maghribSafetyMinutes": 1.59,
+					"dhuhrSafetyMinutes": 2.27,
+					"asrHours": [
+						0,
+						0,
+						8
+					],
+					"asrSafetyMinutes": 1.07,
+					"fajrSafetyMinutes": -1.83,
+					"ishaSafetyMinutes": 1.23,
+					"monthly": {
+						"lat": 6.12104,
+						"lng": 100.36014,
+						"latitudes": {
+							"fajr": 5.48,
+							"sunrise": 5.81,
+							"asr": 5.41,
+							"sunset": 5.51,
+							"isha": 5.56
+						},
+						"minutes": {
+							"fajr": -0.3,
+							"sunrise": -0.34,
+							"dhuhr": -1,
+							"asr": -0.22,
+							"maghrib": -0.4,
+							"isha": -0.34
+						}
+					}
+				},
+				{
+					"lat": 5.6,
+					"lng": 100.65,
+					"noonWave": {
+						"minutes": -0.3,
+						"from": 180,
+						"to": 272,
+						"all": true
+					},
+					"altitudes": {
+						"sunrise": 0.303,
+						"sunset": 0.087,
+						"asr": -0.03,
+						"fajr": 0.725,
+						"isha": 0.007
+					},
+					"latitudes": {
+						"sunrise": 6.261,
+						"sunset": 6.21,
+						"asr": 6.21,
+						"fajr": 6.34,
+						"isha": 6.225
+					},
+					"sunriseSafetyMinutes": -3.04,
+					"maghribSafetyMinutes": 1.59,
+					"dhuhrSafetyMinutes": 2.27,
+					"asrHours": [
+						0,
+						0,
+						8
+					],
+					"asrSafetyMinutes": 1.07,
+					"fajrSafetyMinutes": -1.83,
+					"ishaSafetyMinutes": 1.23,
+					"monthly": {
+						"lat": 6.12104,
+						"lng": 100.36014,
+						"latitudes": {
+							"fajr": 5.35,
+							"sunrise": 5.9,
+							"asr": 5.37,
+							"sunset": 5.44,
+							"isha": 5.47
+						},
+						"minutes": {
+							"fajr": -1.46,
+							"sunrise": -1.82,
+							"dhuhr": -2,
+							"asr": -1.48,
+							"maghrib": -1.52,
+							"isha": -1.48
+						}
+					}
+				},
+				{
+					"lat": 5.36499,
+					"lng": 100.56177,
+					"noonWave": {
+						"minutes": -0.3,
+						"from": 180,
+						"to": 272,
+						"all": true
+					},
+					"altitudes": {
+						"sunrise": 0.303,
+						"sunset": 0.087,
+						"asr": -0.03,
+						"fajr": 0.725,
+						"isha": 0.007
+					},
+					"latitudes": {
+						"sunrise": 6.261,
+						"sunset": 6.21,
+						"asr": 6.21,
+						"fajr": 6.34,
+						"isha": 6.225
+					},
+					"sunriseSafetyMinutes": -3.04,
+					"maghribSafetyMinutes": 1.59,
+					"dhuhrSafetyMinutes": 2.27,
+					"asrHours": [
+						0,
+						0,
+						8
+					],
+					"asrSafetyMinutes": 1.07,
+					"fajrSafetyMinutes": -1.83,
+					"ishaSafetyMinutes": 1.23,
+					"monthly": {
+						"lat": 6.12104,
+						"lng": 100.36014,
+						"latitudes": {
+							"fajr": 5.15,
+							"sunrise": 5.24,
+							"asr": 5.08,
+							"sunset": 5.12,
+							"isha": 5.17
+						},
+						"minutes": {
+							"fajr": -0.9,
+							"sunrise": -0.9,
+							"dhuhr": -1,
+							"asr": -0.84,
+							"maghrib": -0.84,
+							"isha": -0.74
+						}
+					}
+				},
+				{
+					"lat": 6.32649,
+					"lng": 99.8432,
+					"noonWave": {
+						"minutes": -0.3,
+						"from": 180,
+						"to": 272,
+						"all": true
+					},
+					"altitudes": {
+						"sunrise": 0.303,
+						"sunset": 0.087,
+						"asr": -0.03,
+						"fajr": 0.725,
+						"isha": 0.007
+					},
+					"latitudes": {
+						"sunrise": 6.261,
+						"sunset": 6.21,
+						"asr": 6.21,
+						"fajr": 6.34,
+						"isha": 6.225
+					},
+					"sunriseSafetyMinutes": -3.04,
+					"maghribSafetyMinutes": 1.59,
+					"dhuhrSafetyMinutes": 2.27,
+					"asrHours": [
+						0,
+						0,
+						8
+					],
+					"asrSafetyMinutes": 1.07,
+					"fajrSafetyMinutes": -1.83,
+					"ishaSafetyMinutes": 1.23,
+					"monthly": {
+						"lat": 6.12104,
+						"lng": 100.36014,
+						"latitudes": {
+							"fajr": 6.36,
+							"sunrise": 6.12,
+							"asr": 6.52,
+							"sunset": 6.37,
+							"isha": 6.37
+						},
+						"minutes": {
+							"fajr": 2.28,
+							"sunrise": 3,
+							"dhuhr": 2,
+							"asr": 2.24,
+							"maghrib": 2.26,
+							"isha": 2.2
+						}
+					}
 				}
 			]
 		}
@@ -2528,7 +2684,7 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 	],
 	"kuwait": [
 		{
-			"year": 2007,
+			"year": 1949,
 			"sunAt": {
 				"sunrise": {
 					"utc": 0
@@ -2549,56 +2705,65 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 					"utc": 0
 				}
 			},
+			"sunriseSafetyMinutes": -0.23,
 			"altitudes": {
-				"sunrise": 0.07,
-				"sunset": -0.16,
-				"asr": -0.23,
-				"fajr": 0.16
+				"sunset": -0.21,
+				"asr": -0.125,
+				"fajr": 0.27
 			},
-			"sunriseSafetyMinutes": -0.55,
-			"maghribSafetyMinutes": -1.05,
-			"dhuhrSafetyMinutes": -0.06,
-			"asrSafetyMinutes": -1.35,
-			"fajrSafetyMinutes": -0.9,
-			"ishaSafetyMinutes": -0.1
+			"maghribSafetyMinutes": -1.2,
+			"dhuhrSafetyMinutes": -0.11,
+			"asrSafetyMinutes": -0.77,
+			"fajrSafetyMinutes": -1.4,
+			"ishaSafetyMinutes": -0.05
 		}
 	],
 	"libya-awqaf": [
 		{
-			"year": 1998,
+			"year": 1954,
 			"sunAt": {
 				"sunrise": {
-					"local": 6
+					"utc": 22,
+					"equation": "noon"
 				},
 				"sunset": {
-					"local": 18
+					"utc": 22,
+					"equation": "noon"
 				},
 				"dhuhr": {
-					"local": 12
+					"utc": 22
 				},
 				"asr": {
-					"local": 13
+					"utc": 22,
+					"equation": "noon"
 				},
 				"fajr": {
-					"local": 5
+					"utc": 22,
+					"equation": "noon"
 				},
 				"isha": {
-					"local": 18
+					"utc": 22,
+					"equation": "noon"
 				}
 			},
 			"altitudes": {
-				"sunrise": -0.335,
-				"sunset": 0.555,
-				"asr": -0.16,
-				"fajr": 0.185,
-				"isha": -0.07
+				"sunrise": 0.525,
+				"sunset": -0.22,
+				"asr": -0.06,
+				"fajr": 0.515,
+				"isha": -0.28
 			},
-			"sunriseSafetyMinutes": 0.89,
-			"maghribSafetyMinutes": 6.01,
-			"dhuhrSafetyMinutes": 3.06,
-			"asrSafetyMinutes": -1.81,
-			"fajrSafetyMinutes": -3.24,
-			"ishaSafetyMinutes": 3.1
+			"sunriseSafetyMinutes": -3.59,
+			"maghribSafetyMinutes": 1.98,
+			"noonWave": {
+				"minutes": 0.28,
+				"from": 0,
+				"to": 180
+			},
+			"dhuhrSafetyMinutes": 3.17,
+			"asrSafetyMinutes": -0.98,
+			"fajrSafetyMinutes": -5.24,
+			"ishaSafetyMinutes": 2.03
 		}
 	],
 	"oman-mara": [
@@ -2843,66 +3008,79 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 	],
 	"qmi-azerbaijan": [
 		{
-			"year": 1956,
+			"year": 2016,
 			"sunAt": {
 				"sunrise": {
-					"utc": 21,
-					"formula": "brief"
+					"local": 12,
+					"formula": "exact",
+					"equation": "noon"
 				},
 				"maghrib": {
-					"utc": 30
+					"utc": 20,
+					"formula": "exact"
 				},
 				"dhuhr": {
-					"utc": 21
+					"utc": 20,
+					"formula": "exact"
 				},
 				"asr": {
-					"utc": 30
+					"utc": 20,
+					"formula": "exact"
 				},
 				"fajr": {
-					"utc": 21,
-					"formula": "brief"
+					"utc": 8,
+					"formula": "exact",
+					"equation": "noon"
 				},
 				"isha": {
-					"utc": 30
+					"local": 24,
+					"formula": "brief"
 				}
 			},
+			"sunriseSafetyMinutes": 0.09,
 			"altitudes": {
-				"sunrise": -0.09,
-				"maghrib": -0.285,
-				"asr": 0.14,
-				"fajr": -0.015,
-				"isha": -0.135
+				"maghrib": -0.115,
+				"asr": 0.075,
+				"fajr": -0.08,
+				"isha": -0.04
 			},
-			"sunriseSafetyMinutes": 0.55,
-			"maghribSafetyMinutes": -1.54,
-			"dhuhrSafetyMinutes": 0.12,
-			"asrSafetyMinutes": 0.92,
-			"fajrSafetyMinutes": 0.02,
-			"ishaSafetyMinutes": -0.74,
+			"maghribSafetyMinutes": -0.57,
+			"noonWave": {
+				"minutes": -0.2,
+				"from": 180,
+				"to": 360,
+				"phase": 45
+			},
+			"dhuhrSafetyMinutes": 0.03,
+			"asrSafetyMinutes": 0.5,
+			"fajrSafetyMinutes": 0.51,
+			"ishaSafetyMinutes": -0.16,
 			"towns": [
 				{
 					"lat": 40.37767,
 					"lng": 49.89201,
-					"altitudes": {
-						"sunrise": -0.045,
-						"maghrib": -0.028,
-						"asr": -0.062,
-						"fajr": -0.015,
-						"isha": -0.066
+					"noonWave": {
+						"minutes": -0.2,
+						"from": 180,
+						"to": 360,
+						"phase": 45
 					},
 					"latitudes": {
-						"sunrise": 40.356,
-						"maghrib": 40.445,
-						"asr": 40.489,
-						"fajr": 40.374,
+						"sunrise": 40.408,
+						"maghrib": 40.408,
+						"asr": 40.419,
+						"fajr": 40.408,
 						"isha": 40.408
 					},
-					"sunriseSafetyMinutes": 0.32,
-					"maghribSafetyMinutes": -0.11,
-					"dhuhrSafetyMinutes": 0.12,
-					"asrSafetyMinutes": -0.26,
-					"fajrSafetyMinutes": 0.01,
-					"ishaSafetyMinutes": -0.37
+					"sunriseSafetyMinutes": 0.06,
+					"maghribSafetyMinutes": 0.05,
+					"dhuhrSafetyMinutes": 0.03,
+					"asrSafetyMinutes": 0.07,
+					"altitudes": {
+						"fajr": -0.007
+					},
+					"fajrSafetyMinutes": 0.07,
+					"ishaSafetyMinutes": 0.09
 				}
 			]
 		}
@@ -2983,19 +3161,36 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 		{
 			"sunAt": {
 				"sunset": {
-					"utc": 21,
-					"formula": "brief"
+					"utc": 0,
+					"equation": "noon"
 				},
 				"fajr": {
-					"utc": 21,
-					"formula": "brief"
+					"utc": 0,
+					"equation": "noon"
 				}
 			},
 			"altitudes": {
-				"sunset": 0.625
+				"sunset": 0.575,
+				"fajr": -0.09
 			},
-			"maghribSafetyMinutes": 4.34,
-			"fajrSafetyMinutes": 2.82
+			"maghribSafetyMinutes": 4.39,
+			"fajrSafetyMinutes": 2.44,
+			"towns": [
+				{
+					"lat": 22.3384,
+					"lng": 91.83168,
+					"maghribSafetyMinutes": 2.15,
+					"fajrSafetyMinutes": 2.17,
+					"altitudes": {}
+				},
+				{
+					"lat": 24.374,
+					"lng": 88.60114,
+					"maghribSafetyMinutes": 1.79,
+					"fajrSafetyMinutes": 1.74,
+					"altitudes": {}
+				}
+			]
 		}
 	],
 	"uzbekistan": [
@@ -3079,43 +3274,58 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 	],
 	"algeria": [
 		{
-			"altitudes": {
-				"sunrise": 0.12,
-				"sunset": 0.185,
-				"asr": 0.065,
-				"fajr": -0.03,
-				"isha": -0.02
+			"sunAt": {
+				"sunrise": {
+					"equation": "noon"
+				},
+				"sunset": {
+					"equation": "noon"
+				},
+				"dhuhr": {},
+				"asr": {
+					"equation": "noon"
+				},
+				"fajr": {
+					"equation": "noon"
+				},
+				"isha": {
+					"equation": "noon"
+				}
 			},
-			"sunriseSafetyMinutes": -0.1,
-			"maghribSafetyMinutes": 4.61,
+			"altitudes": {
+				"sunrise": -0.08,
+				"sunset": 0.045,
+				"asr": 0.045,
+				"fajr": -0.075,
+				"isha": -0.085
+			},
+			"sunriseSafetyMinutes": 1,
+			"maghribSafetyMinutes": 3.84,
 			"dhuhrSafetyMinutes": 0.63,
-			"asrSafetyMinutes": 1.01,
-			"fajrSafetyMinutes": 0.72,
-			"ishaSafetyMinutes": 0.62,
+			"asrSafetyMinutes": 0.88,
+			"fajrSafetyMinutes": 0.99,
+			"ishaSafetyMinutes": 0.19,
 			"towns": [
 				{
 					"lat": 36.73225,
 					"lng": 3.08746,
-					"altitudes": {
-						"sunrise": 0.2,
-						"sunset": 0.222,
-						"asr": 0.06,
-						"fajr": 0.225,
-						"isha": 0.233
-					},
 					"latitudes": {
-						"sunrise": 36.777,
-						"sunset": 36.77,
-						"asr": 36.736,
-						"fajr": 36.847,
-						"isha": 36.843
+						"sunrise": 36.762,
+						"sunset": 36.758,
+						"asr": 36.78,
+						"fajr": 36.758,
+						"isha": 36.766
 					},
-					"sunriseSafetyMinutes": -0.46,
-					"maghribSafetyMinutes": 4.82,
+					"sunriseSafetyMinutes": 0.62,
+					"maghribSafetyMinutes": 3.63,
 					"dhuhrSafetyMinutes": 0.63,
-					"asrSafetyMinutes": 0.99,
-					"fajrSafetyMinutes": -0.54,
-					"ishaSafetyMinutes": 1.83
+					"altitudes": {
+						"asr": -0.015,
+						"fajr": -0.019
+					},
+					"asrSafetyMinutes": 0.54,
+					"fajrSafetyMinutes": 0.72,
+					"ishaSafetyMinutes": 0.63
 				}
 			]
 		}
@@ -3170,6 +3380,7 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 				{
 					"kind": "night_fraction",
 					"fraction": 0.5,
+					"night": "coming",
 					"prayers": "fajr"
 				}
 			],
@@ -3184,7 +3395,7 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 					"formula": "brief"
 				},
 				"asr": {
-					"utc": 24,
+					"local": 24,
 					"formula": "exact"
 				},
 				"fajr": {
@@ -3227,82 +3438,83 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 			"year": 1972,
 			"sunAt": {
 				"sunrise": {
-					"utc": 21
+					"utc": 21,
+					"equation": "noon"
 				},
 				"sunset": {
-					"utc": 21
+					"utc": 21,
+					"equation": "noon"
 				},
 				"dhuhr": {
 					"utc": 0,
 					"formula": "exact"
 				},
 				"asr": {
-					"utc": 21
+					"utc": 21,
+					"equation": "noon"
 				},
 				"fajr": {
-					"utc": 21
+					"utc": 18,
+					"formula": "exact",
+					"equation": "noon"
 				},
 				"isha": {
-					"utc": 21
+					"utc": 21,
+					"equation": "noon"
 				}
 			},
-			"altitudes": {
-				"sunrise": -0.425,
-				"sunset": 0.745,
-				"asr": 0.165,
-				"fajr": 0.02
-			},
-			"sunriseSafetyMinutes": 3.11,
-			"maghribSafetyMinutes": 6.06,
+			"sunriseSafetyMinutes": 0.91,
+			"maghribSafetyMinutes": 2.31,
 			"dhuhrSafetyMinutes": -0.42,
-			"asrSafetyMinutes": 0.61,
-			"fajrSafetyMinutes": -0.58,
-			"ishaSafetyMinutes": -0.01,
+			"altitudes": {
+				"asr": 0.035,
+				"fajr": -0.205
+			},
+			"asrSafetyMinutes": -0.09,
+			"fajrSafetyMinutes": 0.54,
+			"ishaSafetyMinutes": 0.1,
 			"towns": [
 				{
 					"lat": 31.7761,
 					"lng": 35.2358,
 					"latitudes": {
-						"sunrise": 30.98,
-						"sunset": 31.19,
-						"asr": 31.29,
-						"fajr": 31.07,
+						"sunrise": 31.31,
+						"sunset": 31.16,
+						"asr": 31.97,
+						"fajr": 30.98,
 						"isha": 30.99
 					},
 					"second": {
 						"sunrise": {
-							"latitude": 32.03,
-							"minutes": 1.88,
+							"latitude": 32.11,
+							"minutes": 1.13,
 							"keep": "later"
 						},
 						"sunset": {
-							"latitude": 31.99,
-							"minutes": -1,
-							"keep": "earlier"
-						},
-						"asr": {
-							"latitude": 31.93,
+							"latitude": 31.97,
 							"minutes": -1,
 							"keep": "earlier"
 						},
 						"fajr": {
-							"latitude": 32.02,
+							"latitude": 32.01,
 							"minutes": 3,
 							"keep": "later"
 						},
 						"isha": {
-							"latitude": 32.1,
+							"latitude": 32.01,
 							"minutes": -3,
 							"keep": "earlier"
 						}
 					},
-					"sunriseSafetyMinutes": -1.04,
-					"maghribSafetyMinutes": 3.57,
+					"sunriseSafetyMinutes": -0.31,
+					"maghribSafetyMinutes": 3.67,
 					"dhuhrSafetyMinutes": -0.42,
-					"asrSafetyMinutes": 0.78,
-					"fajrSafetyMinutes": -3.43,
-					"ishaSafetyMinutes": 3.29,
-					"altitudes": {}
+					"altitudes": {
+						"asr": -0.208
+					},
+					"asrSafetyMinutes": -1.39,
+					"fajrSafetyMinutes": -3.66,
+					"ishaSafetyMinutes": 3.31
 				}
 			]
 		}
@@ -3311,35 +3523,30 @@ export const CLOSEST: Record<string, (Tuning & { towns?: Town[] })[]> = {
 		{
 			"sunAt": {
 				"sunrise": {
-					"formula": "exact"
+					"equation": "noon"
 				},
 				"sunset": {
-					"formula": "exact"
+					"equation": "noon"
 				},
-				"dhuhr": {
-					"formula": "exact"
-				},
+				"dhuhr": {},
 				"asr": {
 					"utc": 24,
-					"formula": "exact"
+					"equation": "noon"
 				},
 				"fajr": {
-					"formula": "exact"
+					"equation": "noon"
 				},
 				"isha": {
-					"formula": "exact"
+					"equation": "noon"
 				}
 			},
-			"sunriseSafetyMinutes": 0.01,
-			"maghribSafetyMinutes": 2.95,
+			"sunriseSafetyMinutes": 0.09,
+			"maghribSafetyMinutes": 2.91,
 			"dhuhrSafetyMinutes": 4.96,
-			"altitudes": {
-				"asr": -0.31
-			},
 			"asrShadow": "noon",
-			"asrSafetyMinutes": -1.94,
-			"fajrSafetyMinutes": -0.01,
-			"ishaSafetyMinutes": -0.05
+			"asrSafetyMinutes": -0.08,
+			"fajrSafetyMinutes": 0.07,
+			"ishaSafetyMinutes": -0.09
 		}
 	]
 };

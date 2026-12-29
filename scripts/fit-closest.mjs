@@ -8,19 +8,22 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
-import { compute } from '../dist/engine.js';
+import { compute, monthMiddle } from '../dist/engine.js';
 import { METHODS } from '../dist/rules.js';
 
 const PRAYERS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const MIN_DATES = 4;
-/** A town gets its own margins and angles from two months of times, and its own latitudes from a table over the seasons. */
+/** A town gets its own margins from three weeks of times, angles from two months and latitudes from a table over the seasons. */
+const TOWN_DATES = 20;
 const TOWN_DAYS = 60;
 const TOWN_MONTHS = 6;
 /** Hours at which common programs take the sun's position, besides the moment of the event itself. */
 const LOCAL = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, maghrib: 18, isha: 18 };
 const FORMULAS = [undefined, 'brief', 'exact'];
-/** Every way to take the sun: when, by which formula, and for Asr also whether the shadow is measured at noon. */
-const SUNS = [undefined, { utc: 0 }, { utc: 21 }, { utc: 24 }, { utc: 30 }, 'local'].flatMap((hour) => FORMULAS.map((formula) => ({ hour, formula })));
+/** Every way to take the sun: when ('noon' and 'midnight': by the clock), by which formula, whether with the equation of time of noon, and for Asr also whether the shadow is measured at noon. */
+const SUNS = [undefined, { utc: 0 }, { utc: 18 }, { utc: 24 }, { utc: 30 }, 'local', { local: 12 }, { local: 24 }, 'noon', 'midnight'].flatMap((hour) =>
+	[undefined, 'noon'].flatMap((equation) => FORMULAS.map((formula) => ({ hour, formula, equation })))
+);
 /** One week in five is left out of the fit in turn, to be scored by settings that have not seen it. */
 const FOLDS = 5;
 /** Largest change of an angle and of a latitude, degrees. */
@@ -30,7 +33,7 @@ const NORTH = { kazakhstan: { latitude: 48, minutes: 2 } };
 /** Tatarstan's rounding and Kazakhstan's margins differ since 2026; only the current practice is fitted. */
 const SINCE = { tatarstan: '2026-01-01', kazakhstan: '2026-01-01' };
 /** Authorities that print one table every year: the year whose sun it follows, found by trying them all. */
-const YEAR = { iraq: 2021, bosnia: 1954, kuwait: 2007, 'libya-awqaf': 1998, 'awqaf-quds': 1972, 'qmi-azerbaijan': 1956 };
+const YEAR = { iraq: 2021, bosnia: 1954, kuwait: 1949, 'libya-awqaf': 1954, 'awqaf-quds': 1972, 'qmi-azerbaijan': 2016 };
 /** Singapore's Maghrib is a minute later in Ramadan. */
 const RAMADAN = { muis: 1 };
 /**
@@ -44,9 +47,32 @@ const NIGHT = {
 	],
 	'wifaq-ul-ulama': [
 		{ kind: 'night_fraction', fraction: 1 / 7, night: 'coming', prayers: 'isha' },
-		{ kind: 'night_fraction', fraction: 0.5, prayers: 'fajr' }
+		{ kind: 'night_fraction', fraction: 0.5, night: 'coming', prayers: 'fajr' }
 	]
 };
+
+/** Slips seen in the Dhuhr of whole groups of tables: a wave over half or a quarter of the sun's year. */
+const WAVES = [
+	{ minutes: 0.28, from: 0, to: 180 },
+	{ minutes: -0.44, from: 180, to: 270 },
+	{ minutes: -0.2, from: 180, to: 360, phase: 45 }
+];
+/** The same slips where they are in every prayer of a town. */
+const SHARED_WAVES = [-0.3, -0.36, -0.42, -0.48].map((minutes) => ({ minutes, from: 180, to: 272, all: true }));
+/** Towns whose table is another town's plus whole minutes that change with the lunar month (Kedah, from Alor Setar). */
+const MONTHLY = {
+	jakim: {
+		base: [6.12104, 100.36014],
+		towns: [[5.58822, 100.37085], [5.6, 100.65], [5.36499, 100.56177], [6.32649, 99.8432]]
+	}
+};
+/** Hours UT for Asr's noon shadow, declination and equation of time: a few programs take each from another moment. */
+function asrHoursAt(lng) {
+	const noon = Math.round(12 - lng / 15);
+	const asr = noon + 3;
+	const days = [0, noon, asr, 24, noon + 24];
+	return [0, noon, asr, noon + 13].flatMap((shadow) => days.flatMap((decl) => days.map((equation) => [shadow, decl, equation])));
+}
 
 const wrap = (x) => ((((x + 720) % 1440) + 1440) % 1440) - 720;
 const round = (x, digits = 2) => Math.round(x * 10 ** digits) / 10 ** digits;
@@ -100,10 +126,11 @@ function tuningFor(method, version, base, p, sun, angle, latitude) {
 	v.sunAt = { ...base?.sunAt };
 	v.altitudes = { ...base?.altitudes };
 	v.latitudes = { ...base?.latitudes };
-	if (sun.hour || sun.formula)
+	if (sun.hour || sun.formula || sun.equation)
 		v.sunAt[event] = {
 			...(sun.hour === 'local' ? { local: LOCAL[p] } : sun.hour),
-			...(sun.formula ? { formula: sun.formula } : {})
+			...(sun.formula ? { formula: sun.formula } : {}),
+			...(sun.equation && p !== 'dhuhr' ? { equation: sun.equation } : {})
 		};
 	else delete v.sunAt[event];
 	if (angle) v.altitudes[event] = angle;
@@ -209,7 +236,8 @@ const round3 = (x) => round(x, 3);
 function fitMethod({ method, index, towns, fold }) {
 	const version = METHODS[method][index];
 	const daily = version.sunPosition === 'daily_0h_ut';
-	const suns = SUNS.filter((s) => !(daily && !s.hour && s.formula));
+	const clock = { noon: { utc: 12 - towns[0].days[0].off }, midnight: { utc: 24 - towns[0].days[0].off } };
+	const suns = SUNS.filter((s) => !(daily && !s.hour && (s.formula || s.equation))).map((s) => (clock[s.hour] ? { ...s, hour: clock[s.hour] } : s));
 	const sunsOf = (p) => (p === 'asr' ? [...suns, ...suns.map((s) => ({ ...s, noonShadow: true }))] : suns);
 	const byAngle = (p) => p !== 'dhuhr' && !(p === 'isha' && version.ishaAngle === undefined) && !(p === 'fajr' && version.fajrAngle === undefined);
 	const errorsFor = (town, days, p, base, sun) => (angle, latitude) =>
@@ -221,7 +249,7 @@ function fitMethod({ method, index, towns, fold }) {
 		const key = `${town.lat} ${town.lng} ${part.name} ${p} ${k}`;
 		if (!trials.has(key)) {
 			const days = town.days.filter(part.use);
-			trials.set(key, search(errorsFor(town, days, p, undefined, sunsOf(p)[k]), byAngle(p) && (town.own || towns.length === 1), byAngle(p) && town.full, 1));
+			trials.set(key, search(errorsFor(town, days, p, undefined, sunsOf(p)[k]), byAngle(p) && (town.long || towns.length === 1), byAngle(p) && town.full, 1));
 		}
 		return trials.get(key);
 	};
@@ -273,6 +301,82 @@ function fitMethod({ method, index, towns, fold }) {
 		return best.keep ? best : undefined;
 	}
 
+	/** The base with a slip of the program added for Dhuhr or Asr, where that is clearly closer in both halves of the days. */
+	function withSlip(town, days, p, base, sun, angle, latitude) {
+		if (!town.own || (p !== 'dhuhr' && p !== 'asr')) return base;
+		const key = p === 'asr' ? 'asrHours' : 'noonWave';
+		const serveAt = (option, a = angle, l = latitude) => {
+			const e = errorsFor(town, days, p, option ? { ...base, [key]: option } : base, sun)(a, l);
+			return { e, ...serve(known(e), 0) };
+		};
+		// The town's latitude is known from its other prayers; the best few are then tried close to it as well.
+		const from = serveAt();
+		const n = known(from.e).length;
+		const near = (option) => {
+			let best;
+			for (const l of latitude ? [-0.06, -0.03, 0, 0.03, 0.06] : [0]) {
+				const s = serveAt(option, angle, latitude + l);
+				if (!best || s.score > best.score) best = s;
+			}
+			return best;
+		};
+		const single = near();
+		const top = (p === 'asr' ? asrHoursAt(town.lng) : WAVES)
+			.map((option) => ({ option, score: serveAt(option).score }))
+			.sort((a, b) => b.score - a.score)
+			.slice(0, 4)
+			.map(({ option }) => ({ option, ...near(option) }))
+			.sort((a, b) => b.score - a.score)[0];
+		if (top.score <= single.score + 2 + 0.01 * n) return base;
+		const better = [0, 1].every((h) => {
+			const hits = ({ e, margin }) => e.filter((x, k) => half(days[k]) === h && inMinute(x, margin)).length;
+			return hits(top) > hits(single);
+		});
+		return better ? { ...base, [key]: top.option } : base;
+	}
+	/** The latitude and minutes per prayer that give a town's whole-minute differences from its base town. */
+	function monthlyFrom(town, base, use) {
+		const { fajrAngle, ishaAngle, ishaMinutes } = version;
+		const cache = new Map();
+		const times = (day, lat) => {
+			const key = `${day} ${lat}`;
+			if (!cache.has(key)) cache.set(key, compute({ fajrAngle, ishaAngle, ishaMinutes }, day, lat, base.lng, { offset: town.days[0].off }));
+			return cache.get(key);
+		};
+		const printed = new Map(base.days.map((c) => [c.day, c.t]));
+		const result = { lat: base.lat, lng: base.lng, latitudes: {}, minutes: {} };
+		for (const p of PRAYERS) {
+			const seen = new Map();
+			for (const c of town.days) {
+				const from = printed.get(c.day);
+				if (!use(c) || !from) continue;
+				const key = `${monthMiddle(c.day)} ${c.t[p] - from[p]}`;
+				seen.set(key, (seen.get(key) ?? 0) + 1);
+			}
+			const months = [...seen].map(([key, n]) => [...key.split(' ').map(Number), n]);
+			let top = { hits: -1, all: [] };
+			for (let i = p === 'dhuhr' ? 0 : -60; i <= (p === 'dhuhr' ? 0 : 60); i++) {
+				const lat = round(town.lat + i / 100);
+				const gaps = months.map(([middle, , n]) => [times(middle, lat)[p] - times(middle, base.lat)[p], n]);
+				for (let k = -200; k <= 200; k++) {
+					let hits = 0;
+					gaps.forEach(([gap, n], m) => (hits += Math.round(gap + k / 50) === months[m][1] ? n : 0));
+					if (hits > top.hits) top = { hits, all: [] };
+					if (hits === top.hits) top.all.push([lat, k / 50]);
+				}
+			}
+			// The middle of the settings that serve equally well.
+			const [lat] = top.all[top.all.length >> 1];
+			const same = top.all.filter((x) => x[0] === lat);
+			if (p !== 'dhuhr') result.latitudes[eventOf(version, p)] = lat;
+			result.minutes[p] = same[same.length >> 1][1];
+		}
+		return result;
+	}
+	const keepSlip = (target, base) => {
+		for (const key of ['asrHours', 'noonWave']) if (base[key]) target[key] = base[key];
+	};
+
 	function fit(list, part, generalOnly = false) {
 		const general = special(method);
 		const chosen = {};
@@ -293,7 +397,7 @@ function fitMethod({ method, index, towns, fold }) {
 		for (const p in totals) {
 			let k = best(p, shared);
 			suns.forEach((_, j) => {
-				if (totals[p][best(p, j)] > totals[p][k] && totals[p][best(p, j)] > totals[p][best(p, shared)] + 3 + 0.01 * totals[p].n) k = best(p, j);
+				if (totals[p][best(p, j)] > totals[p][k] && totals[p][best(p, j)] > totals[p][best(p, shared)] + 1.5 + 0.01 * totals[p].n) k = best(p, j);
 			});
 			chosen[p] = sunsOf(p)[k];
 		}
@@ -306,6 +410,7 @@ function fitMethod({ method, index, towns, fold }) {
 		};
 		for (const p of order) {
 			const days = list.map((t) => t.days.filter(part.use));
+			if (list.length === 1) keepSlip(general, withSlip(list[0], days[0], p, general, chosen[p], 0, 0));
 			const pooled = (angle) => list.flatMap((t, k) => [...known(errorsFor(t, days[k], p, general, chosen[p])(angle, 0))]);
 			let top = { angle: 0, ...serve(pooled(0), 8) };
 			const n = pooled(0).length;
@@ -335,21 +440,30 @@ function fitMethod({ method, index, towns, fold }) {
 		// A first pass, each prayer by itself, shows the angles the towns share and the one point each town stands for.
 		const first = separate.map((town) =>
 			Object.fromEntries(
-				order.filter(byAngle).map((p) => [p, search(errorsFor(town, town.days.filter(part.use), p, general, chosen[p]), true, town.full, 2)])
+				order.filter(byAngle).map((p) => [p, search(errorsFor(town, town.days.filter(part.use), p, general, chosen[p]), town.long, town.full, 2)])
 			)
 		);
 		const common = Object.fromEntries(order.filter(byAngle).map((p) => [p, first.length > 2 ? middle(first.map((f) => f[p].angle)) : 0]));
-		const own = separate.map((town, k) => {
+		const ownOf = (town, k, wave) => {
 			const found = {};
 			if (general.sunAt) found.sunAt = general.sunAt;
+			keepSlip(found, wave ? { noonWave: wave } : general);
 			const days = town.days.filter(part.use);
 			const latitude = town.full ? middle(Object.values(first[k]).map((f) => f.latitude)) : 0;
 			const rule = score(general, undefined, town, part.use);
 			let gain = 0;
+			let hits = 0;
+			let total = 0;
 			for (const p of order) {
 				const sun = chosen[p];
-				const one = search(errorsFor(town, days, p, found, sun), byAngle(p), byAngle(p) && town.full, 3, { angle: common[p] ?? 0, latitude });
-				if (one.n < MIN_DATES) continue;
+				if (!wave || p !== 'dhuhr') keepSlip(found, withSlip(town, days, p, found, sun, common[p] ?? 0, latitude));
+				const one = search(errorsFor(town, days, p, found, sun), byAngle(p) && town.long, byAngle(p) && town.full, 3, { angle: common[p] ?? 0, latitude });
+				if (one.n < MIN_DATES) {
+					// The general margin stays, so the angle it was fitted with stays too.
+					const event = eventOf(version, p);
+					if (general.altitudes?.[event] !== undefined) (found.altitudes ??= {})[event] = general.altitudes[event];
+					continue;
+				}
 				one.general = common[p] ?? 0;
 				const two = twoPoints(town, days, p, found, sun, one);
 				if (two) {
@@ -358,14 +472,35 @@ function fitMethod({ method, index, towns, fold }) {
 				} else write(found, found, p, sun, one.angle, one.latitude ? round3(town.lat + one.latitude) : undefined);
 				found[`${p}SafetyMinutes`] = round((two ?? one).margin);
 				gain += (two ?? one).hits - (rule[p]?.[0] ?? 0);
+				hits += (two ?? one).hits;
+				total += one.n;
 			}
 			// Where the general rule already serves the town, settings of its own would only follow the noise.
-			if (gain <= Math.max(3, 0.005 * Object.values(rule).reduce((n, x) => n + x[1], 0))) return undefined;
+			if (gain <= Math.max(3, 0.005 * Object.values(rule).reduce((n, x) => n + x[1], 0))) return { hits, total };
 			if (general.altitudes) found.altitudes ??= {};
 			if (JSON.stringify(found.sunAt) === JSON.stringify(general.sunAt)) delete found.sunAt;
 			if (version.ishaMinutes !== undefined) follow(found);
-			return { lat: town.lat, lng: town.lng, ...found };
+			return { hits, total, entry: { lat: town.lat, lng: town.lng, ...found } };
+		};
+		const at = ([lat, lng]) => (t) => t.lat === lat && t.lng === lng;
+		const monthly = MONTHLY[method];
+		const own = separate.map((town, k) => {
+			if (monthly?.towns.some((place) => at(place)(town))) return undefined;
+			let best = ownOf(town, k);
+			if (town.full && best.hits < 0.97 * best.total)
+				for (const wave of SHARED_WAVES) {
+					const other = ownOf(town, k, wave);
+					if (other.entry && other.hits > best.hits + 0.01 * best.total) best = other;
+				}
+			return best.entry;
 		}).filter(Boolean);
+		const base = monthly && list.find(at(monthly.base));
+		const baseOwn = own.find((t) => base && t.lat === base.lat && t.lng === base.lng);
+		if (baseOwn)
+			for (const place of monthly.towns) {
+				const town = list.find(at(place));
+				if (town) own.push({ ...baseOwn, lat: town.lat, lng: town.lng, monthly: monthlyFrom(town, base, part.use) });
+			}
 		return { general, own };
 	}
 
@@ -439,10 +574,10 @@ if (!isMainThread) {
 	});
 	for (const { towns } of queue)
 		for (const t of towns)
-			t.own = t.days.length >= TOWN_DAYS;
+			[t.own, t.long] = [TOWN_DATES, TOWN_DAYS].map((n) => t.days.length >= n);
 	for (const { towns } of queue)
 		for (const t of towns)
-			t.full = t.own && new Set(t.days.map((c) => c.d.slice(5, 7))).size >= TOWN_MONTHS;
+			t.full = t.long && new Set(t.days.map((c) => c.d.slice(5, 7))).size >= TOWN_MONTHS;
 	const size = (j) => j.towns.reduce((n, t) => n + t.days.length, 0);
 	queue.sort((a, b) => size(b) - size(a));
 	const order = [...jobs.keys()];

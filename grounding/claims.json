@@ -1140,9 +1140,13 @@
 				"altitudes",
 				"latitudes",
 				"second",
+				"asrHours",
+				"noonWave",
+				"monthly",
 				"year",
 				"maghribRamadanMinutes",
 				"nightRule",
+				"ruleMargins",
 				"north",
 				"match",
 				"adjustments"

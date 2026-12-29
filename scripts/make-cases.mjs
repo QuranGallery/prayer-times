@@ -89,6 +89,10 @@ export function makeCases(engine, data) {
 
 	// Around the polar circles on the shortest days and nights, where margins push one time past the next.
 	add({ lat: -69.2036, lng: 80.6448, timeZone: '+06:00', method: 'yemen-awqaf', date: '2059-05-29' });
+	// A fitted sunrise after sunset, and a sunset that only the rounding puts after Maghrib.
+	add({ lat: 68.0287826191768, lng: 44.527385991312286, timeZone: '+00:00', method: 'oman-mara', date: '2026-01-03', match: 'closest' });
+	add({ lat: -67.45392965965621, lng: -76.33678481743522, timeZone: '+00:00', method: 'brunei', date: '2027-06-25', match: 'closest' });
+	add({ lat: 62.96376098597597, lng: 164.90849380609973, timeZone: '+00:00', method: 'awqaf-quds', date: '2026-11-17', match: 'closest' });
 	add({ lat: 65.85, lng: 18, timeZone: '+01:00', method: 'bosnia', date: '2027-06-28', match: 'closest' });
 	for (const lat of [30, -30])
 		for (const margins of [{ fajrSafetyMinutes: 120 }, { ishaSafetyMinutes: -120 }, { dhuhrSafetyMinutes: 400 }, { asrSafetyMinutes: -300 }])
@@ -205,6 +209,17 @@ export function makeCases(engine, data) {
 	add({ lat: 89.5, lng: 0, timeZone: '+00:00', method: 'diyanet', date: '2025-09-24', height: 100 });
 	add({ lat: 49.6, lng: -41.8, timeZone: '-18:00', method: 'moonsighting-committee', date: '9999-12-29' });
 	add({ lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'mwl', date: '0001-01-02' });
+
+	// The first and last days of a twilight, when the sun of noon would not get there.
+	for (const day of [27, 28, 29, 30]) add({ lat: 51.5074, lng: -0.1278, timeZone: '+01:00', method: { fajrAngle: 17, ishaAngle: 17 }, date: `2026-05-${day}` });
+	for (const day of [14, 15, 16, 17]) add({ lat: 51.5074, lng: -0.1278, timeZone: '+01:00', method: { fajrAngle: 17, ishaAngle: 17 }, date: `2026-07-${day}` });
+	add({ lat: -50, lng: 0, timeZone: '+00:00', method: 'morocco', date: '1900-01-01' });
+
+	// An interval of 0 in Ramadan is an interval, not a missing one.
+	add({
+		lat: 21.4225, lng: 39.8262, timeZone: '+03:00', date: '2026-03-01', ramadan: true,
+		method: { fajrAngle: 18, ishaMinutes: 90, ishaRamadanMinutes: 0, ishaSafetyMinutes: 5 }
+	});
 
 	// Imsak is counted from the Fajr that is shown, whatever was added to it.
 	for (const fajr of [30, -30]) add({ lat: 21.4225, lng: 39.8262, timeZone: '+03:00', method: 'mwl', date: '2026-06-01', imsakMinutes: 10, adjustments: { fajr } });
